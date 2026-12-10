@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v9.1</title>
+    <title>Family Finance Pro v9.2</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -693,7 +693,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v9.1</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v9.2</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1091,7 +1091,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v9.1</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v9.2</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный бюджет с хранением на вашем Google Диске, офлайн-режимом, голосовым вводом и ИИ-аналитикой.
                     </p>
@@ -1595,8 +1595,7 @@
                     <li>В левом меню нажмите <strong>Get API key</strong> → затем синюю кнопку <strong>Create API key</strong>.</li>
                     <li>Выберите бесплатный тариф (<strong>Free tier</strong>) — банковскую карту привязывать <strong>не нужно</strong>.</li>
                     <li>Скопируйте созданный ключ (он начинается на <code>AIzaSy...</code>) и вставьте его в поле ниже.</li>
-                    <li>Выберите модель <strong>Gemini 2.5 Flash</strong> (быстрая, точная, работает с фото чеков, PDF и голосом).</li>
-                    <li>Нажмите <strong>«⚡ Проверить подключение к ИИ»</strong> — если загорелось «Подключение успешно», всё готово!</li>
+                    <li>Нажмите <strong>«⚡ Проверить подключение к ИИ»</strong> — приложение само запросит у Google список актуальных моделей, доступных вашему ключу, и выберет рабочую.</li>
                 </ol>
                 <div><strong>Безопасность и лимиты:</strong> ключ хранится только в памяти вашего iPhone и никуда не передаётся, кроме прямых запросов к API Google. Бесплатного лимита хватает на десятки чеков, фраз и вопросов каждый день.</div>
             </div>
@@ -1607,15 +1606,20 @@
                     <input type="password" id="geminiApiKeyInput" class="form-input" placeholder="AIzaSy...">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Модель ИИ</label>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <label class="form-label">Модель ИИ</label>
+                        <button type="button" class="btn-text" style="padding:0; font-size:11.5px;" onclick="refreshGeminiModelsList()">🔄 Загрузить модели ключа</button>
+                    </div>
                     <select id="geminiModelSelect" class="form-select">
-                        <option value="gemini-2.5-flash">Gemini 2.5 Flash (Рекомендуется)</option>
-                        <option value="gemini-2.0-flash">Gemini 2.0 Flash (Резервная)</option>
+                        <option value="gemini-3-flash-preview">Gemini 3 Flash (Актуальная)</option>
+                        <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite (Быстрая)</option>
+                        <option value="gemini-flash-latest">Gemini Flash Latest (Авто)</option>
+                        <option value="gemini-3-pro-preview">Gemini 3 Pro (Мощная)</option>
                     </select>
                 </div>
                 <button type="submit" class="btn-primary">Сохранить ключ ИИ</button>
-                <button type="button" class="chip-btn" style="width:100%; padding:11px; margin-top:8px; text-align:center;" onclick="testGeminiConnection()">⚡ Проверить подключение к ИИ</button>
-                <div id="aiTestStatus" style="font-size:12px; color:var(--text-secondary); text-align:center; margin-top:8px;"></div>
+                <button type="button" class="chip-btn" style="width:100%; padding:11px; margin-top:8px; text-align:center;" onclick="testGeminiConnection()">⚡ Проверить подключение (автоподбор модели)</button>
+                <div id="aiTestStatus" style="font-size:12px; color:var(--text-secondary); text-align:center; margin-top:8px; line-height:1.4;"></div>
             </form>
         </div>
     </div>
@@ -1692,7 +1696,7 @@
                 themeMode: 'auto',
                 googleClientId: '',
                 geminiApiKey: '',
-                geminiModel: 'gemini-2.5-flash',
+                geminiModel: 'gemini-3-flash-preview',
                 safeSpendMode: 'month',
                 payday: 10,
                 lastAccountId: 'acc_1',
@@ -1771,6 +1775,9 @@
             if (!s.currentUser || typeof s.currentUser !== 'object') s.currentUser = def.currentUser;
             if (!Array.isArray(s.members) || s.members.length === 0) s.members = [s.currentUser];
             if (!s.themeMode) s.themeMode = s.theme || 'auto';
+            if (s.geminiModel === 'gemini-2.0-flash' || s.geminiModel === 'gemini-2.5-flash') {
+                s.geminiModel = 'gemini-3-flash-preview';
+            }
             return s;
         }
 
@@ -3294,9 +3301,23 @@
         }
 
         // ==================== ИИ GEMINI: НАСТРОЙКИ, ЧАТ, ЧЕКИ, PDF ====================
+        function ensureModelOptionExists(modelId, label) {
+            const sel = document.getElementById('geminiModelSelect');
+            if (!sel || !modelId) return;
+            const exists = Array.from(sel.options).some(function(o) { return o.value === modelId; });
+            if (!exists) {
+                const opt = document.createElement('option');
+                opt.value = modelId;
+                opt.text = label || modelId;
+                sel.insertBefore(opt, sel.firstChild);
+            }
+            sel.value = modelId;
+        }
+
         function openAiSettingsModal() {
             document.getElementById('geminiApiKeyInput').value = state.geminiApiKey || '';
-            document.getElementById('geminiModelSelect').value = state.geminiModel || 'gemini-2.5-flash';
+            const curModel = state.geminiModel || 'gemini-3-flash-preview';
+            ensureModelOptionExists(curModel, curModel);
             document.getElementById('aiTestStatus').innerText = '';
             openModal('modal-ai-settings');
         }
@@ -3304,27 +3325,116 @@
         function submitAiSettings(e) {
             e.preventDefault();
             state.geminiApiKey = document.getElementById('geminiApiKeyInput').value.trim();
-            state.geminiModel = document.getElementById('geminiModelSelect').value || 'gemini-2.5-flash';
+            state.geminiModel = document.getElementById('geminiModelSelect').value || 'gemini-3-flash-preview';
             saveState(false);
             closeModal('modal-ai-settings');
-            showToast(state.geminiApiKey ? '🤖 ИИ Gemini подключён!' : 'ИИ отключён (локальный режим)');
+            showToast(state.geminiApiKey ? ('🤖 ИИ подключён (' + state.geminiModel + ')') : 'ИИ отключён (локальный режим)');
         }
 
-        async function callGeminiRaw(parts, expectJson) {
-            const apiKey = state.geminiApiKey;
-            const model = state.geminiModel || 'gemini-2.5-flash';
-            if (!apiKey) throw new Error('NO_KEY');
+        async function discoverBestGeminiModel(apiKey, populateDropdown) {
+            const listUrl = 'https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey);
+            const r = await fetch(listUrl);
+            if (!r.ok) {
+                const t = await r.text();
+                throw new Error('Список моделей API ' + r.status + ': ' + t.slice(0, 120));
+            }
+            const json = await r.json();
+            const rawModels = Array.isArray(json.models) ? json.models : [];
+            const usable = rawModels.filter(function(m) {
+                const methods = m.supportedGenerationMethods || [];
+                const id = String(m.name || '').replace(/^models\//, '');
+                return methods.indexOf('generateContent') !== -1
+                    && id.indexOf('gemini') !== -1
+                    && id.indexOf('embedding') === -1
+                    && id.indexOf('vision') === -1
+                    && id.indexOf('tts') === -1
+                    && id.indexOf('image') === -1
+                    && id.indexOf('robotics') === -1;
+            }).map(function(m) {
+                return {
+                    id: String(m.name || '').replace(/^models\//, ''),
+                    title: m.displayName || String(m.name || '').replace(/^models\//, '')
+                };
+            });
+
+            if (usable.length === 0) {
+                throw new Error('Для этого API-ключа не найдено активных моделей Gemini');
+            }
+
+            if (populateDropdown) {
+                const sel = document.getElementById('geminiModelSelect');
+                if (sel) {
+                    sel.innerHTML = usable.map(function(u) {
+                        return '<option value="' + u.id + '">' + u.title + ' (' + u.id + ')</option>';
+                    }).join('');
+                }
+            }
+
+            const preferredOrder = [
+                'gemini-3-flash-preview',
+                'gemini-3-flash',
+                'gemini-2.5-flash-lite',
+                'gemini-flash-latest',
+                'gemini-3.1-flash-lite-preview',
+                'gemini-3-pro-preview'
+            ];
+            for (let i = 0; i < preferredOrder.length; i++) {
+                const found = usable.find(function(u) { return u.id === preferredOrder[i]; });
+                if (found) return found.id;
+            }
+            const anyFlash = usable.find(function(u) { return u.id.indexOf('flash') !== -1; });
+            return anyFlash ? anyFlash.id : usable[0].id;
+        }
+
+        async function refreshGeminiModelsList() {
+            const key = document.getElementById('geminiApiKeyInput').value.trim();
+            const st = document.getElementById('aiTestStatus');
+            if (!key) { st.innerText = '⚠️ Сначала вставьте API-ключ'; return; }
+            st.innerText = '⏳ Запрашиваю список доступных моделей у Google...';
+            try {
+                const best = await discoverBestGeminiModel(key, true);
+                ensureModelOptionExists(best, best);
+                state.geminiApiKey = key;
+                state.geminiModel = best;
+                saveState(false);
+                st.innerHTML = '<span style="color:var(--income); font-weight:700;">✅ Список обновлён! Выбрана рабочая модель: ' + best + '</span>';
+            } catch (e) {
+                st.innerHTML = '<span style="color:var(--expense);">❌ ' + e.message + '</span>';
+            }
+        }
+
+        async function sendGeminiRequestOnce(apiKey, model, parts, expectJson) {
             const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
             const genCfg = { temperature: expectJson ? 0.1 : 0.4 };
             if (expectJson) genCfg.responseMimeType = 'application/json';
-            const resp = await fetch(url, {
+            return await fetch(url, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ contents: [{ parts: parts }], generationConfig: genCfg })
             });
+        }
+
+        async function callGeminiRaw(parts, expectJson) {
+            const apiKey = state.geminiApiKey;
+            let model = state.geminiModel || 'gemini-3-flash-preview';
+            if (!apiKey) throw new Error('NO_KEY');
+
+            let resp = await sendGeminiRequestOnce(apiKey, model, parts, expectJson);
+
+            // Автоматическое самовосстановление при 404 (если модель устарела для нового ключа)
+            if (resp.status === 404) {
+                const bestModel = await discoverBestGeminiModel(apiKey, true);
+                if (bestModel && bestModel !== model) {
+                    model = bestModel;
+                    state.geminiModel = bestModel;
+                    saveState(false);
+                    resp = await sendGeminiRequestOnce(apiKey, model, parts, expectJson);
+                }
+            }
+
             if (!resp.ok) {
                 const errTxt = await resp.text();
-                throw new Error('API ' + resp.status + ': ' + errTxt.slice(0, 120));
+                throw new Error('API ' + resp.status + ': ' + errTxt.slice(0, 140));
             }
             const data = await resp.json();
             return (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || '';
@@ -3338,17 +3448,18 @@
 
         async function testGeminiConnection() {
             const key = document.getElementById('geminiApiKeyInput').value.trim();
-            const model = document.getElementById('geminiModelSelect').value || 'gemini-2.5-flash';
             const st = document.getElementById('aiTestStatus');
             if (!key) { st.innerText = '⚠️ Сначала вставьте API-ключ'; return; }
             state.geminiApiKey = key;
-            state.geminiModel = model;
-            st.innerText = '⏳ Проверяю связь с Gemini...';
+            st.innerText = '⏳ Подбираю актуальную модель для вашего ключа и проверяю связь...';
             try {
+                const bestModel = await discoverBestGeminiModel(key, true);
+                state.geminiModel = bestModel;
+                ensureModelOptionExists(bestModel, bestModel);
                 const res = await callGeminiJson([{ text: 'Ответь строго JSON: {"ok": true}' }]);
                 if (res && res.ok) {
                     saveState(false);
-                    st.innerHTML = '<span style="color:var(--income); font-weight:700;">✅ Подключение успешно! ИИ готов к работе.</span>';
+                    st.innerHTML = '<span style="color:var(--income); font-weight:700;">✅ Подключение успешно! Рабочая модель: ' + bestModel + '</span>';
                 }
             } catch (e) {
                 st.innerHTML = '<span style="color:var(--expense);">❌ Ошибка: ' + e.message + '</span>';
@@ -4247,7 +4358,7 @@
                 themeMode: state.themeMode || 'auto',
                 googleClientId: state.googleClientId || '',
                 geminiApiKey: state.geminiApiKey || '',
-                geminiModel: state.geminiModel || 'gemini-2.5-flash',
+                geminiModel: state.geminiModel || 'gemini-3-flash-preview',
                 currentUser: state.currentUser,
                 members: state.members
             };
