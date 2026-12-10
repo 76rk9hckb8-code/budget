@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v9.3</title>
+    <title>Family Finance Pro v10</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -14,7 +14,6 @@
     <link rel="manifest" href="manifest.json">
 
     <!-- Все внешние библиотеки с async defer — никогда не блокируют запуск и кнопки на iPhone -->
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" async defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" async defer></script>
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" async defer></script>
@@ -693,12 +692,12 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v9.3</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v10</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
         <div class="header-actions">
-            <button type="button" id="syncPill" class="sync-pill" onclick="triggerGoogleSync()">
+            <button type="button" id="syncPill" class="sync-pill" onclick="triggerCloudSync()">
                 <span class="sync-dot"></span>
                 <span id="syncText">Локально</span>
             </button>
@@ -969,13 +968,13 @@
 
         <!-- ==================== TAB 5: ДОСТУП И НАСТРОЙКИ ==================== -->
         <section id="view-settings" class="tab-view">
-            <!-- Профиль Google и Совместный доступ -->
+            <!-- Вечная синхронизация через приватный GitHub Gist -->
             <div class="card">
                 <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
                     <div id="settingsAvatar" class="avatar-circle" style="width:44px; height:44px; font-size:16px;">Я</div>
                     <div style="flex:1; min-width:0;">
-                        <div style="font-size:15px; font-weight:800;" id="settingsUserName">Локальный владелец</div>
-                        <div style="font-size:12px; color:var(--text-secondary);" id="settingsUserEmail">Google Диск не подключён</div>
+                        <div style="font-size:15px; font-weight:800;" id="settingsUserName">Владелец</div>
+                        <div style="font-size:12px; color:var(--text-secondary);" id="settingsCloudStatus">Облако не подключено</div>
                     </div>
                 </div>
 
@@ -986,37 +985,41 @@
 
                 <div class="form-group">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <label class="form-label">Google OAuth Client ID</label>
-                        <button type="button" class="btn-text" style="padding:0; font-size:11.5px;" onclick="toggleGuide('googleCloudGuideSettings')">📖 Как получить бесплатно?</button>
+                        <label class="form-label">GitHub Token (вечный ключ Gist)</label>
+                        <button type="button" class="btn-text" style="padding:0; font-size:11.5px;" onclick="toggleGuide('githubGistGuideSettings')">📖 Инструкция (2 мин)</button>
                     </div>
-                    <input type="text" id="googleClientIdInput" class="form-input" placeholder="xxxxx.apps.googleusercontent.com">
-                    <div id="googleCloudGuideSettings" class="guide-box">
-                        <strong>Пошаговая инструкция (бесплатно, 5 минут):</strong>
+                    <input type="password" id="githubTokenInput" class="form-input" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
+                    <div id="githubGistGuideSettings" class="guide-box">
+                        <strong>Как включить вечную автосинхронизацию (1 раз, бесплатно, без VPN):</strong>
                         <ol>
-                            <li>Откройте <strong>console.cloud.google.com</strong> и войдите в Google-аккаунт (карту привязывать <strong>не нужно</strong>).</li>
-                            <li>Создайте проект → в меню выберите <strong>APIs &amp; Services → Library</strong> → найдите и включите <strong>Google Drive API</strong>.</li>
-                            <li>Перейдите в <strong>OAuth consent screen</strong> → выберите <strong>External</strong> → укажите название приложения и ваш Gmail.</li>
-                            <li>В разделе <strong>Test users</strong> добавьте ваш Gmail и Gmail-адреса тех, кого планируете пригласить (бесплатно до 100 человек, статус оставьте <em>Testing</em>).</li>
-                            <li>Откройте <strong>Credentials → Create Credentials → OAuth client ID → Web application</strong>.</li>
-                            <li>В <strong>Authorized JavaScript origins</strong> добавьте адрес вашего сайта (например: <strong id="currentOriginHint"></strong>).</li>
-                            <li>Скопируйте полученный <strong>Client ID</strong> и вставьте его в поле выше.</li>
+                            <li>Откройте <strong>github.com/settings/tokens</strong> и войдите в свой аккаунт GitHub.</li>
+                            <li>Нажмите <strong>Generate new token → Generate new token (classic)</strong>.</li>
+                            <li>В поле <strong>Note</strong> напишите <code>Budget Sync</code>, а в поле <strong>Expiration</strong> выберите <strong>No expiration</strong> (чтобы токен никогда не протухал).</li>
+                            <li>Поставьте <strong>только одну галочку — <code>gist</code></strong> (доступ к репозиториям и настройкам давать не нужно).</li>
+                            <li>Прокрутите вниз, нажмите <strong>Generate token</strong>, скопируйте ключ (начинается на <code>ghp_...</code>) и вставьте в поле выше.</li>
+                            <li>Нажмите <strong>«☁️ Подключить и синхр.»</strong> — приложение само создаст приватный скрытый файл базы (<em>Secret Gist</em>) и будет синхронизироваться полностью автоматически.</li>
                         </ol>
                     </div>
                 </div>
 
+                <div class="form-group">
+                    <label class="form-label">ID общей базы Gist (создаётся сам)</label>
+                    <input type="text" id="gistIdInput" class="form-input" placeholder="Заполнится автоматически после подключения" style="font-size:13px;">
+                </div>
+
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                    <button type="button" class="btn-primary" style="font-size:13px; padding:12px;" onclick="connectGoogleDrive()">☁️ Войти в Google</button>
+                    <button type="button" class="btn-primary" style="font-size:13px; padding:12px;" onclick="connectGitHubSync()">☁️ Подключить и синхр.</button>
                     <button type="button" class="chip-btn selected" style="font-size:13px; padding:12px;" onclick="openInviteModal()">🔗 Пригласить</button>
                 </div>
-                <div id="googleSyncDetails" style="font-size:11.5px; color:var(--text-secondary); text-align:center; margin-top:8px; line-height:1.45;"></div>
-                <div id="driveFileDebug" style="font-size:10.5px; color:var(--text-muted); text-align:center; margin-top:4px; word-break:break-all;"></div>
+                <div id="cloudSyncDetails" style="font-size:11.5px; color:var(--text-secondary); text-align:center; margin-top:8px; line-height:1.45;"></div>
+                <div id="gistIdDebug" style="font-size:10.5px; color:var(--text-muted); text-align:center; margin-top:4px; word-break:break-all;"></div>
             </div>
 
             <!-- Присоединиться по ссылке-приглашению -->
             <div class="card">
                 <div class="section-title" style="margin-bottom:6px;">🤝 Присоединиться по ссылке-приглашению</div>
                 <p style="font-size:12px; color:var(--text-secondary); line-height:1.45; margin-bottom:10px;">
-                    Если вас пригласили в общий бюджет, вставьте полученную ссылку здесь — Client ID и ID базы заполнятся сами, останется только войти в Google.
+                    Если вас пригласили в общий бюджет, вставьте ссылку здесь — аккаунт GitHub не нужен, автосинхронизация заработает сразу и навсегда.
                 </p>
                 <input type="text" id="settingsPasteInviteInput" class="form-input" placeholder="Вставьте ссылку-приглашение..." style="font-size:13px; margin-bottom:8px;">
                 <div style="display:grid; grid-template-columns:1fr 1.5fr; gap:8px;">
@@ -1092,9 +1095,9 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v9.3</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v10</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
-                        Приватный бюджет с хранением на вашем Google Диске, офлайн-режимом, голосовым вводом и ИИ-аналитикой.
+                        Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
                 </div>
                 <div class="form-group">
@@ -1103,46 +1106,49 @@
                 </div>
                 <div class="form-group">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <label class="form-label">Google OAuth Client ID</label>
-                        <button type="button" class="btn-text" style="padding:0; font-size:11.5px;" onclick="toggleGuide('onbGoogleGuide')">📖 Пошаговая инструкция</button>
+                        <label class="form-label">GitHub Token (для вечной синхр.)</label>
+                        <button type="button" class="btn-text" style="padding:0; font-size:11.5px;" onclick="toggleGuide('onbGithubGuide')">📖 Как получить?</button>
                     </div>
-                    <input type="text" id="onbClientIdInput" class="form-input" placeholder="Вставьте Client ID для входа через Google">
-                    <div id="onbGoogleGuide" class="guide-box">
-                        <strong>Как настроить вход через Google Диск (1 раз, бесплатно):</strong>
+                    <input type="password" id="onbGithubTokenInput" class="form-input" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
+                    <div id="onbGithubGuide" class="guide-box">
+                        <strong>Настройка 1 раз (2 минуты, бесплатно, без VPN):</strong>
                         <ol>
-                            <li>Зайдите на <strong>console.cloud.google.com</strong> под вашим Google-аккаунтом.</li>
-                            <li>Создайте проект → <strong>APIs &amp; Services → Library</strong> → включите <strong>Google Drive API</strong>.</li>
-                            <li>В <strong>OAuth consent screen</strong> выберите <strong>External</strong>, введите название и ваш Gmail.</li>
-                            <li>В <strong>Test users</strong> добавьте свой Gmail (и позже Gmail участников).</li>
-                            <li>В <strong>Credentials → Create Credentials → OAuth client ID → Web application</strong> добавьте в <em>Authorized JavaScript origins</em> адрес: <strong id="onbOriginHint"></strong>.</li>
-                            <li>Скопируйте <strong>Client ID</strong> и вставьте выше.</li>
+                            <li>Откройте <strong>github.com/settings/tokens</strong>.</li>
+                            <li>Нажмите <strong>Generate new token → Generate new token (classic)</strong>.</li>
+                            <li>В поле <strong>Expiration</strong> выберите <strong>No expiration</strong>.</li>
+                            <li>Поставьте <strong>только одну галочку — <code>gist</code></strong>.</li>
+                            <li>Нажмите <strong>Generate token</strong>, скопируйте ключ <code>ghp_...</code> и вставьте выше.</li>
                         </ol>
                     </div>
                 </div>
-                <button type="button" class="btn-primary" style="margin-bottom:9px;" onclick="startWithGoogleAuth()">☁️ Войти через Google Диск</button>
+                <button type="button" class="btn-primary" style="margin-bottom:9px;" onclick="startWithGitHubSync()">☁️ Подключить вечную синхр. (GitHub)</button>
                 <button type="button" class="chip-btn selected" style="width:100%; padding:12px; text-align:center; margin-bottom:9px;" onclick="toggleGuide('onbPasteInviteBox')">🤝 У меня есть ссылка-приглашение</button>
                 <div id="onbPasteInviteBox" class="guide-box" style="margin-top:0; margin-bottom:10px;">
                     <strong>Присоединиться к общему бюджету:</strong>
-                    <p style="margin:5px 0 8px;">Вставьте ссылку, которую прислал владелец бюджета (можно вставить всё сообщение целиком — приложение само найдёт ссылку).</p>
-                    <input type="text" id="onbPasteInviteInput" class="form-input" placeholder="https://.../?join=1&fid=..." style="font-size:13px; margin-bottom:8px;">
+                    <p style="margin:5px 0 8px;">Вставьте ссылку от владельца бюджета — аккаунт GitHub не нужен, синхронизация заработает сразу и навсегда.</p>
+                    <input type="text" id="onbPasteInviteInput" class="form-input" placeholder="https://.../#join=gh&gid=..." style="font-size:13px; margin-bottom:8px;">
                     <div style="display:grid; grid-template-columns:1fr 1.5fr; gap:8px;">
                         <button type="button" class="chip-btn" style="padding:10px;" onclick="pasteInviteFromClipboard('onbPasteInviteInput')">📋 Вставить</button>
-                        <button type="button" class="btn-primary" style="padding:10px; font-size:13px;" onclick="joinByPastedLink('onbPasteInviteInput')">☁️ Войти в бюджет</button>
+                        <button type="button" class="btn-primary" style="padding:10px; font-size:13px;" onclick="joinByPastedLink('onbPasteInviteInput')">☁️ Подключиться</button>
                     </div>
                 </div>
-                <button type="button" class="chip-btn" style="width:100%; padding:12px; text-align:center;" onclick="continueLocally()">Продолжить локально (подключу Google позже)</button>
+                <button type="button" class="chip-btn" style="width:100%; padding:12px; text-align:center;" onclick="continueLocally()">Продолжить локально (подключу позже)</button>
             </div>
 
             <div id="onboardingInviteView" style="display:none; text-align:center;">
                 <div style="font-size:40px; margin-bottom:6px;">🤝</div>
                 <div style="font-size:19px; font-weight:800; margin-bottom:6px;">Вас пригласили в общий бюджет!</div>
                 <p style="font-size:13px; color:var(--text-secondary); line-height:1.45; margin-bottom:12px;">
-                    Настройки подключения уже вшиты в ссылку. Войдите под <strong>своим Google-аккаунтом</strong>, чтобы синхронизировать общий бюджет.
+                    Ключ вечной автосинхронизации уже вшит в ссылку. Укажите ваше имя и нажмите кнопку ниже — никаких регистраций не требуется.
                 </p>
-                <div style="background:var(--bg-subtle); border-radius:12px; padding:10px 12px; font-size:11.5px; color:var(--text-secondary); line-height:1.45; text-align:left; margin-bottom:14px;">
-                    💡 <strong>Если добавляете на экран «Домой» на iPhone:</strong> Safari не переносит вход в иконку на рабочем столе. Сначала добавьте сайт на экран «Домой», откройте с иконки и нажмите <em>«🤝 У меня есть ссылка-приглашение»</em>.
+                <div class="form-group" style="text-align:left;">
+                    <label class="form-label">Ваше имя в бюджете</label>
+                    <input type="text" id="onbInviteNameInput" class="form-input" placeholder="Например: Анна">
                 </div>
-                <button type="button" class="btn-primary" style="margin-bottom:9px;" onclick="acceptInviteAndSignIn()">☁️ Войти через Google и присоединиться</button>
+                <div style="background:var(--bg-subtle); border-radius:12px; padding:10px 12px; font-size:11.5px; color:var(--text-secondary); line-height:1.45; text-align:left; margin-bottom:14px;">
+                    💡 <strong>На iPhone:</strong> сначала добавьте сайт на экран «Домой», откройте с иконки и нажмите <em>«🤝 У меня есть ссылка-приглашение»</em>, чтобы бюджет жил прямо в иконке.
+                </div>
+                <button type="button" class="btn-primary" style="margin-bottom:9px;" onclick="acceptInviteAndConnect()">☁️ Подключиться к общему бюджету</button>
                 <button type="button" class="chip-btn" style="width:100%; padding:11px; text-align:center;" onclick="continueLocally()">Отмена</button>
             </div>
         </div>
@@ -1634,16 +1640,20 @@
                 <button type="button" class="btn-text" onclick="closeModal('modal-invite')">Закрыть</button>
             </div>
             <p style="font-size:12.5px; color:var(--text-secondary); line-height:1.45; margin-bottom:12px;">
-                Укажите Gmail нового участника (он также должен быть добавлен в <em>Test users</em> в Google Cloud). Приложение выдаст ему права на файл базы на Google Диске и создаст готовую ссылку.
+                Ссылка откроет доступ к вашей общей приватной базе. Второму участнику <strong>не нужен</strong> аккаунт GitHub — синхронизация заработает автоматически и навсегда. Отправляйте ссылку только в личный чат близким.
             </p>
             <div class="form-group">
-                <label class="form-label">Gmail участника (необязательно)</label>
-                <input type="email" id="inviteEmailInput" class="form-input" placeholder="partner@gmail.com">
+                <label class="form-label">Имя участника (необязательно)</label>
+                <input type="text" id="invitePartnerNameInput" class="form-input" placeholder="Например: Анна / Жена">
             </div>
-            <button type="button" class="btn-primary" style="margin-bottom:10px;" onclick="generateInviteLink()">⚡ Выдать доступ и создать ссылку</button>
+            <label class="check-row" id="inviteAiKeyRow" style="display:none;">
+                <span>Передать также мой ключ Gemini ИИ</span>
+                <input type="checkbox" id="inviteIncludeAiKey" checked style="width:19px; height:19px;">
+            </label>
+            <button type="button" class="btn-primary" style="margin-bottom:10px;" onclick="generateInviteLink()">⚡ Создать ссылку-приглашение</button>
             <div id="inviteLinkResultBox" style="display:none; background:var(--bg-subtle); padding:12px; border-radius:13px;">
                 <label class="form-label">Готовая ссылка-приглашение</label>
-                <input type="text" id="inviteLinkOutput" class="form-input" readonly style="font-size:12.5px; margin-bottom:8px;">
+                <input type="text" id="inviteLinkOutput" class="form-input" readonly style="font-size:12px; margin-bottom:8px;">
                 <button type="button" class="chip-btn selected" style="width:100%; padding:10px;" onclick="copyInviteLink()">📋 Скопировать / Отправить ссылку</button>
             </div>
         </div>
@@ -1670,7 +1680,7 @@
                 <button type="button" class="btn-text" onclick="closeModal('modal-reset-confirm')">Отмена</button>
             </div>
             <p style="font-size:13px; color:var(--text-secondary); line-height:1.5; margin-bottom:15px;">
-                Будут удалены все примерные операции, цели, долги и напоминания, а балансы счетов станут <strong>0 ₽</strong>. Ваш профиль, Google Client ID и ключ Gemini сохранятся.
+                Будут удалены все примерные операции, цели, долги и напоминания, а балансы счетов станут <strong>0 ₽</strong>. Ваш профиль, настройки синхронизации GitHub Gist и ключ Gemini сохранятся.
             </p>
             <button type="button" class="btn-danger-outline" style="margin-top:0; margin-bottom:9px; background:var(--expense); color:#fff; border-color:var(--expense);" onclick="confirmResetAllData()">🗑️ Да, очистить всё и начать с нуля</button>
             <button type="button" class="chip-btn" style="width:100%; padding:12px; text-align:center;" onclick="closeModal('modal-reset-confirm')">Отмена</button>
@@ -1691,11 +1701,12 @@
 
         function getDefaultDb() {
             return {
-                version: 9,
+                version: 10,
                 isDemo: true,
                 onboarded: false,
                 themeMode: 'auto',
-                googleClientId: '',
+                githubToken: '',
+                gistId: '',
                 geminiApiKey: '',
                 geminiModel: 'gemini-3-flash-preview',
                 safeSpendMode: 'month',
@@ -1746,7 +1757,7 @@
                 ],
                 deletedTxIds: [],
                 notifications: [
-                    { id: 1, title: '✨ Добро пожаловать в v9', text: 'Доступны: голосовой ввод (онлайн и офлайн), вход через Google Диск, приглашения по ссылке, графики аналитики, кредиты и ИИ-чат.', time: 'Сейчас' }
+                    { id: 1, title: '✨ Добро пожаловать в v10', text: 'Вечная автосинхронизация через приватный GitHub Gist: подключите 1 раз — дальше бюджет синхронизируется сам без VPN и повторных входов.', time: 'Сейчас' }
                 ]
             };
         }
@@ -1755,6 +1766,7 @@
             const def = getDefaultDb();
             if (!raw || typeof raw !== 'object') return def;
             const s = Object.assign({}, def, raw);
+            s.version = 10;
             if (!Array.isArray(s.accounts) || s.accounts.length === 0) s.accounts = def.accounts;
             s.accounts = s.accounts.map(function(a) {
                 return Object.assign({ isDebt: false, hiddenFromTotal: false, icon: '💳', color: '#E0F2FE' }, a);
@@ -1771,6 +1783,8 @@
             if (!Array.isArray(s.localUnsyncedDeletedTxIds)) s.localUnsyncedDeletedTxIds = [];
             if (!Array.isArray(s.deletedEntityIds)) s.deletedEntityIds = [];
             if (typeof s.lastSyncId !== 'string') s.lastSyncId = '';
+            if (typeof s.githubToken !== 'string') s.githubToken = '';
+            if (typeof s.gistId !== 'string') s.gistId = '';
             if (!Array.isArray(s.notifications)) s.notifications = def.notifications;
             if (!Array.isArray(s.categories) || s.categories.length === 0) {
                 s.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
@@ -1791,7 +1805,7 @@
         }
 
         function loadInitialState() {
-            const keys = ['family_finance_pro_v9', 'family_finance_pro_v8', 'family_finance_pro_v7', 'family_finance_pro_v6', 'family_finance_pro_v5'];
+            const keys = ['family_finance_pro_v10', 'family_finance_pro_v9', 'family_finance_pro_v8', 'family_finance_pro_v7', 'family_finance_pro_v6', 'family_finance_pro_v5'];
             for (let i = 0; i < keys.length; i++) {
                 try {
                     const txt = localStorage.getItem(keys[i]);
@@ -1802,10 +1816,11 @@
         }
 
         let state = loadInitialState();
-        let driveFileId = localStorage.getItem('gdrive_file_id_v9') || localStorage.getItem('gdrive_file_id_v6') || null;
-        let googleAccessToken = null;
+        let isSyncingCloud = false;
+        let syncAgainAfterFinish = false;
+        let lastAutoSyncTs = 0;
         let pendingInviteParams = null;
-        let isInitialJoinSync = localStorage.getItem('pending_initial_join_v9') === '1';
+        let isInitialJoinSync = localStorage.getItem('pending_initial_join_v10') === '1';
         let pendingSalaryWizard = null;
         let lastPdfSuggestedLimits = null;
         let lastAiReceiptData = null;
@@ -1820,6 +1835,10 @@
         let speechRecognition = null;
         let isVoiceRecording = false;
         let aiChatHistory = [];
+
+        function hasCloudConfig() {
+            return Boolean(state.githubToken && state.githubToken.trim());
+        }
 
         function currentMonthKey() {
             const d = new Date();
@@ -1856,11 +1875,11 @@
                 state.pendingSyncCount = (Number(state.pendingSyncCount) || 0) + 1;
             }
             try {
-                localStorage.setItem('family_finance_pro_v9', JSON.stringify(state));
+                localStorage.setItem('family_finance_pro_v10', JSON.stringify(state));
             } catch (e) {}
             renderAll();
-            if (markPending && googleAccessToken && navigator.onLine) {
-                smartSyncWithGoogleDrive();
+            if (markPending && hasCloudConfig() && navigator.onLine) {
+                smartSyncWithCloud({ silent: true });
             }
         }
 
@@ -1939,23 +1958,68 @@
             if (el) el.classList.toggle('open');
         }
 
-        // ==================== ПЕРВЫЙ ВХОД И ПРИГЛАШЕНИЕ ПО ССЫЛКЕ ====================
-        function checkInviteUrlOrOnboarding() {
-            const origin = window.location.origin || 'https://ваш-ник.github.io';
-            const h1 = document.getElementById('currentOriginHint');
-            const h2 = document.getElementById('onbOriginHint');
-            if (h1) h1.innerText = origin;
-            if (h2) h2.innerText = origin;
+        // ==================== ПЕРВЫЙ ВХОД И ПРИГЛАШЕНИЕ ПО ССЫЛКЕ (GITHUB GIST) ====================
+        function parseInviteString(raw) {
+            const text = String(raw || '').trim();
+            if (!text) return null;
+            let urlStr = text;
+            const urlMatch = text.match(/https?:\/\/[^\s]+/i);
+            if (urlMatch) urlStr = urlMatch[0];
+
+            function extractFromQuery(qs) {
+                try {
+                    const p = new URLSearchParams(qs);
+                    const gid = p.get('gid');
+                    const tok = p.get('tok');
+                    if (gid && tok) {
+                        return {
+                            gid: gid.trim(),
+                            tok: tok.trim(),
+                            name: (p.get('name') || '').trim(),
+                            ai: (p.get('ai') || '').trim()
+                        };
+                    }
+                } catch (e) {}
+                return null;
+            }
 
             try {
-                const params = new URLSearchParams(window.location.search);
-                if (params.get('join') === '1' && params.get('fid') && params.get('cid')) {
-                    pendingInviteParams = {
-                        fid: params.get('fid'),
-                        cid: params.get('cid')
-                    };
+                const u = new URL(urlStr);
+                if (u.hash && u.hash.length > 1) {
+                    const fromHash = extractFromQuery(u.hash.replace(/^#/, ''));
+                    if (fromHash) return fromHash;
+                }
+                if (u.search && u.search.length > 1) {
+                    const fromSearch = extractFromQuery(u.search.replace(/^\?/, ''));
+                    if (fromSearch) return fromSearch;
+                }
+            } catch (e) {}
+
+            const gidM = text.match(/[#?&]gid=([^&#\s]+)/i);
+            const tokM = text.match(/[#?&]tok=([^&#\s]+)/i);
+            if (gidM && tokM) {
+                const nameM = text.match(/[#?&]name=([^&#\s]+)/i);
+                const aiM = text.match(/[#?&]ai=([^&#\s]+)/i);
+                return {
+                    gid: decodeURIComponent(gidM[1]).trim(),
+                    tok: decodeURIComponent(tokM[1]).trim(),
+                    name: nameM ? decodeURIComponent(nameM[1]).trim() : '',
+                    ai: aiM ? decodeURIComponent(aiM[1]).trim() : ''
+                };
+            }
+            return null;
+        }
+
+        function checkInviteUrlOrOnboarding() {
+            try {
+                const combined = window.location.href || '';
+                const parsed = parseInviteString(combined);
+                if (parsed) {
+                    pendingInviteParams = parsed;
                     document.getElementById('onboardingNormalView').style.display = 'none';
                     document.getElementById('onboardingInviteView').style.display = 'block';
+                    const nameInp = document.getElementById('onbInviteNameInput');
+                    if (nameInp) nameInp.value = parsed.name || '';
                     openModal('modal-onboarding');
                     return;
                 }
@@ -1970,7 +2034,7 @@
             document.getElementById('onboardingNormalView').style.display = 'block';
             document.getElementById('onboardingInviteView').style.display = 'none';
             document.getElementById('onbNameInput').value = (state.currentUser && state.currentUser.name !== 'Владелец') ? state.currentUser.name : '';
-            document.getElementById('onbClientIdInput').value = state.googleClientId || '';
+            document.getElementById('onbGithubTokenInput').value = state.githubToken || '';
             openModal('modal-onboarding');
         }
 
@@ -1980,70 +2044,66 @@
                 state.currentUser.name = nm;
                 if (state.members[0]) state.members[0].name = nm;
             }
-            const cid = document.getElementById('onbClientIdInput').value.trim();
-            if (cid) state.googleClientId = cid;
+            const tok = document.getElementById('onbGithubTokenInput').value.trim();
+            if (tok) state.githubToken = tok;
             state.onboarded = true;
             saveState(false);
             closeModal('modal-onboarding');
         }
 
-        function startWithGoogleAuth() {
+        function startWithGitHubSync() {
             const nm = document.getElementById('onbNameInput').value.trim();
-            const cid = document.getElementById('onbClientIdInput').value.trim();
+            const tok = document.getElementById('onbGithubTokenInput').value.trim();
             if (nm) {
                 state.currentUser.name = nm;
                 if (state.members[0]) state.members[0].name = nm;
             }
-            if (!cid && !state.googleClientId) {
-                toggleGuide('onbGoogleGuide');
-                showToast('⚠️ Вставьте Google Client ID (инструкция открыта)');
+            if (!tok && !state.githubToken) {
+                toggleGuide('onbGithubGuide');
+                showToast('⚠️ Вставьте GitHub Token (инструкция открыта)');
                 return;
             }
-            if (cid) state.googleClientId = cid;
+            if (tok) state.githubToken = tok;
             state.onboarded = true;
             saveState(false);
             closeModal('modal-onboarding');
-            connectGoogleDrive();
+            connectGitHubSync();
         }
 
-        function acceptInviteAndSignIn() {
-            if (!pendingInviteParams) return;
-            state.googleClientId = pendingInviteParams.cid;
-            driveFileId = pendingInviteParams.fid;
-            localStorage.setItem('gdrive_file_id_v9', driveFileId);
+        function applyParsedInviteAndConnect(parsed, customName) {
+            state.githubToken = parsed.tok;
+            state.gistId = parsed.gid;
+            if (parsed.ai && !state.geminiApiKey) {
+                state.geminiApiKey = parsed.ai;
+            }
+            const finalName = (customName || parsed.name || (state.currentUser && state.currentUser.name !== 'Владелец' ? state.currentUser.name : '') || 'Участник').trim();
+            state.currentUser = {
+                name: finalName,
+                email: '',
+                avatarUrl: '',
+                role: 'member'
+            };
             isInitialJoinSync = true;
-            localStorage.setItem('pending_initial_join_v9', '1');
+            localStorage.setItem('pending_initial_join_v10', '1');
             state.onboarded = true;
             state.isDemo = false;
             state.pendingSyncCount = 0;
             state.localUnsyncedTxIds = [];
             state.localUnsyncedDeletedTxIds = [];
+            pendingInviteParams = null;
             saveState(false);
             closeModal('modal-onboarding');
             try {
                 window.history.replaceState({}, document.title, window.location.pathname);
             } catch (e) {}
-            connectGoogleDrive();
+            showToast('🔗 Ссылка принята! Загружаю общий бюджет...');
+            smartSyncWithCloud({ silent: false });
         }
 
-        function parseInviteString(raw) {
-            const text = String(raw || '').trim();
-            if (!text) return null;
-            let urlStr = text;
-            const urlMatch = text.match(/https?:\/\/[^\s]+/i);
-            if (urlMatch) urlStr = urlMatch[0];
-            try {
-                const u = new URL(urlStr);
-                const fid = u.searchParams.get('fid');
-                const cid = u.searchParams.get('cid');
-                if (fid && cid) return { fid: fid.trim(), cid: cid.trim() };
-            } catch (e) {}
-            const fidM = text.match(/[?&]fid=([^&\s]+)/i);
-            const cidM = text.match(/[?&]cid=([^&\s]+)/i);
-            if (fidM && cidM) {
-                return { fid: decodeURIComponent(fidM[1]).trim(), cid: decodeURIComponent(cidM[1]).trim() };
-            }
-            return null;
+        function acceptInviteAndConnect() {
+            if (!pendingInviteParams) return;
+            const customName = document.getElementById('onbInviteNameInput') ? document.getElementById('onbInviteNameInput').value.trim() : '';
+            applyParsedInviteAndConnect(pendingInviteParams, customName);
         }
 
         async function pasteInviteFromClipboard(inputId) {
@@ -2068,32 +2128,23 @@
             const raw = inp ? inp.value : '';
             const parsed = parseInviteString(raw);
             if (!parsed) {
-                showToast('⚠️ Неверный формат ссылки (нужна ссылка с fid и cid)');
+                showToast('⚠️ Неверный формат ссылки (нужна ссылка v10 с gid и tok)');
                 return;
             }
-            pendingInviteParams = parsed;
-            state.googleClientId = parsed.cid;
-            driveFileId = parsed.fid;
-            localStorage.setItem('gdrive_file_id_v9', driveFileId);
-            isInitialJoinSync = true;
-            localStorage.setItem('pending_initial_join_v9', '1');
-            state.onboarded = true;
-            state.isDemo = false;
-            state.pendingSyncCount = 0;
-            state.localUnsyncedTxIds = [];
-            state.localUnsyncedDeletedTxIds = [];
-            saveState(false);
-            closeModal('modal-onboarding');
-            showToast('🔗 Ссылка принята! Входим в Google...');
-            connectGoogleDrive();
+            const nameFromOnb = (inputId === 'onbPasteInviteInput' && document.getElementById('onbNameInput'))
+                ? document.getElementById('onbNameInput').value.trim()
+                : '';
+            applyParsedInviteAndConnect(parsed, nameFromOnb);
         }
 
         function updateOwnerName() {
             const nm = document.getElementById('ownerNameInput').value.trim();
             if (!nm) return;
+            const oldName = state.currentUser.name;
             state.currentUser.name = nm;
-            const me = state.members.find(function(m) { return (m.email && m.email === state.currentUser.email) || m.role === state.currentUser.role; });
+            const me = state.members.find(function(m) { return m.name === oldName || (m.role === state.currentUser.role && state.members.length === 1); });
             if (me) me.name = nm;
+            else state.members.push({ name: nm, email: '', avatarUrl: '', role: state.currentUser.role || 'owner' });
             saveState(true);
             showToast('✅ Имя обновлено');
         }
@@ -2156,15 +2207,22 @@
             const txt = document.getElementById('syncText');
             if (!pill || !txt) return;
             const pending = Number(state.pendingSyncCount) || 0;
+            const configured = hasCloudConfig();
             if (!navigator.onLine) {
                 pill.className = 'sync-pill pending';
                 txt.innerText = pending > 0 ? ('Офлайн • ' + pending) : 'Офлайн';
-            } else if (googleAccessToken && pending === 0) {
+            } else if (isSyncingCloud) {
+                pill.className = 'sync-pill syncing';
+                txt.innerText = 'Синхр...';
+            } else if (configured && state.gistId && pending === 0) {
                 pill.className = 'sync-pill online';
-                txt.innerText = 'Синхр.';
-            } else if (pending > 0 && state.googleClientId) {
+                txt.innerText = 'Авто-синхр.';
+            } else if (configured && pending > 0) {
                 pill.className = 'sync-pill pending';
-                txt.innerText = 'Синхр. (' + pending + ')';
+                txt.innerText = 'Отправка (' + pending + ')';
+            } else if (configured) {
+                pill.className = 'sync-pill pending';
+                txt.innerText = 'Подключить';
             } else {
                 pill.className = 'sync-pill';
                 txt.innerText = 'Локально';
@@ -2190,11 +2248,19 @@
                 });
                 document.getElementById('headerUserName').innerText = u.name || 'Владелец';
                 document.getElementById('settingsUserName').innerText = u.name || 'Владелец';
-                document.getElementById('settingsUserEmail').innerText = u.email ? ('Google: ' + u.email) : 'Google Диск не подключён';
+                const stCloudEl = document.getElementById('settingsCloudStatus');
+                if (stCloudEl) {
+                    stCloudEl.innerText = (hasCloudConfig() && state.gistId)
+                        ? '✅ GitHub Gist подключён (вечная автосинхр.)'
+                        : 'Облако не подключено (локальный режим)';
+                }
                 document.getElementById('ownerNameInput').value = u.name || '';
-                if (state.googleClientId) document.getElementById('googleClientIdInput').value = state.googleClientId;
-                const dbgEl = document.getElementById('driveFileDebug');
-                if (dbgEl) dbgEl.innerText = driveFileId ? ('ID общей базы: ' + driveFileId) : 'Файл базы ещё не привязан';
+                const ghTokEl = document.getElementById('githubTokenInput');
+                if (ghTokEl && document.activeElement !== ghTokEl) ghTokEl.value = state.githubToken || '';
+                const gistInpEl = document.getElementById('gistIdInput');
+                if (gistInpEl && document.activeElement !== gistInpEl) gistInpEl.value = state.gistId || '';
+                const dbgEl = document.getElementById('gistIdDebug');
+                if (dbgEl) dbgEl.innerText = state.gistId ? ('ID общей базы (Gist): ' + state.gistId) : 'Приватный Gist создастся автоматически при первом подключении';
 
                 const mCount = state.members.length;
                 document.getElementById('membersCountBadge').innerText = mCount === 1 ? 'Личный бюджет' : (mCount + ' участн.');
@@ -2398,7 +2464,7 @@
                         + '<div class="tx-left">'
                         + '<div class="avatar-circle" style="width:32px; height:32px; font-size:12px;">' + (m.avatarUrl ? '<img src="' + m.avatarUrl + '">' : init) + '</div>'
                         + '<div><div class="tx-title">' + (m.name || 'Участник') + '</div>'
-                        + '<div class="tx-meta">' + (m.email || 'Локальный профиль') + '</div></div></div>'
+                        + '<div class="tx-meta">' + (m.email || (m.role === 'owner' ? 'Создатель бюджета' : 'Общий доступ (GitHub Gist)')) + '</div></div></div>'
                         + '<span class="tx-tag">' + (m.role === 'owner' ? 'Владелец' : 'Участник') + '</span></div>';
                 }).join('');
 
@@ -4118,20 +4184,20 @@
             openModal('modal-notifs');
         }
 
-        // ==================== GOOGLE DRIVE AUTH, ПРИГЛАШЕНИЯ И SMART MERGE (v9.3) ====================
+        // ==================== ВЕЧНАЯ СИНХРОНИЗАЦИЯ GITHUB GIST И SMART MERGE (v10) ====================
         function applyLocalDevicePrefs(targetDb, localDb) {
             targetDb.currentUser = localDb.currentUser;
             targetDb.themeMode = localDb.themeMode;
-            targetDb.googleClientId = localDb.googleClientId;
+            targetDb.githubToken = localDb.githubToken;
+            targetDb.gistId = localDb.gistId;
             targetDb.geminiApiKey = localDb.geminiApiKey;
             targetDb.geminiModel = localDb.geminiModel;
             targetDb.onboarded = true;
-            // Убедимся, что текущий пользователь есть в списке участников
             if (!Array.isArray(targetDb.members)) targetDb.members = [];
             const u = localDb.currentUser;
-            if (u && (u.email || u.name)) {
+            if (u && u.name) {
                 const exists = targetDb.members.find(function(m) {
-                    return (u.email && m.email === u.email) || (!u.email && m.name === u.name);
+                    return m.name === u.name || (u.email && m.email === u.email);
                 });
                 if (!exists) {
                     targetDb.members.push({ name: u.name, email: u.email || '', avatarUrl: u.avatarUrl || '', role: u.role || 'member' });
@@ -4148,7 +4214,6 @@
             const remoteClean = sanitizeState(JSON.parse(JSON.stringify(remoteDb)));
 
             // Сценарий 1: Первое подключение по приглашению ИЛИ локально ничего не менялось с прошлой синхронизации
-            // -> Берём облачную базу целиком (все реальные счета, балансы, цели, сброс демо-данных), сохраняя личный профиль и ключи этого iPhone.
             if (forceAdoptRemote || (Number(localDb.pendingSyncCount) || 0) === 0) {
                 const adopted = applyLocalDevicePrefs(remoteClean, localDb);
                 adopted.pendingSyncCount = 0;
@@ -4158,7 +4223,6 @@
             }
 
             // Сценарий 2: Локально были изменения, а в облаке база НЕ менялась с нашей прошлой синхронизации
-            // -> Наша локальная версия строго новее (включая ручные правки балансов, сброс данных, редактирование целей).
             if (localDb.lastSyncId && remoteClean.lastSyncId && localDb.lastSyncId === remoteClean.lastSyncId) {
                 return applyLocalDevicePrefs(localDb, localDb);
             }
@@ -4168,7 +4232,6 @@
             const deletedEntitySet = new Set((base.deletedEntityIds || []).concat(localDb.deletedEntityIds || []));
             const deletedTxSet = new Set((base.deletedTxIds || []).concat(localDb.deletedTxIds || []));
 
-            // Добавляем локально созданные счета/цели/напоминания/долги/категории, которых ещё нет в облаке
             ['accounts', 'goals', 'subscriptions', 'personalDebts', 'categories'].forEach(function(key) {
                 base[key] = (base[key] || []).filter(function(item) { return !deletedEntitySet.has(item.id); });
                 const baseIds = new Set(base[key].map(function(x) { return x.id; }));
@@ -4179,7 +4242,6 @@
                 });
             });
 
-            // Применяем локальные удаления транзакций, сделанные на этом телефоне
             const localDelList = localDb.localUnsyncedDeletedTxIds || [];
             localDelList.forEach(function(delId) {
                 const idx = base.transactions.findIndex(function(t) { return String(t.id) === String(delId); });
@@ -4202,7 +4264,6 @@
                 }
             });
 
-            // Накатываем локальные новые транзакции, созданные офлайн на этом телефоне
             const baseTxIds = new Set(base.transactions.map(function(t) { return String(t.id); }));
             const unsyncedIds = new Set((localDb.localUnsyncedTxIds || []).map(String));
             (localDb.transactions || []).forEach(function(lTx) {
@@ -4237,77 +4298,13 @@
             return base;
         }
 
-        function triggerGoogleSync() {
-            if (!navigator.onLine) { showToast('📶 Нет интернета — операции сохранены в очереди'); return; }
-            if (googleAccessToken) smartSyncWithGoogleDrive();
-            else if (state.googleClientId) connectGoogleDrive();
-            else switchTab('settings');
-        }
-
-        function connectGoogleDrive() {
-            const cidInput = document.getElementById('googleClientIdInput');
-            const cid = cidInput ? cidInput.value.trim() : '';
-            if (cid) { state.googleClientId = cid; saveState(false); }
-            if (!state.googleClientId) {
-                showToast('⚠️ Введите Google Client ID в разделе «Доступ»');
-                switchTab('settings');
-                return;
-            }
-            if (!window.google || !google.accounts) {
-                showToast('⚠️ Google API ещё загружается, повторите через 2 сек.');
-                return;
-            }
-            const client = google.accounts.oauth2.initTokenClient({
-                client_id: state.googleClientId,
-                // Полный scope drive необходим, чтобы приглашённые участники могли читать и редактировать общий файл владельца!
-                scope: 'https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email',
-                callback: async function(resp) {
-                    if (resp && resp.access_token) {
-                        googleAccessToken = resp.access_token;
-                        await fetchGoogleProfile();
-                        await smartSyncWithGoogleDrive();
-                    } else if (resp && resp.error) {
-                        showToast('❌ Ошибка входа Google: ' + resp.error);
-                    }
-                }
-            });
-            client.requestAccessToken({ prompt: 'consent' });
-        }
-
-        async function fetchGoogleProfile() {
-            if (!googleAccessToken) return;
-            try {
-                const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-                    headers: { Authorization: 'Bearer ' + googleAccessToken }
-                });
-                const info = await r.json();
-                if (info && info.email) {
-                    const role = (pendingInviteParams || isInitialJoinSync) ? 'member' : (state.currentUser.role || 'owner');
-                    state.currentUser = {
-                        name: info.given_name || info.name || state.currentUser.name || 'Участник',
-                        email: info.email,
-                        avatarUrl: info.picture || '',
-                        role: role
-                    };
-                    const exists = state.members.find(function(m) { return m.email === info.email; });
-                    if (!exists) {
-                        if (state.members.length === 1 && !state.members[0].email) state.members[0] = state.currentUser;
-                        else state.members.push(state.currentUser);
-                    } else {
-                        exists.name = state.currentUser.name;
-                        exists.avatarUrl = state.currentUser.avatarUrl;
-                    }
-                    pendingInviteParams = null;
-                    saveState(false);
-                }
-            } catch (e) {}
-        }
-
         function buildCloudPayload(db) {
             const copy = JSON.parse(JSON.stringify(db));
-            // Не перезаписываем личные настройки/ключи других участников в облаке
+            // Личные настройки и ключи НИКОГДА не сохраняются в облачный файл Gist
             delete copy.currentUser;
             delete copy.themeMode;
+            delete copy.githubToken;
+            delete copy.gistId;
             delete copy.geminiApiKey;
             delete copy.geminiModel;
             delete copy.localUnsyncedTxIds;
@@ -4316,140 +4313,229 @@
             return copy;
         }
 
-        async function smartSyncWithGoogleDrive() {
-            if (!googleAccessToken || !navigator.onLine) return;
-            const pill = document.getElementById('syncPill');
-            const detailsEl = document.getElementById('googleSyncDetails');
-            pill.className = 'sync-pill syncing';
-            document.getElementById('syncText').innerText = 'Синхр...';
-            try {
-                // 1. Если ID файла ещё не известен (первый вход владельца) — ищем на Диске
-                if (!driveFileId) {
-                    const q = await fetch("https://www.googleapis.com/drive/v3/files?q=name='family_budget_db.json' and trashed=false&supportsAllDrives=true&includeItemsFromAllDrives=true", {
-                        headers: { Authorization: 'Bearer ' + googleAccessToken }
-                    });
-                    if (q.ok) {
-                        const list = await q.json();
-                        if (list.files && list.files.length > 0) {
-                            driveFileId = list.files[0].id;
-                            localStorage.setItem('gdrive_file_id_v9', driveFileId);
-                        }
-                    }
-                }
+        function triggerCloudSync() {
+            if (!navigator.onLine) { showToast('📶 Нет интернета — операции сохранены в очереди'); return; }
+            if (hasCloudConfig()) smartSyncWithCloud({ silent: false });
+            else switchTab('settings');
+        }
 
-                // 2. Скачиваем общую базу, если файл привязан
-                if (driveFileId) {
-                    const r = await fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(driveFileId) + '?alt=media&supportsAllDrives=true', {
-                        headers: { Authorization: 'Bearer ' + googleAccessToken }
+        function connectGitHubSync() {
+            const tokInp = document.getElementById('githubTokenInput');
+            const gidInp = document.getElementById('gistIdInput');
+            const tok = tokInp ? tokInp.value.trim() : '';
+            const gid = gidInp ? gidInp.value.trim() : '';
+            if (tok) state.githubToken = tok;
+            if (gid !== undefined && gid !== state.gistId && gid.length > 5) state.gistId = gid;
+            if (!hasCloudConfig()) {
+                showToast('⚠️ Вставьте GitHub Token (ghp_...) в разделе «Доступ»');
+                switchTab('settings');
+                return;
+            }
+            saveState(false);
+            smartSyncWithCloud({ silent: false });
+        }
+
+        async function smartSyncWithCloud(opts) {
+            opts = opts || {};
+            const silent = Boolean(opts.silent);
+            const tok = (state.githubToken || '').trim();
+            if (!tok || !navigator.onLine) {
+                renderSyncBadge();
+                return;
+            }
+            if (isSyncingCloud) {
+                if (!silent || (Number(state.pendingSyncCount) || 0) > 0) {
+                    syncAgainAfterFinish = true;
+                }
+                return;
+            }
+
+            isSyncingCloud = true;
+            syncAgainAfterFinish = false;
+            const detailsEl = document.getElementById('cloudSyncDetails');
+            if (!silent || (Number(state.pendingSyncCount) || 0) > 0) {
+                renderSyncBadge();
+            }
+
+            const ghHeaders = {
+                'Authorization': 'Bearer ' + tok,
+                'Accept': 'application/vnd.github+json'
+            };
+
+            try {
+                // 1. Если ID базы (Gist) ещё не задан — ищем существующий приватный Gist family_budget_db.json
+                if (!state.gistId) {
+                    const listRes = await fetch('https://api.github.com/gists?per_page=100&t=' + Date.now(), {
+                        method: 'GET',
+                        headers: ghHeaders,
+                        cache: 'no-store'
                     });
-                    if (!r.ok) {
-                        let errMsg = 'Код ' + r.status;
-                        if (r.status === 404 || r.status === 403) {
-                            errMsg = 'Нет доступа к общей базе (' + r.status + '). Проверьте: 1) при входе отмечена галочка Google Диска; 2) владелец выдал доступ вашему Gmail через «🔗 Пригласить».';
-                        } else if (r.status === 401) {
-                            googleAccessToken = null;
-                            errMsg = 'Сессия Google истекла — нажмите «Войти в Google» ещё раз.';
-                        }
-                        if (detailsEl) detailsEl.innerHTML = '<span style="color:var(--expense);">❌ ' + errMsg + '</span>';
-                        showToast('⚠️ ' + errMsg);
-                        renderSyncBadge();
+                    if (!listRes.ok) {
+                        let msg = 'Ошибка GitHub (' + listRes.status + ')';
+                        if (listRes.status === 401) msg = 'Неверный GitHub Token (401). Проверьте, что скопировали ключ целиком (ghp_...).';
+                        else if (listRes.status === 403) msg = 'Нет прав у токена (403). Пересоздайте токен с галочкой «gist».';
+                        if (detailsEl) detailsEl.innerHTML = '<span style="color:var(--expense);">❌ ' + msg + '</span>';
+                        if (!silent) showToast('⚠️ ' + msg);
                         return;
                     }
-                    const remoteDb = await r.json();
-                    state = mergeStates(state, remoteDb, isInitialJoinSync);
-                    if (isInitialJoinSync) {
-                        isInitialJoinSync = false;
-                        localStorage.removeItem('pending_initial_join_v9');
+                    const gists = await listRes.json();
+                    if (Array.isArray(gists)) {
+                        const existing = gists.find(function(g) { return g.files && g.files['family_budget_db.json']; });
+                        if (existing && existing.id) {
+                            state.gistId = existing.id;
+                        }
                     }
                 }
 
-                // 3. Сохраняем объединённую базу обратно на Google Диск
+                const localPending = Number(state.pendingSyncCount) || 0;
+                let remoteDb = null;
+
+                // 2. Если Gist уже существует — скачиваем общую базу и сравниваем версии
+                if (state.gistId) {
+                    const getRes = await fetch('https://api.github.com/gists/' + encodeURIComponent(state.gistId) + '?t=' + Date.now(), {
+                        method: 'GET',
+                        headers: ghHeaders,
+                        cache: 'no-store'
+                    });
+                    if (!getRes.ok) {
+                        let msg = 'Ошибка загрузки базы (' + getRes.status + ')';
+                        if (getRes.status === 401) msg = 'Токен GitHub недействителен (401). Проверьте ключ.';
+                        else if (getRes.status === 403) msg = 'У токена нет галочки «gist» (403).';
+                        else if (getRes.status === 404) msg = 'Файл базы Gist не найден (404). Очистите поле «ID общей базы» для создания нового.';
+                        if (detailsEl) detailsEl.innerHTML = '<span style="color:var(--expense);">❌ ' + msg + '</span>';
+                        if (!silent) showToast('⚠️ ' + msg);
+                        return;
+                    }
+                    const gistObj = await getRes.json();
+                    const fileObj = gistObj.files && gistObj.files['family_budget_db.json'];
+                    if (fileObj) {
+                        let rawContent = fileObj.content || '';
+                        if (fileObj.truncated && fileObj.raw_url) {
+                            const rawRes = await fetch(fileObj.raw_url, { cache: 'no-store' });
+                            if (rawRes.ok) rawContent = await rawRes.text();
+                        }
+                        if (rawContent && rawContent.trim().charAt(0) === '{') {
+                            try { remoteDb = JSON.parse(rawContent); } catch (e) {}
+                        }
+                    }
+
+                    // 2a. Если локально ничего не менялось и в облаке та же версия — лишнюю запись не делаем!
+                    if (!isInitialJoinSync && localPending === 0 && remoteDb && remoteDb.lastSyncId && remoteDb.lastSyncId === state.lastSyncId) {
+                        if (detailsEl) detailsEl.innerHTML = '<span style="color:var(--income); font-weight:700;">✅ Актуально: ' + new Date().toLocaleTimeString('ru-RU') + ' • вечная автосинхр.</span>';
+                        if (!silent) showToast('☁️ Данные уже актуальны');
+                        return;
+                    }
+
+                    // 2b. Если локально ничего не менялось, а второй участник обновил бюджет — тихо подтягиваем облако!
+                    if (!isInitialJoinSync && localPending === 0 && remoteDb) {
+                        const prevMembersLen = Array.isArray(remoteDb.members) ? remoteDb.members.length : 0;
+                        state = mergeStates(state, remoteDb, true);
+                        const needPushMembers = state.members.length > prevMembersLen;
+                        if (!needPushMembers) {
+                            saveState(false);
+                            if (detailsEl) detailsEl.innerHTML = '<span style="color:var(--income); font-weight:700;">🔄 Обновлено: ' + new Date().toLocaleTimeString('ru-RU') + ' • вечная автосинхр.</span>';
+                            showToast('🔄 Подтянуты новые изменения');
+                            return;
+                        }
+                    } else if (remoteDb) {
+                        state = mergeStates(state, remoteDb, isInitialJoinSync || state.isDemo);
+                        if (isInitialJoinSync) {
+                            isInitialJoinSync = false;
+                            localStorage.removeItem('pending_initial_join_v10');
+                        }
+                    }
+                }
+
+                // 3. Сохраняем объединённую базу в приватный GitHub Gist (PATCH или POST)
                 state.lastSyncId = 'sync_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
                 const cloudPayload = buildCloudPayload(state);
+                const bodyPayload = {
+                    description: 'Family Finance Pro — Приватная база семейного бюджета',
+                    files: {
+                        'family_budget_db.json': {
+                            content: JSON.stringify(cloudPayload)
+                        }
+                    }
+                };
+                if (!state.gistId) bodyPayload.public = false;
 
-                const form = new FormData();
-                form.append('metadata', new Blob([JSON.stringify({ name: 'family_budget_db.json', mimeType: 'application/json' })], { type: 'application/json' }));
-                form.append('file', new Blob([JSON.stringify(cloudPayload)], { type: 'application/json' }));
-
-                const url = driveFileId
-                    ? 'https://www.googleapis.com/upload/drive/v3/files/' + encodeURIComponent(driveFileId) + '?uploadType=multipart&supportsAllDrives=true'
-                    : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true';
-                const res = await fetch(url, {
-                    method: driveFileId ? 'PATCH' : 'POST',
-                    headers: { Authorization: 'Bearer ' + googleAccessToken },
-                    body: form
+                const writeUrl = state.gistId
+                    ? 'https://api.github.com/gists/' + encodeURIComponent(state.gistId)
+                    : 'https://api.github.com/gists';
+                const writeRes = await fetch(writeUrl, {
+                    method: state.gistId ? 'PATCH' : 'POST',
+                    headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders),
+                    body: JSON.stringify(bodyPayload),
+                    cache: 'no-store'
                 });
-                if (!res.ok) {
-                    const errTxt = await res.text();
-                    const msg = 'Ошибка записи на Google Диск (' + res.status + '): проверьте права редактирования файла.';
+                if (!writeRes.ok) {
+                    const errTxt = await writeRes.text();
+                    let msg = 'Ошибка записи в GitHub Gist (' + writeRes.status + ').';
+                    if (writeRes.status === 403 || writeRes.status === 404) msg = 'Нет прав на запись в Gist (' + writeRes.status + '). Проверьте галочку «gist» у токена.';
                     if (detailsEl) detailsEl.innerHTML = '<span style="color:var(--expense);">❌ ' + msg + '</span>';
-                    showToast('⚠️ ' + msg);
-                    console.error('Drive upload error:', errTxt);
-                    renderSyncBadge();
+                    if (!silent) showToast('⚠️ ' + msg);
+                    console.error('Gist write error:', errTxt);
                     return;
                 }
-                const up = await res.json();
-                if (up.id) {
-                    driveFileId = up.id;
-                    localStorage.setItem('gdrive_file_id_v9', driveFileId);
+                const savedGist = await writeRes.json();
+                if (savedGist && savedGist.id) {
+                    state.gistId = savedGist.id;
                 }
 
                 state.pendingSyncCount = 0;
                 state.localUnsyncedTxIds = [];
                 state.localUnsyncedDeletedTxIds = [];
                 saveState(false);
-                if (detailsEl) detailsEl.innerHTML = '<span style="color:var(--income); font-weight:700;">✅ Синхронизировано: ' + new Date().toLocaleTimeString('ru-RU') + '</span>';
-                showToast('☁️ Бюджет синхронизирован!');
+                if (detailsEl) detailsEl.innerHTML = '<span style="color:var(--income); font-weight:700;">✅ Синхронизировано: ' + new Date().toLocaleTimeString('ru-RU') + ' • вечная автосинхр.</span>';
+                if (!silent) showToast('☁️ Бюджет синхронизирован (GitHub Gist)!');
             } catch (e) {
-                if (detailsEl) detailsEl.innerHTML = '<span style="color:var(--expense);">❌ Ошибка сети: ' + e.message + '</span>';
+                if (detailsEl && !silent) detailsEl.innerHTML = '<span style="color:var(--expense);">❌ Ошибка сети: ' + e.message + '</span>';
+            } finally {
+                isSyncingCloud = false;
+                lastAutoSyncTs = Date.now();
                 renderSyncBadge();
+                if (syncAgainAfterFinish && navigator.onLine && hasCloudConfig()) {
+                    syncAgainAfterFinish = false;
+                    setTimeout(function() { smartSyncWithCloud({ silent: true }); }, 400);
+                }
             }
+        }
+
+        function triggerAutoPull(minGapMs) {
+            if (!navigator.onLine || document.hidden || !hasCloudConfig() || !state.gistId) return;
+            const gap = typeof minGapMs === 'number' ? minGapMs : 5000;
+            const hasPending = (Number(state.pendingSyncCount) || 0) > 0;
+            if (!hasPending && (Date.now() - lastAutoSyncTs) < gap) return;
+            smartSyncWithCloud({ silent: true });
         }
 
         function openInviteModal() {
-            if (!state.googleClientId || !driveFileId) {
-                showToast('⚠️ Сначала войдите через Google Диск');
+            if (!hasCloudConfig() || !state.gistId) {
+                showToast('⚠️ Сначала подключите GitHub Gist кнопкой «☁️ Подключить и синхр.»');
                 return;
             }
-            if (!googleAccessToken) {
-                showToast('⚠️ Сначала нажмите «☁️ Войти в Google», чтобы выдать права на файл');
-                return;
-            }
-            document.getElementById('inviteEmailInput').value = '';
+            document.getElementById('invitePartnerNameInput').value = '';
             document.getElementById('inviteLinkResultBox').style.display = 'none';
+            const aiRow = document.getElementById('inviteAiKeyRow');
+            if (aiRow) aiRow.style.display = state.geminiApiKey ? 'flex' : 'none';
             openModal('modal-invite');
         }
 
-        async function generateInviteLink() {
-            if (!googleAccessToken || !driveFileId) {
-                showToast('⚠️ Сначала войдите в Google Диск в этой сессии');
+        function generateInviteLink() {
+            if (!hasCloudConfig() || !state.gistId) {
+                showToast('⚠️ Сначала подключите GitHub Gist');
                 return;
             }
-            const email = document.getElementById('inviteEmailInput').value.trim();
-            try {
-                const body = email
-                    ? { role: 'writer', type: 'user', emailAddress: email }
-                    : { role: 'writer', type: 'anyone' };
-                const permRes = await fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(driveFileId) + '/permissions?supportsAllDrives=true', {
-                    method: 'POST',
-                    headers: { Authorization: 'Bearer ' + googleAccessToken, 'Content-Type': 'application/json' },
-                    body: JSON.stringify(body)
-                });
-                if (!permRes.ok) {
-                    const errTxt = await permRes.text();
-                    showToast('⚠️ Не удалось выдать права на файл (' + permRes.status + '). Проверьте Gmail или галочку Google Диска.');
-                    console.error('Permissions error:', errTxt);
-                    return;
-                }
-            } catch (e) {
-                showToast('⚠️ Ошибка сети при выдаче прав');
-                return;
-            }
+            const partnerName = document.getElementById('invitePartnerNameInput').value.trim();
+            const includeAi = document.getElementById('inviteIncludeAiKey') && document.getElementById('inviteIncludeAiKey').checked && state.geminiApiKey;
             const base = window.location.origin + window.location.pathname;
-            const link = base + '?join=1&fid=' + encodeURIComponent(driveFileId) + '&cid=' + encodeURIComponent(state.googleClientId);
-            document.getElementById('inviteLinkOutput').value = link;
+            // Используем #hash (фрагмент URL) — он НИКОГДА не отправляется на сервер и остаётся только между телефонами
+            let hash = '#join=gh&gid=' + encodeURIComponent(state.gistId) + '&tok=' + encodeURIComponent(state.githubToken);
+            if (partnerName) hash += '&name=' + encodeURIComponent(partnerName);
+            if (includeAi) hash += '&ai=' + encodeURIComponent(state.geminiApiKey);
+            document.getElementById('inviteLinkOutput').value = base + hash;
             document.getElementById('inviteLinkResultBox').style.display = 'block';
-            showToast('🔗 Доступ выдан! Ссылка готова');
+            showToast('🔗 Вечная ссылка-приглашение готова!');
         }
 
         async function copyInviteLink() {
@@ -4457,7 +4543,7 @@
             if (!link) return;
             try {
                 if (navigator.share) {
-                    await navigator.share({ title: 'Приглашение в общий бюджет', text: 'Открой ссылку на iPhone и войди через Google:', url: link });
+                    await navigator.share({ title: 'Приглашение в общий бюджет', text: 'Скопируй эту ссылку, открой бюджет на iPhone и вставь в «Присоединиться по ссылке»:', url: link });
                     return;
                 }
             } catch (e) {}
@@ -4521,20 +4607,22 @@
         function confirmResetAllData() {
             const keep = {
                 themeMode: state.themeMode || 'auto',
-                googleClientId: state.googleClientId || '',
+                githubToken: state.githubToken || '',
+                gistId: state.gistId || '',
                 geminiApiKey: state.geminiApiKey || '',
                 geminiModel: state.geminiModel || 'gemini-3-flash-preview',
                 currentUser: state.currentUser,
                 members: state.members
             };
-            ['family_finance_pro_v9', 'family_finance_pro_v8', 'family_finance_pro_v7', 'family_finance_pro_v6'].forEach(function(k) {
+            ['family_finance_pro_v10', 'family_finance_pro_v9', 'family_finance_pro_v8', 'family_finance_pro_v7', 'family_finance_pro_v6'].forEach(function(k) {
                 try { localStorage.removeItem(k); } catch (e) {}
             });
             state = getDefaultDb();
             state.isDemo = false;
             state.onboarded = true;
             state.themeMode = keep.themeMode;
-            state.googleClientId = keep.googleClientId;
+            state.githubToken = keep.githubToken;
+            state.gistId = keep.gistId;
             state.geminiApiKey = keep.geminiApiKey;
             state.geminiModel = keep.geminiModel;
             state.currentUser = keep.currentUser;
@@ -4576,21 +4664,35 @@
             }
         }
 
-        // Автосинхронизация при появлении интернета
+        // Вечная автосинхронизация: при появлении сети, открытии, возврате из фона и каждые 30 сек
         window.addEventListener('online', function() {
             renderSyncBadge();
-            if (googleAccessToken && state.pendingSyncCount > 0) {
-                smartSyncWithGoogleDrive();
-            } else if (state.pendingSyncCount > 0 && state.googleClientId) {
-                showToast('📶 Интернет появился! Нажмите «Синхр.» вверху');
+            if (hasCloudConfig()) {
+                smartSyncWithCloud({ silent: (Number(state.pendingSyncCount) || 0) === 0 });
             }
         });
         window.addEventListener('offline', renderSyncBadge);
         document.addEventListener('visibilitychange', function() {
-            if (!document.hidden && navigator.onLine && googleAccessToken && state.pendingSyncCount > 0) {
-                smartSyncWithGoogleDrive();
+            if (!document.hidden) {
+                renderSyncBadge();
+                triggerAutoPull(3000);
             }
         });
+        window.addEventListener('focus', function() {
+            triggerAutoPull(4000);
+        });
+        window.addEventListener('pageshow', function() {
+            renderSyncBadge();
+            triggerAutoPull(3000);
+        });
+
+        // Периодическая фоновая проверка новых трат от других участников (каждые 30 сек, пока приложение открыто)
+        setInterval(function() {
+            renderSyncBadge();
+            if (!document.hidden && navigator.onLine && hasCloudConfig() && state.gistId) {
+                triggerAutoPull(25000);
+            }
+        }, 30000);
 
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('sw.js').then(function(reg) {
@@ -4598,9 +4700,12 @@
             }).catch(function() {});
         }
 
-        // Запуск приложения
+        // Запуск приложения и мгновенное автоподтягивание свежих данных при открытии
         renderAll();
         checkInviteUrlOrOnboarding();
+        if (!pendingInviteParams && navigator.onLine && hasCloudConfig() && state.gistId) {
+            setTimeout(function() { smartSyncWithCloud({ silent: true }); }, 300);
+        }
     </script>
 </body>
 </html>
