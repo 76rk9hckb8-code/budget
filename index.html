@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v9.2</title>
+    <title>Family Finance Pro v9.3</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -693,7 +693,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v9.2</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v9.3</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1008,7 +1008,8 @@
                     <button type="button" class="btn-primary" style="font-size:13px; padding:12px;" onclick="connectGoogleDrive()">☁️ Войти в Google</button>
                     <button type="button" class="chip-btn selected" style="font-size:13px; padding:12px;" onclick="openInviteModal()">🔗 Пригласить</button>
                 </div>
-                <div id="googleSyncDetails" style="font-size:11.5px; color:var(--text-secondary); text-align:center; margin-top:8px;"></div>
+                <div id="googleSyncDetails" style="font-size:11.5px; color:var(--text-secondary); text-align:center; margin-top:8px; line-height:1.45;"></div>
+                <div id="driveFileDebug" style="font-size:10.5px; color:var(--text-muted); text-align:center; margin-top:4px; word-break:break-all;"></div>
             </div>
 
             <!-- Присоединиться по ссылке-приглашению -->
@@ -1091,7 +1092,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v9.2</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v9.3</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный бюджет с хранением на вашем Google Диске, офлайн-режимом, голосовым вводом и ИИ-аналитикой.
                     </p>
@@ -1701,6 +1702,10 @@
                 payday: 10,
                 lastAccountId: 'acc_1',
                 pendingSyncCount: 0,
+                lastSyncId: '',
+                localUnsyncedTxIds: [],
+                localUnsyncedDeletedTxIds: [],
+                deletedEntityIds: [],
                 currentUser: {
                     name: 'Владелец',
                     email: '',
@@ -1762,6 +1767,10 @@
                 return Object.assign({ tags: [], author: (s.currentUser && s.currentUser.name) || 'Владелец' }, t);
             });
             if (!Array.isArray(s.deletedTxIds)) s.deletedTxIds = [];
+            if (!Array.isArray(s.localUnsyncedTxIds)) s.localUnsyncedTxIds = [];
+            if (!Array.isArray(s.localUnsyncedDeletedTxIds)) s.localUnsyncedDeletedTxIds = [];
+            if (!Array.isArray(s.deletedEntityIds)) s.deletedEntityIds = [];
+            if (typeof s.lastSyncId !== 'string') s.lastSyncId = '';
             if (!Array.isArray(s.notifications)) s.notifications = def.notifications;
             if (!Array.isArray(s.categories) || s.categories.length === 0) {
                 s.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
@@ -1796,6 +1805,7 @@
         let driveFileId = localStorage.getItem('gdrive_file_id_v9') || localStorage.getItem('gdrive_file_id_v6') || null;
         let googleAccessToken = null;
         let pendingInviteParams = null;
+        let isInitialJoinSync = localStorage.getItem('pending_initial_join_v9') === '1';
         let pendingSalaryWizard = null;
         let lastPdfSuggestedLimits = null;
         let lastAiReceiptData = null;
@@ -2001,8 +2011,13 @@
             state.googleClientId = pendingInviteParams.cid;
             driveFileId = pendingInviteParams.fid;
             localStorage.setItem('gdrive_file_id_v9', driveFileId);
+            isInitialJoinSync = true;
+            localStorage.setItem('pending_initial_join_v9', '1');
             state.onboarded = true;
             state.isDemo = false;
+            state.pendingSyncCount = 0;
+            state.localUnsyncedTxIds = [];
+            state.localUnsyncedDeletedTxIds = [];
             saveState(false);
             closeModal('modal-onboarding');
             try {
@@ -2060,8 +2075,13 @@
             state.googleClientId = parsed.cid;
             driveFileId = parsed.fid;
             localStorage.setItem('gdrive_file_id_v9', driveFileId);
+            isInitialJoinSync = true;
+            localStorage.setItem('pending_initial_join_v9', '1');
             state.onboarded = true;
             state.isDemo = false;
+            state.pendingSyncCount = 0;
+            state.localUnsyncedTxIds = [];
+            state.localUnsyncedDeletedTxIds = [];
             saveState(false);
             closeModal('modal-onboarding');
             showToast('🔗 Ссылка принята! Входим в Google...');
@@ -2173,6 +2193,8 @@
                 document.getElementById('settingsUserEmail').innerText = u.email ? ('Google: ' + u.email) : 'Google Диск не подключён';
                 document.getElementById('ownerNameInput').value = u.name || '';
                 if (state.googleClientId) document.getElementById('googleClientIdInput').value = state.googleClientId;
+                const dbgEl = document.getElementById('driveFileDebug');
+                if (dbgEl) dbgEl.innerText = driveFileId ? ('ID общей базы: ' + driveFileId) : 'Файл базы ещё не привязан';
 
                 const mCount = state.members.length;
                 document.getElementById('membersCountBadge').innerText = mCount === 1 ? 'Личный бюджет' : (mCount + ' участн.');
@@ -2907,8 +2929,10 @@
                     if (!isInc && it.note) {
                         state.autoCategoryMap[it.note.toLowerCase()] = it.category;
                     }
+                    const vTxId = 'tx_v_' + Date.now() + '_' + idx;
+                    state.localUnsyncedTxIds.push(vTxId);
                     state.transactions.unshift({
-                        id: 'tx_v_' + Date.now() + '_' + idx,
+                        id: vTxId,
                         type: isInc ? 'income' : 'expense',
                         amount: amt,
                         category: it.category || state.categories[0].name,
@@ -3168,13 +3192,15 @@
             }
 
             if (type === 'expense' && splitAmt > 0 && splitAmt < totalAmount) {
+                const sp1 = 'tx_' + Date.now() + '_1'; const sp2 = 'tx_' + Date.now() + '_2';
+                state.localUnsyncedTxIds.push(sp1, sp2);
                 state.transactions.unshift({
-                    id: 'tx_' + Date.now() + '_1', type: 'expense', amount: totalAmount - splitAmt,
+                    id: sp1, type: 'expense', amount: totalAmount - splitAmt,
                     category: category, accountId: accountId, note: note ? note + ' (ч.1)' : category, tags: tags,
                     author: author, date: new Date().toISOString()
                 });
                 state.transactions.unshift({
-                    id: 'tx_' + Date.now() + '_2', type: 'expense', amount: splitAmt,
+                    id: sp2, type: 'expense', amount: splitAmt,
                     category: splitCat, accountId: accountId, note: note ? note + ' (ч.2)' : splitCat, tags: tags,
                     author: author, date: new Date().toISOString()
                 });
@@ -3184,8 +3210,10 @@
                     const targetGoal = state.goals.find(function(g) { return g.id === chosenGoalId; });
                     if (targetGoal) targetGoal.saved += totalAmount;
                 }
+                const newTxId = 'tx_' + Date.now();
+                state.localUnsyncedTxIds.push(newTxId);
                 state.transactions.unshift({
-                    id: 'tx_' + Date.now(), type: type, amount: totalAmount,
+                    id: newTxId, type: type, amount: totalAmount,
                     category: category, accountId: accountId, goalId: chosenGoalId || undefined, note: note, tags: tags,
                     author: author, date: new Date().toISOString()
                 });
@@ -3225,6 +3253,7 @@
             }
             state.transactions.splice(idx, 1);
             state.deletedTxIds.push(String(txId));
+            state.localUnsyncedDeletedTxIds.push(String(txId));
             saveState(true);
             showToast('🗑️ Операция удалена', true);
         }
@@ -3841,8 +3870,10 @@
                     const targetGoal = state.goals.find(function(g) { return g.id === chosenGoalId; });
                     if (targetGoal) { targetGoal.saved += amt; goalNote = ' (в цель: ' + targetGoal.name + ')'; }
                 }
+                const trTxId = 'tx_' + Date.now();
+                state.localUnsyncedTxIds.push(trTxId);
                 state.transactions.unshift({
-                    id: 'tx_' + Date.now(), type: 'expense', amount: amt, category: '🔄 Перевод',
+                    id: trTxId, type: 'expense', amount: amt, category: '🔄 Перевод',
                     accountId: fId, toAccountId: tId, goalId: chosenGoalId || undefined,
                     note: 'Перевод → ' + t.name + goalNote, tags: [],
                     author: (state.currentUser && state.currentUser.name) || 'Владелец', date: new Date().toISOString()
@@ -3897,6 +3928,7 @@
 
         function deleteCurrentAccount() {
             const id = document.getElementById('editAccountId').value;
+            state.deletedEntityIds.push(id);
             state.accounts = state.accounts.filter(function(a) { return a.id !== id; });
             saveState(true); closeModal('modal-account'); showToast('🗑️ Счет удален');
         }
@@ -3936,6 +3968,7 @@
 
         function deleteCurrentGoal() {
             const id = document.getElementById('editGoalId').value;
+            state.deletedEntityIds.push(id);
             state.goals = state.goals.filter(function(g) { return g.id !== id; });
             saveState(true); closeModal('modal-goal'); showToast('🗑️ Цель удалена');
         }
@@ -4015,6 +4048,7 @@
 
         function deleteCurrentSub() {
             const id = document.getElementById('editSubId').value;
+            state.deletedEntityIds.push(id);
             state.subscriptions = state.subscriptions.filter(function(s) { return s.id !== id; });
             saveState(true); closeModal('modal-sub'); showToast('🗑️ Напоминание удалено');
         }
@@ -4084,59 +4118,123 @@
             openModal('modal-notifs');
         }
 
-        // ==================== GOOGLE DRIVE AUTH, ПРИГЛАШЕНИЯ И SMART MERGE ====================
-        function mergeStates(localDb, remoteDb) {
-            if (!remoteDb || typeof remoteDb !== 'object') return localDb;
-            const deletedSet = new Set((localDb.deletedTxIds || []).concat(remoteDb.deletedTxIds || []));
-            const existingLocalIds = new Set(localDb.transactions.map(function(t) { return String(t.id); }));
+        // ==================== GOOGLE DRIVE AUTH, ПРИГЛАШЕНИЯ И SMART MERGE (v9.3) ====================
+        function applyLocalDevicePrefs(targetDb, localDb) {
+            targetDb.currentUser = localDb.currentUser;
+            targetDb.themeMode = localDb.themeMode;
+            targetDb.googleClientId = localDb.googleClientId;
+            targetDb.geminiApiKey = localDb.geminiApiKey;
+            targetDb.geminiModel = localDb.geminiModel;
+            targetDb.onboarded = true;
+            // Убедимся, что текущий пользователь есть в списке участников
+            if (!Array.isArray(targetDb.members)) targetDb.members = [];
+            const u = localDb.currentUser;
+            if (u && (u.email || u.name)) {
+                const exists = targetDb.members.find(function(m) {
+                    return (u.email && m.email === u.email) || (!u.email && m.name === u.name);
+                });
+                if (!exists) {
+                    targetDb.members.push({ name: u.name, email: u.email || '', avatarUrl: u.avatarUrl || '', role: u.role || 'member' });
+                } else {
+                    exists.name = u.name;
+                    if (u.avatarUrl) exists.avatarUrl = u.avatarUrl;
+                }
+            }
+            return targetDb;
+        }
 
+        function mergeStates(localDb, remoteDb, forceAdoptRemote) {
+            if (!remoteDb || typeof remoteDb !== 'object') return localDb;
+            const remoteClean = sanitizeState(JSON.parse(JSON.stringify(remoteDb)));
+
+            // Сценарий 1: Первое подключение по приглашению ИЛИ локально ничего не менялось с прошлой синхронизации
+            // -> Берём облачную базу целиком (все реальные счета, балансы, цели, сброс демо-данных), сохраняя личный профиль и ключи этого iPhone.
+            if (forceAdoptRemote || (Number(localDb.pendingSyncCount) || 0) === 0) {
+                const adopted = applyLocalDevicePrefs(remoteClean, localDb);
+                adopted.pendingSyncCount = 0;
+                adopted.localUnsyncedTxIds = [];
+                adopted.localUnsyncedDeletedTxIds = [];
+                return adopted;
+            }
+
+            // Сценарий 2: Локально были изменения, а в облаке база НЕ менялась с нашей прошлой синхронизации
+            // -> Наша локальная версия строго новее (включая ручные правки балансов, сброс данных, редактирование целей).
+            if (localDb.lastSyncId && remoteClean.lastSyncId && localDb.lastSyncId === remoteClean.lastSyncId) {
+                return applyLocalDevicePrefs(localDb, localDb);
+            }
+
+            // Сценарий 3: Конкурентные изменения (оба телефона меняли данные офлайн) -> Rebase поверх облака!
+            const base = applyLocalDevicePrefs(remoteClean, localDb);
+            const deletedEntitySet = new Set((base.deletedEntityIds || []).concat(localDb.deletedEntityIds || []));
+            const deletedTxSet = new Set((base.deletedTxIds || []).concat(localDb.deletedTxIds || []));
+
+            // Добавляем локально созданные счета/цели/напоминания/долги/категории, которых ещё нет в облаке
             ['accounts', 'goals', 'subscriptions', 'personalDebts', 'categories'].forEach(function(key) {
-                const localIds = new Set((localDb[key] || []).map(function(x) { return x.id; }));
-                (remoteDb[key] || []).forEach(function(item) {
-                    if (!localIds.has(item.id)) localDb[key].push(item);
+                base[key] = (base[key] || []).filter(function(item) { return !deletedEntitySet.has(item.id); });
+                const baseIds = new Set(base[key].map(function(x) { return x.id; }));
+                (localDb[key] || []).forEach(function(item) {
+                    if (!baseIds.has(item.id) && !deletedEntitySet.has(item.id)) {
+                        base[key].push(item);
+                    }
                 });
             });
 
-            // Объединяем участников
-            const memEmails = new Set((localDb.members || []).map(function(m) { return m.email || m.name; }));
-            (remoteDb.members || []).forEach(function(m) {
-                const k = m.email || m.name;
-                if (!memEmails.has(k)) { localDb.members.push(m); memEmails.add(k); }
-            });
-
-            localDb.transactions.forEach(function(lTx) {
-                const idStr = String(lTx.id);
-                if (deletedSet.has(idStr) && !(localDb.deletedTxIds || []).includes(idStr)) {
-                    const acc = localDb.accounts.find(function(a) { return a.id === lTx.accountId; });
-                    if (acc) acc.balance += (lTx.type === 'income' ? -Number(lTx.amount) : Number(lTx.amount));
-                }
-            });
-
-            (remoteDb.transactions || []).forEach(function(rTx) {
-                const idStr = String(rTx.id);
-                if (!deletedSet.has(idStr) && !existingLocalIds.has(idStr)) {
-                    const acc = localDb.accounts.find(function(a) { return a.id === rTx.accountId; });
-                    if (acc) acc.balance += (rTx.type === 'income' ? Number(rTx.amount) : -Number(rTx.amount));
-                    if (rTx.toAccountId) {
-                        const toAcc = localDb.accounts.find(function(a) { return a.id === rTx.toAccountId; });
-                        if (toAcc && toAcc.id !== rTx.accountId) toAcc.balance += Number(rTx.amount);
-                        if (rTx.goalId) {
-                            const g = localDb.goals.find(function(x) { return x.id === rTx.goalId; });
-                            if (g) g.saved += Number(rTx.amount);
-                        }
+            // Применяем локальные удаления транзакций, сделанные на этом телефоне
+            const localDelList = localDb.localUnsyncedDeletedTxIds || [];
+            localDelList.forEach(function(delId) {
+                const idx = base.transactions.findIndex(function(t) { return String(t.id) === String(delId); });
+                if (idx !== -1) {
+                    const tx = base.transactions[idx];
+                    const acc = base.accounts.find(function(a) { return a.id === tx.accountId; });
+                    if (acc) {
+                        const sign = acc.isDebt ? -1 : 1;
+                        acc.balance += sign * (tx.type === 'income' ? -Number(tx.amount) : Number(tx.amount));
                     }
+                    if (tx.toAccountId) {
+                        const toAcc = base.accounts.find(function(a) { return a.id === tx.toAccountId; });
+                        if (toAcc && toAcc.id !== tx.accountId) toAcc.balance -= Number(tx.amount || 0);
+                    }
+                    if (tx.goalId) {
+                        const g = base.goals.find(function(x) { return x.id === tx.goalId; });
+                        if (g) g.saved = Math.max(0, g.saved - Number(tx.amount || 0));
+                    }
+                    base.transactions.splice(idx, 1);
                 }
             });
 
-            const txMap = new Map();
-            (remoteDb.transactions || []).concat(localDb.transactions || []).forEach(function(tx) {
-                const idStr = String(tx.id);
-                if (!deletedSet.has(idStr) && !txMap.has(idStr)) txMap.set(idStr, tx);
+            // Накатываем локальные новые транзакции, созданные офлайн на этом телефоне
+            const baseTxIds = new Set(base.transactions.map(function(t) { return String(t.id); }));
+            const unsyncedIds = new Set((localDb.localUnsyncedTxIds || []).map(String));
+            (localDb.transactions || []).forEach(function(lTx) {
+                const idStr = String(lTx.id);
+                if (unsyncedIds.has(idStr) && !deletedTxSet.has(idStr) && !baseTxIds.has(idStr)) {
+                    const acc = base.accounts.find(function(a) { return a.id === lTx.accountId; });
+                    if (acc) {
+                        const sign = acc.isDebt ? -1 : 1;
+                        acc.balance += sign * (lTx.type === 'income' ? Number(lTx.amount) : -Number(lTx.amount));
+                    }
+                    if (lTx.toAccountId) {
+                        const toAcc = base.accounts.find(function(a) { return a.id === lTx.toAccountId; });
+                        if (toAcc && toAcc.id !== lTx.accountId) toAcc.balance += Number(lTx.amount || 0);
+                    }
+                    if (lTx.goalId) {
+                        const g = base.goals.find(function(x) { return x.id === lTx.goalId; });
+                        if (g) g.saved += Number(lTx.amount || 0);
+                    }
+                    base.transactions.unshift(lTx);
+                    baseTxIds.add(idStr);
+                }
             });
 
-            localDb.transactions = Array.from(txMap.values()).sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
-            localDb.deletedTxIds = Array.from(deletedSet);
-            return localDb;
+            base.transactions = base.transactions
+                .filter(function(tx) { return !deletedTxSet.has(String(tx.id)); })
+                .sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
+            base.deletedTxIds = Array.from(deletedTxSet);
+            base.deletedEntityIds = Array.from(deletedEntitySet);
+            base.localUnsyncedTxIds = [];
+            base.localUnsyncedDeletedTxIds = [];
+            base.pendingSyncCount = 0;
+            return base;
         }
 
         function triggerGoogleSync() {
@@ -4161,12 +4259,15 @@
             }
             const client = google.accounts.oauth2.initTokenClient({
                 client_id: state.googleClientId,
-                scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email',
+                // Полный scope drive необходим, чтобы приглашённые участники могли читать и редактировать общий файл владельца!
+                scope: 'https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email',
                 callback: async function(resp) {
                     if (resp && resp.access_token) {
                         googleAccessToken = resp.access_token;
                         await fetchGoogleProfile();
                         await smartSyncWithGoogleDrive();
+                    } else if (resp && resp.error) {
+                        showToast('❌ Ошибка входа Google: ' + resp.error);
                     }
                 }
             });
@@ -4181,7 +4282,7 @@
                 });
                 const info = await r.json();
                 if (info && info.email) {
-                    const role = pendingInviteParams ? 'member' : (state.currentUser.role || 'owner');
+                    const role = (pendingInviteParams || isInitialJoinSync) ? 'member' : (state.currentUser.role || 'owner');
                     state.currentUser = {
                         name: info.given_name || info.name || state.currentUser.name || 'Участник',
                         email: info.email,
@@ -4202,45 +4303,91 @@
             } catch (e) {}
         }
 
+        function buildCloudPayload(db) {
+            const copy = JSON.parse(JSON.stringify(db));
+            // Не перезаписываем личные настройки/ключи других участников в облаке
+            delete copy.currentUser;
+            delete copy.themeMode;
+            delete copy.geminiApiKey;
+            delete copy.geminiModel;
+            delete copy.localUnsyncedTxIds;
+            delete copy.localUnsyncedDeletedTxIds;
+            copy.pendingSyncCount = 0;
+            return copy;
+        }
+
         async function smartSyncWithGoogleDrive() {
             if (!googleAccessToken || !navigator.onLine) return;
             const pill = document.getElementById('syncPill');
+            const detailsEl = document.getElementById('googleSyncDetails');
             pill.className = 'sync-pill syncing';
-            document.getElementById('syncText').innerText = 'Слияние...';
+            document.getElementById('syncText').innerText = 'Синхр...';
             try {
+                // 1. Если ID файла ещё не известен (первый вход владельца) — ищем на Диске
                 if (!driveFileId) {
-                    const q = await fetch("https://www.googleapis.com/drive/v3/files?q=name='family_budget_db.json' and trashed=false", {
+                    const q = await fetch("https://www.googleapis.com/drive/v3/files?q=name='family_budget_db.json' and trashed=false&supportsAllDrives=true&includeItemsFromAllDrives=true", {
                         headers: { Authorization: 'Bearer ' + googleAccessToken }
                     });
-                    const list = await q.json();
-                    if (list.files && list.files.length > 0) {
-                        driveFileId = list.files[0].id;
-                        localStorage.setItem('gdrive_file_id_v9', driveFileId);
+                    if (q.ok) {
+                        const list = await q.json();
+                        if (list.files && list.files.length > 0) {
+                            driveFileId = list.files[0].id;
+                            localStorage.setItem('gdrive_file_id_v9', driveFileId);
+                        }
                     }
                 }
 
+                // 2. Скачиваем общую базу, если файл привязан
                 if (driveFileId) {
-                    const r = await fetch('https://www.googleapis.com/drive/v3/files/' + driveFileId + '?alt=media', {
+                    const r = await fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(driveFileId) + '?alt=media&supportsAllDrives=true', {
                         headers: { Authorization: 'Bearer ' + googleAccessToken }
                     });
-                    if (r.ok) {
-                        const remoteDb = await r.json();
-                        state = mergeStates(state, remoteDb);
+                    if (!r.ok) {
+                        let errMsg = 'Код ' + r.status;
+                        if (r.status === 404 || r.status === 403) {
+                            errMsg = 'Нет доступа к общей базе (' + r.status + '). Проверьте: 1) при входе отмечена галочка Google Диска; 2) владелец выдал доступ вашему Gmail через «🔗 Пригласить».';
+                        } else if (r.status === 401) {
+                            googleAccessToken = null;
+                            errMsg = 'Сессия Google истекла — нажмите «Войти в Google» ещё раз.';
+                        }
+                        if (detailsEl) detailsEl.innerHTML = '<span style="color:var(--expense);">❌ ' + errMsg + '</span>';
+                        showToast('⚠️ ' + errMsg);
+                        renderSyncBadge();
+                        return;
+                    }
+                    const remoteDb = await r.json();
+                    state = mergeStates(state, remoteDb, isInitialJoinSync);
+                    if (isInitialJoinSync) {
+                        isInitialJoinSync = false;
+                        localStorage.removeItem('pending_initial_join_v9');
                     }
                 }
+
+                // 3. Сохраняем объединённую базу обратно на Google Диск
+                state.lastSyncId = 'sync_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+                const cloudPayload = buildCloudPayload(state);
 
                 const form = new FormData();
                 form.append('metadata', new Blob([JSON.stringify({ name: 'family_budget_db.json', mimeType: 'application/json' })], { type: 'application/json' }));
-                form.append('file', new Blob([JSON.stringify(state)], { type: 'application/json' }));
+                form.append('file', new Blob([JSON.stringify(cloudPayload)], { type: 'application/json' }));
 
                 const url = driveFileId
-                    ? 'https://www.googleapis.com/upload/drive/v3/files/' + driveFileId + '?uploadType=multipart'
-                    : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+                    ? 'https://www.googleapis.com/upload/drive/v3/files/' + encodeURIComponent(driveFileId) + '?uploadType=multipart&supportsAllDrives=true'
+                    : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true';
                 const res = await fetch(url, {
                     method: driveFileId ? 'PATCH' : 'POST',
                     headers: { Authorization: 'Bearer ' + googleAccessToken },
                     body: form
                 });
+                if (!res.ok) {
+                    const errTxt = await res.text();
+                    const msg = 'Ошибка записи на Google Диск (' + res.status + '): проверьте права редактирования файла.';
+                    if (detailsEl) detailsEl.innerHTML = '<span style="color:var(--expense);">❌ ' + msg + '</span>';
+                    showToast('⚠️ ' + msg);
+                    console.error('Drive upload error:', errTxt);
+                    renderSyncBadge();
+                    return;
+                }
                 const up = await res.json();
                 if (up.id) {
                     driveFileId = up.id;
@@ -4248,10 +4395,13 @@
                 }
 
                 state.pendingSyncCount = 0;
+                state.localUnsyncedTxIds = [];
+                state.localUnsyncedDeletedTxIds = [];
                 saveState(false);
-                document.getElementById('googleSyncDetails').innerText = 'Синхронизировано: ' + new Date().toLocaleTimeString('ru-RU');
+                if (detailsEl) detailsEl.innerHTML = '<span style="color:var(--income); font-weight:700;">✅ Синхронизировано: ' + new Date().toLocaleTimeString('ru-RU') + '</span>';
                 showToast('☁️ Бюджет синхронизирован!');
             } catch (e) {
+                if (detailsEl) detailsEl.innerHTML = '<span style="color:var(--expense);">❌ Ошибка сети: ' + e.message + '</span>';
                 renderSyncBadge();
             }
         }
@@ -4261,30 +4411,45 @@
                 showToast('⚠️ Сначала войдите через Google Диск');
                 return;
             }
+            if (!googleAccessToken) {
+                showToast('⚠️ Сначала нажмите «☁️ Войти в Google», чтобы выдать права на файл');
+                return;
+            }
             document.getElementById('inviteEmailInput').value = '';
             document.getElementById('inviteLinkResultBox').style.display = 'none';
             openModal('modal-invite');
         }
 
         async function generateInviteLink() {
+            if (!googleAccessToken || !driveFileId) {
+                showToast('⚠️ Сначала войдите в Google Диск в этой сессии');
+                return;
+            }
             const email = document.getElementById('inviteEmailInput').value.trim();
-            if (googleAccessToken && driveFileId) {
-                try {
-                    const body = email
-                        ? { role: 'writer', type: 'user', emailAddress: email }
-                        : { role: 'writer', type: 'anyone' };
-                    await fetch('https://www.googleapis.com/drive/v3/files/' + driveFileId + '/permissions', {
-                        method: 'POST',
-                        headers: { Authorization: 'Bearer ' + googleAccessToken, 'Content-Type': 'application/json' },
-                        body: JSON.stringify(body)
-                    });
-                } catch (e) {}
+            try {
+                const body = email
+                    ? { role: 'writer', type: 'user', emailAddress: email }
+                    : { role: 'writer', type: 'anyone' };
+                const permRes = await fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(driveFileId) + '/permissions?supportsAllDrives=true', {
+                    method: 'POST',
+                    headers: { Authorization: 'Bearer ' + googleAccessToken, 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                if (!permRes.ok) {
+                    const errTxt = await permRes.text();
+                    showToast('⚠️ Не удалось выдать права на файл (' + permRes.status + '). Проверьте Gmail или галочку Google Диска.');
+                    console.error('Permissions error:', errTxt);
+                    return;
+                }
+            } catch (e) {
+                showToast('⚠️ Ошибка сети при выдаче прав');
+                return;
             }
             const base = window.location.origin + window.location.pathname;
             const link = base + '?join=1&fid=' + encodeURIComponent(driveFileId) + '&cid=' + encodeURIComponent(state.googleClientId);
             document.getElementById('inviteLinkOutput').value = link;
             document.getElementById('inviteLinkResultBox').style.display = 'block';
-            showToast('🔗 Ссылка-приглашение готова!');
+            showToast('🔗 Доступ выдан! Ссылка готова');
         }
 
         async function copyInviteLink() {
@@ -4384,9 +4549,11 @@
             state.personalDebts = [];
             state.transactions = [];
             state.deletedTxIds = [];
-            state.pendingSyncCount = 0;
+            state.pendingSyncCount = 1;
+            state.localUnsyncedTxIds = [];
+            state.localUnsyncedDeletedTxIds = [];
             state.notifications = [{ id: Date.now(), title: '🚀 Чистый старт', text: 'Демо-данные очищены. Укажите реальные балансы счетов и добавьте цели.', time: 'Сейчас' }];
-            saveState(false);
+            saveState(true);
             closeModal('modal-reset-confirm');
             switchTab('home');
             showToast('✨ Все данные сброшены! Можно начинать');
