@@ -6,7 +6,11 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v9</title>
+    <title>Family Finance Pro v9.1</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+    <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="manifest" href="manifest.json">
 
     <!-- Все внешние библиотеки с async defer — никогда не блокируют запуск и кнопки на iPhone -->
@@ -689,7 +693,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v9</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v9.1</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1007,6 +1011,19 @@
                 <div id="googleSyncDetails" style="font-size:11.5px; color:var(--text-secondary); text-align:center; margin-top:8px;"></div>
             </div>
 
+            <!-- Присоединиться по ссылке-приглашению -->
+            <div class="card">
+                <div class="section-title" style="margin-bottom:6px;">🤝 Присоединиться по ссылке-приглашению</div>
+                <p style="font-size:12px; color:var(--text-secondary); line-height:1.45; margin-bottom:10px;">
+                    Если вас пригласили в общий бюджет, вставьте полученную ссылку здесь — Client ID и ID базы заполнятся сами, останется только войти в Google.
+                </p>
+                <input type="text" id="settingsPasteInviteInput" class="form-input" placeholder="Вставьте ссылку-приглашение..." style="font-size:13px; margin-bottom:8px;">
+                <div style="display:grid; grid-template-columns:1fr 1.5fr; gap:8px;">
+                    <button type="button" class="chip-btn" style="padding:11px;" onclick="pasteInviteFromClipboard('settingsPasteInviteInput')">📋 Вставить</button>
+                    <button type="button" class="btn-primary" style="padding:11px; font-size:13px;" onclick="joinByPastedLink('settingsPasteInviteInput')">☁️ Подключиться</button>
+                </div>
+            </div>
+
             <!-- Участники бюджета -->
             <div class="card">
                 <div class="section-title" style="margin-bottom:8px;">👥 Участники этого бюджета</div>
@@ -1074,7 +1091,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v9</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v9.1</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный бюджет с хранением на вашем Google Диске, офлайн-режимом, голосовым вводом и ИИ-аналитикой.
                     </p>
@@ -1102,15 +1119,28 @@
                     </div>
                 </div>
                 <button type="button" class="btn-primary" style="margin-bottom:9px;" onclick="startWithGoogleAuth()">☁️ Войти через Google Диск</button>
+                <button type="button" class="chip-btn selected" style="width:100%; padding:12px; text-align:center; margin-bottom:9px;" onclick="toggleGuide('onbPasteInviteBox')">🤝 У меня есть ссылка-приглашение</button>
+                <div id="onbPasteInviteBox" class="guide-box" style="margin-top:0; margin-bottom:10px;">
+                    <strong>Присоединиться к общему бюджету:</strong>
+                    <p style="margin:5px 0 8px;">Вставьте ссылку, которую прислал владелец бюджета (можно вставить всё сообщение целиком — приложение само найдёт ссылку).</p>
+                    <input type="text" id="onbPasteInviteInput" class="form-input" placeholder="https://.../?join=1&fid=..." style="font-size:13px; margin-bottom:8px;">
+                    <div style="display:grid; grid-template-columns:1fr 1.5fr; gap:8px;">
+                        <button type="button" class="chip-btn" style="padding:10px;" onclick="pasteInviteFromClipboard('onbPasteInviteInput')">📋 Вставить</button>
+                        <button type="button" class="btn-primary" style="padding:10px; font-size:13px;" onclick="joinByPastedLink('onbPasteInviteInput')">☁️ Войти в бюджет</button>
+                    </div>
+                </div>
                 <button type="button" class="chip-btn" style="width:100%; padding:12px; text-align:center;" onclick="continueLocally()">Продолжить локально (подключу Google позже)</button>
             </div>
 
             <div id="onboardingInviteView" style="display:none; text-align:center;">
                 <div style="font-size:40px; margin-bottom:6px;">🤝</div>
                 <div style="font-size:19px; font-weight:800; margin-bottom:6px;">Вас пригласили в общий бюджет!</div>
-                <p style="font-size:13px; color:var(--text-secondary); line-height:1.45; margin-bottom:16px;">
-                    Настройки подключения уже вшиты в ссылку. Просто войдите под <strong>своим Google-аккаунтом</strong>, чтобы синхронизировать общий бюджет на этом iPhone.
+                <p style="font-size:13px; color:var(--text-secondary); line-height:1.45; margin-bottom:12px;">
+                    Настройки подключения уже вшиты в ссылку. Войдите под <strong>своим Google-аккаунтом</strong>, чтобы синхронизировать общий бюджет.
                 </p>
+                <div style="background:var(--bg-subtle); border-radius:12px; padding:10px 12px; font-size:11.5px; color:var(--text-secondary); line-height:1.45; text-align:left; margin-bottom:14px;">
+                    💡 <strong>Если добавляете на экран «Домой» на iPhone:</strong> Safari не переносит вход в иконку на рабочем столе. Сначала добавьте сайт на экран «Домой», откройте с иконки и нажмите <em>«🤝 У меня есть ссылка-приглашение»</em>.
+                </div>
                 <button type="button" class="btn-primary" style="margin-bottom:9px;" onclick="acceptInviteAndSignIn()">☁️ Войти через Google и присоединиться</button>
                 <button type="button" class="chip-btn" style="width:100%; padding:11px; text-align:center;" onclick="continueLocally()">Отмена</button>
             </div>
@@ -1971,6 +2001,63 @@
             try {
                 window.history.replaceState({}, document.title, window.location.pathname);
             } catch (e) {}
+            connectGoogleDrive();
+        }
+
+        function parseInviteString(raw) {
+            const text = String(raw || '').trim();
+            if (!text) return null;
+            let urlStr = text;
+            const urlMatch = text.match(/https?:\/\/[^\s]+/i);
+            if (urlMatch) urlStr = urlMatch[0];
+            try {
+                const u = new URL(urlStr);
+                const fid = u.searchParams.get('fid');
+                const cid = u.searchParams.get('cid');
+                if (fid && cid) return { fid: fid.trim(), cid: cid.trim() };
+            } catch (e) {}
+            const fidM = text.match(/[?&]fid=([^&\s]+)/i);
+            const cidM = text.match(/[?&]cid=([^&\s]+)/i);
+            if (fidM && cidM) {
+                return { fid: decodeURIComponent(fidM[1]).trim(), cid: decodeURIComponent(cidM[1]).trim() };
+            }
+            return null;
+        }
+
+        async function pasteInviteFromClipboard(inputId) {
+            const inp = document.getElementById(inputId);
+            if (!inp) return;
+            try {
+                if (navigator.clipboard && navigator.clipboard.readText) {
+                    const txt = await navigator.clipboard.readText();
+                    if (txt) {
+                        inp.value = txt.trim();
+                        showToast('📋 Ссылка вставлена');
+                        return;
+                    }
+                }
+            } catch (e) {}
+            inp.focus();
+            showToast('Нажмите на поле и выберите «Вставить»');
+        }
+
+        function joinByPastedLink(inputId) {
+            const inp = document.getElementById(inputId);
+            const raw = inp ? inp.value : '';
+            const parsed = parseInviteString(raw);
+            if (!parsed) {
+                showToast('⚠️ Неверный формат ссылки (нужна ссылка с fid и cid)');
+                return;
+            }
+            pendingInviteParams = parsed;
+            state.googleClientId = parsed.cid;
+            driveFileId = parsed.fid;
+            localStorage.setItem('gdrive_file_id_v9', driveFileId);
+            state.onboarded = true;
+            state.isDemo = false;
+            saveState(false);
+            closeModal('modal-onboarding');
+            showToast('🔗 Ссылка принята! Входим в Google...');
             connectGoogleDrive();
         }
 
