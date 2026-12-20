@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v14</title>
+    <title>Family Finance Pro v15</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -475,8 +475,12 @@
         .month-nav-btn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-subtle); color: var(--text-primary); font-size: 15px; font-weight: 700; cursor: pointer; }
         .donut-wrap { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: center; }
         .donut-legend { flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 6px; }
-        .legend-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; gap: 6px; }
+        .legend-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; gap: 6px; padding: 3px 5px; margin: 0 -5px; border-radius: 8px; cursor: pointer; transition: background-color 0.15s ease; }
+        .legend-row:active { background: var(--bg-subtle); }
         .legend-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+        .cat-drill-item { margin-bottom: 10px; padding: 8px 9px; margin-left: -9px; margin-right: -9px; border-radius: 13px; cursor: pointer; transition: background-color 0.15s ease; }
+        .cat-drill-item:last-child { margin-bottom: 0; }
+        .cat-drill-item:active { background: var(--bg-subtle); }
 
         /* AI Chat */
         .chat-box { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; padding: 4px 0; }
@@ -692,7 +696,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v14</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v15</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -837,7 +841,7 @@
             </div>
 
             <div id="analytics-sub-charts">
-                <!-- Переключатель месяца + Кольцевая диаграмма -->
+                <!-- 1. Переключатель месяца + Кольцевая диаграмма -->
                 <div class="card">
                     <div class="month-nav">
                         <button type="button" class="month-nav-btn" onclick="shiftAnalyticsMonth(-1)">‹</button>
@@ -847,28 +851,17 @@
                     <div id="donutChartContainer" class="donut-wrap"></div>
                 </div>
 
-                <!-- Запас прочности -->
-                <div class="card" id="safetyCushionCard">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                        <span class="section-title">🛡️ Запас прочности</span>
-                        <span id="cushionMonthsBadge" style="font-size:13px; font-weight:800; color:var(--accent);">0 мес.</span>
+                <!-- 2. Лимиты месяца и правила переноса -->
+                <div class="section-header">
+                    <span class="section-title">Лимиты месяца и правила переноса</span>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <button type="button" class="section-link" onclick="openRebalanceModal()">⚖️ Выровнять</button>
+                        <button type="button" class="section-link" onclick="openCategoriesModal()">⚙ Категории</button>
                     </div>
-                    <p id="cushionDescText" style="font-size:12px; color:var(--text-secondary); line-height:1.45;"></p>
                 </div>
+                <div class="card" id="categoryLimitsList"></div>
 
-                <!-- 6 месяцев: Доходы vs Расходы -->
-                <div class="card">
-                    <div class="section-title" style="margin-bottom:10px;">📈 Доходы vs Расходы (6 мес.)</div>
-                    <div id="sixMonthChartContainer"></div>
-                </div>
-
-                <!-- Теги -->
-                <div class="card" id="tagsReportCard" style="display:none;">
-                    <div class="section-title" style="margin-bottom:8px;">🏷️ Расходы по тегам</div>
-                    <div id="tagsReportList" class="quick-chips" style="flex-wrap:wrap; overflow:visible;"></div>
-                </div>
-
-                <!-- Фонды категорий и Общий резерв (v13) -->
+                <!-- 3. Фонды категорий и Общий резерв -->
                 <div class="section-header">
                     <span class="section-title">🏦 Фонды категорий и Резерв</span>
                     <button type="button" class="section-link" onclick="openFundsSettingsModal()">⚙ Настройка</button>
@@ -883,18 +876,24 @@
                     <button type="button" class="chip-btn" style="width:100%; padding:10px; margin-top:8px; text-align:center; font-size:12.5px;" onclick="openRebalanceModal()">⚖️ Умное выравнивание лимитов на месяц</button>
                 </div>
 
-                <!-- Лимиты и Rollover + Конструктор категорий -->
-                <div class="section-header">
-                    <span class="section-title">Лимиты месяца и правила переноса</span>
-                    <div style="display:flex; gap:6px; align-items:center;">
-                        <button type="button" class="section-link" onclick="openRebalanceModal()">⚖️ Выровнять</button>
-                        <button type="button" class="section-link" onclick="openCategoriesModal()">⚙ Категории</button>
+                <!-- 4. Запас прочности -->
+                <div class="card" id="safetyCushionCard">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <span class="section-title">🛡️ Запас прочности</span>
+                        <span id="cushionMonthsBadge" style="font-size:13px; font-weight:800; color:var(--accent);">0 мес.</span>
                     </div>
+                    <p id="cushionDescText" style="font-size:12px; color:var(--text-secondary); line-height:1.45;"></p>
                 </div>
-                <div class="card" id="categoryLimitsList"></div>
+
+                <!-- 5. 6 месяцев: Доходы vs Расходы -->
+                <div class="card">
+                    <div class="section-title" style="margin-bottom:10px;">📈 Доходы vs Расходы (6 мес.)</div>
+                    <div id="sixMonthChartContainer"></div>
+                </div>
             </div>
 
             <div id="analytics-sub-history" style="display:none;">
+                <div id="historyActiveFilterBar" class="card" style="display:none; padding:12px 14px; background:rgba(20,184,166,0.09); border:1px solid rgba(20,184,166,0.28);"></div>
                 <div class="card" style="padding:13px;">
                     <input type="text" id="historySearchInput" class="form-input" placeholder="🔍 Поиск по комментарию, тегу, сумме..." oninput="renderHistoryList()" style="margin-bottom:10px; font-size:14px;">
                     <div class="quick-chips">
@@ -903,8 +902,12 @@
                         <button type="button" class="chip-btn" id="flt-income" onclick="setTxFilter('income')">Доходы</button>
                     </div>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;">
+                        <select id="historyCatFilter" class="form-select" style="padding:8px 10px; font-size:12.5px;" onchange="renderHistoryList()"></select>
+                        <select id="historyMonthFilter" class="form-select" style="padding:8px 10px; font-size:12.5px;" onchange="renderHistoryList()"></select>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1.35fr 0.85fr; gap:8px; margin-top:8px;">
                         <select id="historyAccFilter" class="form-select" style="padding:8px 10px; font-size:12.5px;" onchange="renderHistoryList()"></select>
-                        <select id="historyAuthorFilter" class="form-select" style="padding:8px 10px; font-size:12.5px;" onchange="renderHistoryList()"></select>
+                        <select id="historyTagFilter" class="form-select" style="padding:8px 10px; font-size:12.5px;" onchange="renderHistoryList()"></select>
                     </div>
                 </div>
                 <div class="card" id="fullTxList"></div>
@@ -1136,7 +1139,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v14</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v15</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -1688,6 +1691,10 @@
                     <label class="form-label">Учтённый баланс Общего резерва (₽, ручная правка)</label>
                     <input type="number" id="generalReserveEditInput" class="form-input" step="any" value="0">
                 </div>
+                <label class="check-row">
+                    <span>Вычитать перерасход категорий из переноса в резерв (и при автозакрытии)</span>
+                    <input type="checkbox" id="deductOverrunSettingInput" checked style="width:19px; height:19px;">
+                </label>
                 <button type="submit" class="btn-primary">Сохранить настройки</button>
             </form>
         </div>
@@ -1740,6 +1747,13 @@
                 <span id="closeMonthTransferLabel">Перевести остаток на Счёт-сейф</span>
                 <input type="checkbox" id="closeMonthDoTransfer" checked style="width:19px; height:19px;">
             </label>
+            <div id="closeMonthOverrunBox" style="display:none; padding:10px 12px; border-radius:12px; background:rgba(239,68,68,0.09); border:1px solid rgba(239,68,68,0.28); margin-bottom:10px;">
+                <div id="closeMonthOverrunDetails" style="font-size:11.5px; color:var(--text-secondary); line-height:1.45; margin-bottom:7px;"></div>
+                <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12.5px; font-weight:700; color:var(--text-primary); cursor:pointer;">
+                    <span id="closeMonthDeductOverrunLabel">Вычесть перерасход из переноса в резерв</span>
+                    <input type="checkbox" id="closeMonthDeductOverrun" checked onchange="updateCloseMonthTotals()" style="width:19px; height:19px; flex-shrink:0;">
+                </label>
+            </div>
             <div id="closeMonthItemsList" style="margin-bottom:12px;"></div>
             <div id="closeMonthTotalsBox" style="background:var(--bg-subtle); padding:11px 13px; border-radius:13px; font-size:12.5px; line-height:1.55; margin-bottom:12px;"></div>
             <button type="button" class="btn-primary" onclick="executeCloseMonth()">✅ Закрыть месяц и перенести остатки</button>
@@ -1911,7 +1925,7 @@
 
         function getDefaultDb() {
             return {
-                version: 14,
+                version: 15,
                 isDemo: true,
                 onboarded: false,
                 themeMode: 'auto',
@@ -1934,6 +1948,7 @@
                 monthlyLimitOverrides: {},
                 monthCloseMode: 'manual',
                 monthCloseDay: 1,
+                deductOverrunOnClose: true,
                 closedMonthKeys: [],
                 autoOps: [],
                 ownTransferHints: 'Ozon Банк, WB, Яндекс Пэй',
@@ -1987,7 +2002,7 @@
             const def = getDefaultDb();
             if (!raw || typeof raw !== 'object') return def;
             const s = Object.assign({}, def, raw);
-            s.version = 14;
+            s.version = 15;
             if (!Array.isArray(s.accounts) || s.accounts.length === 0) s.accounts = def.accounts;
             s.accounts = s.accounts.map(function(a) {
                 return Object.assign({ isDebt: false, hiddenFromTotal: false, icon: '💳', color: '#E0F2FE' }, a);
@@ -2043,6 +2058,7 @@
             }
             if (s.monthCloseMode !== 'auto' && s.monthCloseMode !== 'manual') s.monthCloseMode = 'manual';
             s.monthCloseDay = Math.min(31, Math.max(1, parseInt(s.monthCloseDay, 10) || 1));
+            if (typeof s.deductOverrunOnClose !== 'boolean') s.deductOverrunOnClose = true;
             if (!Array.isArray(s.closedMonthKeys)) s.closedMonthKeys = [];
             if (!Array.isArray(s.autoOps)) s.autoOps = [];
             if (typeof s.ownTransferHints !== 'string') s.ownTransferHints = 'Ozon Банк, WB, Яндекс Пэй';
@@ -2063,7 +2079,7 @@
         }
 
         function loadInitialState() {
-            const keys = ['family_finance_pro_v14', 'family_finance_pro_v13', 'family_finance_pro_v12', 'family_finance_pro_v11', 'family_finance_pro_v10', 'family_finance_pro_v9', 'family_finance_pro_v8', 'family_finance_pro_v7', 'family_finance_pro_v6', 'family_finance_pro_v5'];
+            const keys = ['family_finance_pro_v15', 'family_finance_pro_v14', 'family_finance_pro_v13', 'family_finance_pro_v12', 'family_finance_pro_v11', 'family_finance_pro_v10', 'family_finance_pro_v9', 'family_finance_pro_v8', 'family_finance_pro_v7', 'family_finance_pro_v6', 'family_finance_pro_v5'];
             for (let i = 0; i < keys.length; i++) {
                 try {
                     const txt = localStorage.getItem(keys[i]);
@@ -2083,6 +2099,7 @@
         let lastPdfSuggestedLimits = null;
         let lastAiReceiptData = null;
         let lastPdfReconcileData = null;
+        let currentCloseMonthOverrun = 0;
         let lastVoiceParsed = [];
         let lastDeletedTx = null;
         let toastTimer = null;
@@ -2207,7 +2224,7 @@
                 state.pendingSyncCount = (Number(state.pendingSyncCount) || 0) + 1;
             }
             try {
-                localStorage.setItem('family_finance_pro_v14', JSON.stringify(state));
+                localStorage.setItem('family_finance_pro_v15', JSON.stringify(state));
             } catch (e) {}
             renderAll();
             if (markPending && hasCloudConfig() && navigator.onLine) {
@@ -2254,12 +2271,100 @@
         }
 
         function openHistoryTab(tagFilter) {
+            populateHistoryFilters();
+            const searchInp = document.getElementById('historySearchInput');
+            const catSel = document.getElementById('historyCatFilter');
+            const monSel = document.getElementById('historyMonthFilter');
+            const accSel = document.getElementById('historyAccFilter');
+            const tagSel = document.getElementById('historyTagFilter');
+            if (searchInp) searchInp.value = '';
+            if (catSel) catSel.value = 'all';
+            if (monSel) monSel.value = 'all';
+            if (accSel) accSel.value = 'all';
+            if (tagSel) tagSel.value = 'all';
+
+            if (tagFilter) {
+                if (tagSel && String(tagFilter).charAt(0) === '#') {
+                    if (!Array.from(tagSel.options).some(function(o) { return o.value === tagFilter; })) {
+                        const optT = document.createElement('option');
+                        optT.value = tagFilter;
+                        optT.text = tagFilter;
+                        tagSel.appendChild(optT);
+                    }
+                    tagSel.value = tagFilter;
+                } else if (searchInp) {
+                    searchInp.value = tagFilter;
+                }
+            }
             switchTab('analytics');
             setAnalyticsSubTab('history');
-            if (tagFilter) {
-                document.getElementById('historySearchInput').value = tagFilter;
-                renderHistoryList();
+        }
+
+        function openCategoryHistory(catName, monthKey) {
+            haptic();
+            populateHistoryFilters();
+            const searchInp = document.getElementById('historySearchInput');
+            if (searchInp) searchInp.value = '';
+            const accSel = document.getElementById('historyAccFilter');
+            if (accSel) accSel.value = 'all';
+            const tagSel = document.getElementById('historyTagFilter');
+            if (tagSel) tagSel.value = 'all';
+
+            currentTxFilter = 'all';
+            ['all', 'expense', 'income'].forEach(function(k) {
+                const el = document.getElementById('flt-' + k);
+                if (el) el.classList.toggle('selected', k === 'all');
+            });
+
+            const catSel = document.getElementById('historyCatFilter');
+            if (catSel && catName) {
+                if (!Array.from(catSel.options).some(function(o) { return o.value === catName; })) {
+                    const opt = document.createElement('option');
+                    opt.value = catName;
+                    opt.text = getCategoryIcon(catName) + ' ' + catName;
+                    catSel.appendChild(opt);
+                }
+                catSel.value = catName;
             }
+
+            const monSel = document.getElementById('historyMonthFilter');
+            if (monSel) {
+                if (monthKey && monthKey !== 'all') {
+                    if (!Array.from(monSel.options).some(function(o) { return o.value === monthKey; })) {
+                        const mp = String(monthKey).split('-');
+                        const md = new Date(parseInt(mp[0], 10), parseInt(mp[1], 10) - 1, 1);
+                        const ml = md.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+                        const optM = document.createElement('option');
+                        optM.value = monthKey;
+                        optM.text = ml.charAt(0).toUpperCase() + ml.slice(1);
+                        monSel.appendChild(optM);
+                    }
+                    monSel.value = monthKey;
+                } else {
+                    monSel.value = 'all';
+                }
+            }
+
+            switchTab('analytics');
+            setAnalyticsSubTab('history');
+        }
+
+        function setHistoryMonthAll() {
+            const monSel = document.getElementById('historyMonthFilter');
+            if (monSel) monSel.value = 'all';
+            renderHistoryList();
+        }
+
+        function clearHistoryCategoryFilter() {
+            const catSel = document.getElementById('historyCatFilter');
+            const monSel = document.getElementById('historyMonthFilter');
+            const tagSel = document.getElementById('historyTagFilter');
+            const accSel = document.getElementById('historyAccFilter');
+            if (catSel) catSel.value = 'all';
+            if (monSel) monSel.value = 'all';
+            if (tagSel) tagSel.value = 'all';
+            if (accSel) accSel.value = 'all';
+            renderHistoryList();
         }
 
         function setAnalyticsSubTab(sub) {
@@ -2733,7 +2838,8 @@
                     const lim = Math.max(1, getEffectiveCategoryLimit(c, mKey) || 15000);
                     const pct = Math.min(100, Math.round((spent / lim) * 100));
                     const color = pct > 90 ? '#EF4444' : (pct > 70 ? '#F59E0B' : '#0F766E');
-                    return '<div>'
+                    const encCat = encodeURIComponent(c.name);
+                    return '<div class="clickable" style="cursor:pointer;" onclick="openCategoryHistory(decodeURIComponent(\'' + encCat + '\'), \'' + mKey + '\')">'
                         + '<div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:700; margin-bottom:4px;">'
                         + '<span>' + c.icon + ' ' + c.name + '</span><span style="color:' + color + ';">' + pct + '%</span></div>'
                         + '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%; background:' + color + ';"></div></div>'
@@ -2894,6 +3000,7 @@
         function renderAnalyticsView() {
             const now = new Date();
             const target = new Date(now.getFullYear(), now.getMonth() + analyticsMonthOffset, 1);
+            const selectedMKey = target.getFullYear() + '-' + (target.getMonth() + 1);
             const mLabel = target.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
             document.getElementById('analyticsMonthLabel').innerText = mLabel.charAt(0).toUpperCase() + mLabel.slice(1);
 
@@ -2932,9 +3039,10 @@
 
                 const legend = entries.slice(0, 6).map(function(e) {
                     const pct = Math.round((e.val / totalExp) * 100);
-                    return '<div class="legend-row">'
+                    const encCat = encodeURIComponent(e.name);
+                    return '<div class="legend-row clickable" onclick="openCategoryHistory(decodeURIComponent(\'' + encCat + '\'), \'' + selectedMKey + '\')">'
                         + '<span style="display:flex; align-items:center; gap:6px; min-width:0;"><span class="legend-dot" style="background:' + e.color + ';"></span><span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + e.icon + ' ' + e.name + '</span></span>'
-                        + '<strong>' + formatMoney(e.val) + ' <span style="color:var(--text-muted); font-weight:600;">(' + pct + '%)</span></strong></div>';
+                        + '<strong style="white-space:nowrap;">' + formatMoney(e.val) + ' <span style="color:var(--text-muted); font-weight:600;">(' + pct + '%)</span> <span style="color:var(--text-muted); font-weight:600;">›</span></strong></div>';
                 }).join('');
 
                 donutEl.innerHTML = '<svg width="124" height="124" viewBox="0 0 120 120">'
@@ -2991,26 +3099,7 @@
                 + '</div><div style="display:flex; justify-content:center; gap:16px; margin-top:8px; font-size:11px; color:var(--text-secondary);">'
                 + '<span><span style="color:var(--income);">●</span> Доходы</span><span><span style="color:var(--expense);">●</span> Расходы</span></div>';
 
-            // 4. Отчёт по тегам
-            const tagTotals = {};
-            state.transactions.filter(function(t) { return t.type === 'expense'; }).forEach(function(t) {
-                (t.tags || []).forEach(function(tg) {
-                    tagTotals[tg] = (tagTotals[tg] || 0) + Number(t.amount || 0);
-                });
-            });
-            const tagKeys = Object.keys(tagTotals);
-            const tagCard = document.getElementById('tagsReportCard');
-            if (tagKeys.length > 0) {
-                tagCard.style.display = 'block';
-                document.getElementById('tagsReportList').innerHTML = tagKeys.map(function(tg) {
-                    return '<button type="button" class="chip-btn" onclick="openHistoryTab(\'' + tg + '\')">' + tg + ' • ' + formatMoney(tagTotals[tg]) + '</button>';
-                }).join('');
-            } else {
-                tagCard.style.display = 'none';
-            }
-
-            // 4b. Фонды категорий и Общий резерв (статистика по выбранному месяцу и всего)
-            const selectedMKey = target.getFullYear() + '-' + (target.getMonth() + 1);
+            // 4. Фонды категорий и Общий резерв (статистика по выбранному месяцу и всего)
             const fundSpentByCat = {};
             const regularSpentByCat = {};
             mTxs.forEach(function(t) {
@@ -3105,9 +3194,10 @@
                     const deltaStr = monthDelta > 0
                         ? ('<span style="color:var(--income); font-weight:700;">+' + formatMoney(monthDelta) + ' за мес.</span>')
                         : (monthDelta < 0 ? ('<span style="color:var(--expense); font-weight:700;">' + formatMoney(monthDelta) + ' за мес.</span>') : '<span>0 ₽ за мес.</span>');
+                    const encCat = encodeURIComponent(c.name);
                     return '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid var(--border);">'
-                        + '<div style="min-width:0; flex:1;">'
-                        + '<div style="font-size:13px; font-weight:700;">' + c.icon + ' ' + c.name + '</div>'
+                        + '<div class="clickable" style="min-width:0; flex:1; cursor:pointer;" onclick="openCategoryHistory(decodeURIComponent(\'' + encCat + '\'), \'' + selectedMKey + '\')">'
+                        + '<div style="font-size:13px; font-weight:700;">' + c.icon + ' ' + c.name + ' <span style="color:var(--text-muted); font-size:12px;">›</span></div>'
                         + '<div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">' + deltaStr + ' • План: ' + formatMoney(effLim) + '/мес</div></div>'
                         + '<div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">'
                         + '<strong style="font-size:13.5px; color:var(--accent);">' + formatMoney(fBal) + '</strong>'
@@ -3130,13 +3220,14 @@
                 const over = lim > 0 && spent > lim;
                 const projected = analyticsMonthOffset === 0 ? Math.round((spent / curDay) * daysInMonth) : spent;
                 const modeLabel = modeBadges[c.rolloverMode] || '🛡️ В резерв';
+                const encCat = encodeURIComponent(c.name);
                 const rolloverBtn = (remaining > 0 && lim > 0)
-                    ? '<button type="button" class="btn-text" style="padding:2px 6px; font-size:11px; background:var(--bg-subtle);" onclick="openRolloverModal(\'' + c.id + '\',' + remaining + ')">♻️ Остаток ' + formatMoney(remaining) + '</button>'
+                    ? '<button type="button" class="btn-text" style="padding:2px 6px; font-size:11px; background:var(--bg-subtle);" onclick="event.stopPropagation(); openRolloverModal(\'' + c.id + '\',' + remaining + ')">♻️ Остаток ' + formatMoney(remaining) + '</button>'
                     : '';
-                return '<div style="margin-bottom:13px;">'
+                return '<div class="cat-drill-item clickable" onclick="openCategoryHistory(decodeURIComponent(\'' + encCat + '\'), \'' + selectedMKey + '\')">'
                     + '<div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; font-weight:700; margin-bottom:4px; gap:6px;">'
                     + '<span>' + c.icon + ' ' + c.name + ' <span class="tx-tag" style="margin-left:3px;">' + modeLabel + '</span>' + (isOverridden ? ' <span class="tx-tag hash">⚖️ скорр.</span>' : '') + '</span>'
-                    + '<span style="color:' + (over ? 'var(--expense)' : 'var(--text-primary)') + '; white-space:nowrap;">' + formatMoney(spent) + ' / ' + formatMoney(lim) + '</span></div>'
+                    + '<span style="color:' + (over ? 'var(--expense)' : 'var(--text-primary)') + '; white-space:nowrap;">' + formatMoney(spent) + ' / ' + formatMoney(lim) + ' <span style="color:var(--text-muted); font-weight:700;">›</span></span></div>'
                     + '<div class="progress-track" style="margin-bottom:5px;"><div class="progress-fill" style="width:' + pct + '%; background:' + (over ? '#EF4444' : c.color) + ';"></div></div>'
                     + '<div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-secondary); flex-wrap:wrap; gap:4px;">'
                     + '<span>Прогноз: <strong>' + formatMoney(projected) + '</strong>' + (spentFromFund > 0 ? ' • <span style="color:var(--accent);">из фонда: ' + formatMoney(spentFromFund) + '</span>' : '') + '</span>'
@@ -3145,9 +3236,68 @@
         }
 
         // ==================== ПОИСК И ФИЛЬТРЫ В ИСТОРИИ ====================
+        function formatMonthKeyLabel(mKey) {
+            const p = String(mKey || '').split('-');
+            if (p.length !== 2) return String(mKey || '');
+            const d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, 1);
+            if (isNaN(d.getTime())) return String(mKey || '');
+            const lbl = d.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+            return lbl.charAt(0).toUpperCase() + lbl.slice(1);
+        }
+
         function populateHistoryFilters() {
+            const catSel = document.getElementById('historyCatFilter');
+            const monSel = document.getElementById('historyMonthFilter');
             const accSel = document.getElementById('historyAccFilter');
-            const authSel = document.getElementById('historyAuthorFilter');
+            const tagSel = document.getElementById('historyTagFilter');
+
+            if (catSel) {
+                const prevC = catSel.value || 'all';
+                const seenCats = new Set();
+                const catOpts = ['<option value="all">Все категории</option>'];
+                state.categories.forEach(function(c) {
+                    seenCats.add(c.name);
+                    catOpts.push('<option value="' + escapeHtmlSimple(c.name) + '">' + c.icon + ' ' + escapeHtmlSimple(c.name) + '</option>');
+                });
+                seenCats.add('Зарплата / Доход');
+                catOpts.push('<option value="Зарплата / Доход">💰 Зарплата / Доход</option>');
+                state.transactions.forEach(function(t) {
+                    if (t.category && !seenCats.has(t.category)) {
+                        seenCats.add(t.category);
+                        catOpts.push('<option value="' + escapeHtmlSimple(t.category) + '">' + escapeHtmlSimple(t.category) + '</option>');
+                    }
+                });
+                catSel.innerHTML = catOpts.join('');
+                if (prevC && Array.from(catSel.options).some(function(o) { return o.value === prevC; })) {
+                    catSel.value = prevC;
+                }
+            }
+
+            if (monSel) {
+                const prevM = monSel.value || 'all';
+                const monthKeysSet = new Set();
+                const now = new Date();
+                monthKeysSet.add(now.getFullYear() + '-' + (now.getMonth() + 1));
+                const anTarget = new Date(now.getFullYear(), now.getMonth() + analyticsMonthOffset, 1);
+                monthKeysSet.add(anTarget.getFullYear() + '-' + (anTarget.getMonth() + 1));
+                state.transactions.forEach(function(t) {
+                    const d = new Date(t.date);
+                    if (!isNaN(d.getTime())) {
+                        monthKeysSet.add(d.getFullYear() + '-' + (d.getMonth() + 1));
+                    }
+                });
+                const sortedMonths = Array.from(monthKeysSet).sort(function(a, b) {
+                    const pa = a.split('-'); const pb = b.split('-');
+                    return (parseInt(pb[0], 10) * 12 + parseInt(pb[1], 10)) - (parseInt(pa[0], 10) * 12 + parseInt(pa[1], 10));
+                });
+                monSel.innerHTML = '<option value="all">Все месяцы</option>' + sortedMonths.map(function(mk) {
+                    return '<option value="' + mk + '">' + formatMonthKeyLabel(mk) + '</option>';
+                }).join('');
+                if (prevM && Array.from(monSel.options).some(function(o) { return o.value === prevM; })) {
+                    monSel.value = prevM;
+                }
+            }
+
             if (accSel) {
                 const prev = accSel.value;
                 accSel.innerHTML = '<option value="all">Все счета</option>' + state.accounts.map(function(a) {
@@ -3155,13 +3305,23 @@
                 }).join('');
                 if (prev) accSel.value = prev;
             }
-            if (authSel) {
-                const prevA = authSel.value;
-                const authors = Array.from(new Set(state.transactions.map(function(t) { return t.author || 'Владелец'; })));
-                authSel.innerHTML = '<option value="all">Все участники</option>' + authors.map(function(au) {
-                    return '<option value="' + au + '">' + au + '</option>';
+
+            if (tagSel) {
+                const prevT = tagSel.value || 'all';
+                const tagsSet = new Set();
+                state.transactions.forEach(function(t) {
+                    (t.tags || []).forEach(function(tg) {
+                        const cleanTg = String(tg || '').trim();
+                        if (cleanTg) tagsSet.add(cleanTg);
+                    });
+                });
+                const sortedTags = Array.from(tagsSet).sort(function(a, b) { return a.localeCompare(b, 'ru'); });
+                tagSel.innerHTML = '<option value="all">Тег</option>' + sortedTags.map(function(tg) {
+                    return '<option value="' + escapeHtmlSimple(tg) + '">' + escapeHtmlSimple(tg) + '</option>';
                 }).join('');
-                if (prevA) authSel.value = prevA;
+                if (prevT && Array.from(tagSel.options).some(function(o) { return o.value === prevT; })) {
+                    tagSel.value = prevT;
+                }
             }
         }
 
@@ -3176,13 +3336,24 @@
 
         function renderHistoryList() {
             const q = (document.getElementById('historySearchInput') ? document.getElementById('historySearchInput').value : '').trim().toLowerCase();
+            const catF = document.getElementById('historyCatFilter') ? document.getElementById('historyCatFilter').value : 'all';
+            const monF = document.getElementById('historyMonthFilter') ? document.getElementById('historyMonthFilter').value : 'all';
             const accF = document.getElementById('historyAccFilter') ? document.getElementById('historyAccFilter').value : 'all';
-            const authF = document.getElementById('historyAuthorFilter') ? document.getElementById('historyAuthorFilter').value : 'all';
+            const tagF = document.getElementById('historyTagFilter') ? document.getElementById('historyTagFilter').value : 'all';
 
             const filtered = state.transactions.filter(function(t) {
                 if (currentTxFilter !== 'all' && t.type !== currentTxFilter) return false;
+                if (catF && catF !== 'all' && t.category !== catF) return false;
+                if (monF && monF !== 'all') {
+                    const td = new Date(t.date);
+                    const tKey = td.getFullYear() + '-' + (td.getMonth() + 1);
+                    if (tKey !== monF) return false;
+                }
                 if (accF && accF !== 'all' && t.accountId !== accF) return false;
-                if (authF && authF !== 'all' && (t.author || 'Владелец') !== authF) return false;
+                if (tagF && tagF !== 'all') {
+                    const txTags = Array.isArray(t.tags) ? t.tags : [];
+                    if (txTags.indexOf(tagF) === -1) return false;
+                }
                 if (q) {
                     const hay = ((t.note || '') + ' ' + (t.category || '') + ' ' + (t.tags || []).join(' ') + ' ' + String(t.amount)).toLowerCase();
                     if (hay.indexOf(q) === -1) return false;
@@ -3190,7 +3361,41 @@
                 return true;
             });
 
-            document.getElementById('fullTxList').innerHTML = filtered.map(renderTxRow).join('') || '<p style="font-size:13px; color:var(--text-muted);">По вашему запросу операций не найдено</p>';
+            const bar = document.getElementById('historyActiveFilterBar');
+            if (bar) {
+                const hasCat = Boolean(catF && catF !== 'all');
+                const hasMon = Boolean(monF && monF !== 'all');
+                const hasTag = Boolean(tagF && tagF !== 'all');
+                if (hasCat || hasMon || hasTag) {
+                    const expSum = filtered.filter(function(t) { return t.type === 'expense'; }).reduce(function(acc, t) { return acc + Number(t.amount || 0); }, 0);
+                    const incSum = filtered.filter(function(t) { return t.type === 'income'; }).reduce(function(acc, t) { return acc + Number(t.amount || 0); }, 0);
+                    const titleParts = [];
+                    if (hasCat) titleParts.push(getCategoryIcon(catF) + ' ' + escapeHtmlSimple(catF));
+                    if (hasTag) titleParts.push('🏷️ ' + escapeHtmlSimple(tagF));
+                    const titleMain = titleParts.length > 0 ? titleParts.join(' • ') : 'Все операции';
+                    const titleMon = hasMon ? (' • ' + formatMonthKeyLabel(monF)) : ' • За всё время';
+                    let sumStr = '';
+                    if (expSum > 0 && incSum > 0) sumStr = 'Расходы: <strong>' + formatMoney(expSum) + '</strong> • Доходы: <strong style="color:var(--income);">+' + formatMoney(incSum) + '</strong>';
+                    else if (incSum > 0) sumStr = 'Итого: <strong style="color:var(--income);">+' + formatMoney(incSum) + '</strong>';
+                    else sumStr = 'Итого: <strong>' + formatMoney(expSum) + '</strong>';
+
+                    bar.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">'
+                        + '<div style="min-width:0;">'
+                        + '<div style="font-size:13.5px; font-weight:800; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + titleMain + '<span style="font-weight:600; color:var(--text-secondary);">' + titleMon + '</span></div>'
+                        + '<div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">Операций: <strong>' + filtered.length + '</strong> • ' + sumStr + '</div></div>'
+                        + '<button type="button" class="chip-btn" style="padding:6px 9px; font-size:11.5px; flex-shrink:0;" onclick="setAnalyticsSubTab(\'charts\')">← Графики</button></div>'
+                        + '<div style="display:flex; gap:6px; flex-wrap:wrap;">'
+                        + (hasMon ? '<button type="button" class="chip-btn" style="padding:5px 9px; font-size:11px;" onclick="setHistoryMonthAll()">📅 За всё время</button>' : '')
+                        + '<button type="button" class="chip-btn" style="padding:5px 9px; font-size:11px;" onclick="clearHistoryCategoryFilter()">✕ Сбросить фильтр</button>'
+                        + '</div>';
+                    bar.style.display = 'block';
+                } else {
+                    bar.style.display = 'none';
+                    bar.innerHTML = '';
+                }
+            }
+
+            document.getElementById('fullTxList').innerHTML = filtered.map(renderTxRow).join('') || '<p style="font-size:13px; color:var(--text-muted);">По выбранным фильтрам операций не найдено</p>';
         }
 
         // ==================== КОНСТРУКТОР КАТЕГОРИЙ, ФОНДЫ, ЗАКРЫТИЕ МЕСЯЦА И АВТООПЕРАЦИИ (v11) ====================
@@ -3397,6 +3602,8 @@
             document.getElementById('monthCloseModeSelect').value = state.monthCloseMode || 'manual';
             document.getElementById('monthCloseDayInput').value = state.monthCloseDay || 1;
             document.getElementById('generalReserveEditInput').value = Math.round(Number(state.generalReserve) || 0);
+            const dedSetEl = document.getElementById('deductOverrunSettingInput');
+            if (dedSetEl) dedSetEl.checked = state.deductOverrunOnClose !== false;
             toggleMonthCloseDayUI();
             openModal('modal-funds-settings');
         }
@@ -3414,13 +3621,14 @@
             state.monthCloseMode = document.getElementById('monthCloseModeSelect').value;
             state.monthCloseDay = Math.min(31, Math.max(1, parseInt(document.getElementById('monthCloseDayInput').value, 10) || 1));
             state.generalReserve = Math.max(0, parseFloat(document.getElementById('generalReserveEditInput').value) || 0);
+            const dedSetEl = document.getElementById('deductOverrunSettingInput');
+            if (dedSetEl) state.deductOverrunOnClose = Boolean(dedSetEl.checked);
             saveState(true);
             closeModal('modal-funds-settings');
             showToast('✅ Настройки фондов и резерва сохранены');
         }
 
-        function computeMonthCategoryLeftovers(year, monthIndex) {
-            const mKey = year + '-' + (monthIndex + 1);
+        function computeMonthSpentMap(year, monthIndex) {
             const spentMap = {};
             state.transactions.forEach(function(t) {
                 const d = new Date(t.date);
@@ -3428,12 +3636,37 @@
                     spentMap[t.category] = (spentMap[t.category] || 0) + Number(t.amount || 0);
                 }
             });
+            return spentMap;
+        }
+
+        function computeMonthCategoryLeftovers(year, monthIndex) {
+            const mKey = year + '-' + (monthIndex + 1);
+            const spentMap = computeMonthSpentMap(year, monthIndex);
             return state.categories.map(function(c) {
                 const lim = getEffectiveCategoryLimit(c, mKey);
                 const spent = spentMap[c.name] || 0;
                 const leftover = Math.max(0, Math.round(lim - spent));
                 return { cat: c, limit: lim, spent: spent, leftover: leftover, mode: c.rolloverMode || 'reserve' };
             }).filter(function(item) { return item.limit > 0 && item.leftover > 0 && item.mode !== 'none'; });
+        }
+
+        function computeMonthCategoryOverruns(year, monthIndex) {
+            const mKey = year + '-' + (monthIndex + 1);
+            const spentMap = computeMonthSpentMap(year, monthIndex);
+            const list = [];
+            let totalOverrun = 0;
+            state.categories.forEach(function(c) {
+                const lim = getEffectiveCategoryLimit(c, mKey);
+                const spent = spentMap[c.name] || 0;
+                if (lim > 0 && spent > lim) {
+                    const overrun = Math.round(spent - lim);
+                    if (overrun > 0) {
+                        list.push({ cat: c, limit: lim, spent: spent, overrun: overrun });
+                        totalOverrun += overrun;
+                    }
+                }
+            });
+            return { list: list, totalOverrun: totalOverrun };
         }
 
         function openCloseMonthModal() {
@@ -3476,6 +3709,28 @@
             document.getElementById('closeMonthAlreadyBanner').style.display = alreadyClosed ? 'block' : 'none';
 
             const items = computeMonthCategoryLeftovers(y, mIdx);
+            const over = computeMonthCategoryOverruns(y, mIdx);
+            currentCloseMonthOverrun = over.totalOverrun;
+
+            const overBox = document.getElementById('closeMonthOverrunBox');
+            const overDet = document.getElementById('closeMonthOverrunDetails');
+            const overLbl = document.getElementById('closeMonthDeductOverrunLabel');
+            const overChk = document.getElementById('closeMonthDeductOverrun');
+            if (overBox && overDet && overLbl && overChk) {
+                if (over.totalOverrun > 0) {
+                    const partsTxt = over.list.map(function(o) {
+                        return escapeHtmlSimple(o.cat.icon + ' ' + o.cat.name) + ' (+' + formatMoney(o.overrun) + ')';
+                    }).join(', ');
+                    overDet.innerHTML = '<strong style="color:var(--expense);">⚠️ Перерасход за месяц: ' + formatMoney(over.totalOverrun) + '</strong><br>' + partsTxt;
+                    overLbl.innerText = 'Вычесть перерасход (−' + formatMoney(over.totalOverrun) + ') из переноса в резерв';
+                    overChk.checked = state.deductOverrunOnClose !== false;
+                    overBox.style.display = 'block';
+                } else {
+                    overBox.style.display = 'none';
+                    overChk.checked = false;
+                }
+            }
+
             const listEl = document.getElementById('closeMonthItemsList');
             if (items.length === 0) {
                 listEl.innerHTML = '<div style="padding:12px; background:var(--bg-subtle); border-radius:12px; font-size:12.5px; color:var(--text-secondary);">За этот месяц нет неиспользованных остатков для переноса (или у категорий выбрано «Не переносить»).</div>';
@@ -3497,29 +3752,50 @@
         }
 
         function updateCloseMonthTotals() {
-            let toFunds = 0; let toReserve = 0;
+            let toFunds = 0; let toReserveRaw = 0;
             document.querySelectorAll('.cm-chk').forEach(function(chk) {
                 if (!chk.checked) return;
                 const cid = chk.getAttribute('data-cid');
                 const mode = chk.getAttribute('data-mode');
                 const amtInp = document.querySelector('.cm-amt[data-cid="' + cid + '"]');
-                const val = Math.max(0, parseFloat(amtInp ? amtInp.value : 0) || 0);
+                const val = Math.max(0, Math.round(parseFloat(amtInp ? amtInp.value : 0) || 0));
                 if (mode === 'fund') toFunds += val;
-                else if (mode === 'reserve') toReserve += val;
+                else if (mode === 'reserve') toReserveRaw += val;
             });
+
+            const overChk = document.getElementById('closeMonthDeductOverrun');
+            const doDeduct = Boolean(overChk && overChk.checked && currentCloseMonthOverrun > 0);
+            const deducted = doDeduct ? Math.min(toReserveRaw, currentCloseMonthOverrun) : 0;
+            const netReserve = Math.max(0, toReserveRaw - deducted);
+            const uncovered = doDeduct ? Math.max(0, currentCloseMonthOverrun - deducted) : 0;
+
             const fAcc = state.accounts.find(function(a) { return a.id === state.fundsAccountId; });
             const rAcc = state.accounts.find(function(a) { return a.id === state.reserveAccountId; }) || fAcc;
+
+            const reserveNote = deducted > 0
+                ? (' <span style="font-size:11px; color:var(--text-secondary);">(было ' + formatMoney(toReserveRaw) + ' − ' + formatMoney(deducted) + ' перерасход)</span>')
+                : '';
+            const uncoveredHtml = uncovered > 0
+                ? ('<div style="font-size:11px; color:var(--warning); margin-top:3px; line-height:1.35;">⚠️ Ещё ' + formatMoney(uncovered) + ' перерасхода не покрыто резервом (фонды категорий не тронуты — при желании убавьте их вручную выше).</div>')
+                : '';
+
             document.getElementById('closeMonthTotalsBox').innerHTML =
                 '<div>📦 В фонды (' + (fAcc ? fAcc.name : 'Счёт') + '): <strong style="color:var(--accent);">' + formatMoney(toFunds) + '</strong></div>'
-                + '<div>🛡️ В резерв (' + (rAcc ? rAcc.name : 'Счёт') + '): <strong style="color:var(--income);">' + formatMoney(toReserve) + '</strong></div>'
-                + '<div style="margin-top:4px; padding-top:4px; border-top:1px solid var(--border);">Итого перенесётся: <strong>' + formatMoney(toFunds + toReserve) + '</strong></div>';
+                + '<div>🛡️ В резерв (' + (rAcc ? rAcc.name : 'Счёт') + '): <strong style="color:var(--income);">' + formatMoney(netReserve) + '</strong>' + reserveNote + '</div>'
+                + uncoveredHtml
+                + '<div style="margin-top:4px; padding-top:4px; border-top:1px solid var(--border);">Итого перенесётся: <strong>' + formatMoney(toFunds + netReserve) + '</strong></div>';
         }
 
         function executeCloseMonth() {
             const mKey = document.getElementById('closeMonthPeriodSelect').value;
             const doTr = document.getElementById('closeMonthDoTransfer').checked;
-            let totalMoved = 0; let toFunds = 0; let toReserve = 0;
+            const overChk = document.getElementById('closeMonthDeductOverrun');
+            const doDeduct = Boolean(overChk && overChk.checked && currentCloseMonthOverrun > 0);
+            if (currentCloseMonthOverrun > 0 && overChk) {
+                state.deductOverrunOnClose = Boolean(overChk.checked);
+            }
 
+            let toFunds = 0; let toReserveRaw = 0;
             document.querySelectorAll('.cm-chk').forEach(function(chk) {
                 if (!chk.checked) return;
                 const cid = chk.getAttribute('data-cid');
@@ -3533,25 +3809,30 @@
                         c.fundBalance = (Number(c.fundBalance) || 0) + val;
                         addCategoryFundLog(c, mKey, val);
                         toFunds += val;
-                        totalMoved += val;
                     }
                 } else if (mode === 'reserve') {
-                    state.generalReserve = (Number(state.generalReserve) || 0) + val;
-                    toReserve += val;
-                    totalMoved += val;
+                    toReserveRaw += val;
                 }
             });
+
+            const deducted = doDeduct ? Math.min(toReserveRaw, currentCloseMonthOverrun) : 0;
+            const netReserve = Math.max(0, toReserveRaw - deducted);
+            if (netReserve > 0) {
+                state.generalReserve = (Number(state.generalReserve) || 0) + netReserve;
+            }
+            const totalMoved = toFunds + netReserve;
 
             if (!(state.closedMonthKeys || []).includes(mKey)) {
                 state.closedMonthKeys.push(mKey);
             }
             if (doTr && totalMoved > 0) {
-                transferCloseMonthParts(toFunds, toReserve, mKey, false);
+                transferCloseMonthParts(toFunds, netReserve, mKey, false);
             }
+            const dedTxt = deducted > 0 ? (' (вычтен перерасход −' + formatMoney(deducted) + ')') : '';
             state.notifications.unshift({
                 id: Date.now(),
                 title: '♻️ Месяц ' + mKey + ' закрыт',
-                text: 'В фонды категорий: ' + formatMoney(toFunds) + ', в Общий резерв: ' + formatMoney(toReserve) + '.',
+                text: 'В фонды категорий: ' + formatMoney(toFunds) + ', в Общий резерв: ' + formatMoney(netReserve) + dedTxt + '.',
                 time: new Date().toLocaleDateString('ru-RU')
             });
             saveState(true);
@@ -3577,27 +3858,35 @@
             if ((state.closedMonthKeys || []).includes(mKey)) return false;
 
             const items = computeMonthCategoryLeftovers(targetYear, targetMonthIdx);
-            let totalMoved = 0; let toFunds = 0; let toReserve = 0;
+            const over = computeMonthCategoryOverruns(targetYear, targetMonthIdx);
+            let toFunds = 0; let toReserveRaw = 0;
             items.forEach(function(it) {
                 if (it.mode === 'fund') {
                     it.cat.fundBalance = (Number(it.cat.fundBalance) || 0) + it.leftover;
                     addCategoryFundLog(it.cat, mKey, it.leftover);
                     toFunds += it.leftover;
-                    totalMoved += it.leftover;
                 } else if (it.mode === 'reserve') {
-                    state.generalReserve = (Number(state.generalReserve) || 0) + it.leftover;
-                    toReserve += it.leftover;
-                    totalMoved += it.leftover;
+                    toReserveRaw += it.leftover;
                 }
             });
 
+            const deducted = (state.deductOverrunOnClose !== false && over.totalOverrun > 0)
+                ? Math.min(toReserveRaw, over.totalOverrun)
+                : 0;
+            const netReserve = Math.max(0, toReserveRaw - deducted);
+            if (netReserve > 0) {
+                state.generalReserve = (Number(state.generalReserve) || 0) + netReserve;
+            }
+            const totalMoved = toFunds + netReserve;
+
             state.closedMonthKeys.push(mKey);
             if (totalMoved > 0) {
-                transferCloseMonthParts(toFunds, toReserve, mKey, true);
+                transferCloseMonthParts(toFunds, netReserve, mKey, true);
+                const dedTxt = deducted > 0 ? (' (вычтен перерасход −' + formatMoney(deducted) + ')') : '';
                 state.notifications.unshift({
                     id: Date.now(),
                     title: '⚡ Автозакрытие месяца ' + mKey,
-                    text: 'Остатки перенесены: в фонды ' + formatMoney(toFunds) + ', в резерв ' + formatMoney(toReserve) + '.',
+                    text: 'Остатки перенесены: в фонды ' + formatMoney(toFunds) + ', в резерв ' + formatMoney(netReserve) + dedTxt + '.',
                     time: new Date().toLocaleDateString('ru-RU')
                 });
                 const badge = document.getElementById('notifBadge');
@@ -6916,7 +7205,7 @@
                 currentUser: state.currentUser,
                 members: state.members
             };
-            ['family_finance_pro_v14', 'family_finance_pro_v13', 'family_finance_pro_v12', 'family_finance_pro_v11', 'family_finance_pro_v10', 'family_finance_pro_v9', 'family_finance_pro_v8', 'family_finance_pro_v7', 'family_finance_pro_v6'].forEach(function(k) {
+            ['family_finance_pro_v15', 'family_finance_pro_v14', 'family_finance_pro_v13', 'family_finance_pro_v12', 'family_finance_pro_v11', 'family_finance_pro_v10', 'family_finance_pro_v9', 'family_finance_pro_v8', 'family_finance_pro_v7', 'family_finance_pro_v6'].forEach(function(k) {
                 try { localStorage.removeItem(k); } catch (e) {}
             });
             state = getDefaultDb();
