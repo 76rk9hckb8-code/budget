@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v15</title>
+    <title>Family Finance Pro v15.1</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -696,7 +696,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v15</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v15.1</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -869,11 +869,7 @@
                 <div class="card" id="categoryFundsCard">
                     <div id="fundsSummaryBox"></div>
                     <div id="fundsListContainer" style="margin-top:10px;"></div>
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
-                        <button type="button" class="btn-primary" style="padding:11px; font-size:12.5px;" onclick="openCloseMonthModal()">♻️ Закрыть месяц</button>
-                        <button type="button" class="chip-btn selected" style="padding:11px; font-size:12.5px;" onclick="openManualDistributeModal()">💰 Распределить ЗП</button>
-                    </div>
-                    <button type="button" class="chip-btn" style="width:100%; padding:10px; margin-top:8px; text-align:center; font-size:12.5px;" onclick="openRebalanceModal()">⚖️ Умное выравнивание лимитов на месяц</button>
+                    <button type="button" class="btn-primary" style="padding:11px; font-size:13px; margin-top:12px;" onclick="openCloseMonthModal()">♻️ Закрыть месяц и перенести остатки</button>
                 </div>
 
                 <!-- 4. Запас прочности -->
@@ -1139,7 +1135,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v15</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v15.1</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -1350,20 +1346,6 @@
         </div>
     </div>
 
-    <!-- 5. Интерактивный чек-лист распределения дохода -->
-    <div id="modal-salary-wizard" class="modal-backdrop" onclick="closeModalOnBg(event, 'modal-salary-wizard')">
-        <div class="bottom-sheet">
-            <div class="sheet-handle"></div>
-            <div class="sheet-title">
-                <span>🎉 Распределить доход?</span>
-                <button type="button" class="btn-text" onclick="closeModal('modal-salary-wizard')">Позже</button>
-            </div>
-            <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;" id="wizardSubtitle"></p>
-            <div id="wizardAllocationsList" style="margin-bottom:14px;"></div>
-            <button type="button" class="btn-primary" onclick="executeSalaryAllocation()">⚡ Выполнить выбранные переводы</button>
-        </div>
-    </div>
-
     <!-- 6. Перевод -->
     <div id="modal-transfer" class="modal-backdrop" onclick="closeModalOnBg(event, 'modal-transfer')">
         <div class="bottom-sheet">
@@ -1471,11 +1453,14 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Привязанный счет</label>
-                    <select id="goalAccountSelect" class="form-select"></select>
+                    <select id="goalAccountSelect" class="form-select" onchange="onGoalSyncToggle()"></select>
                 </div>
-                <div class="form-group">
-                    <label class="form-label">% с доходов</label>
-                    <input type="number" id="goalPercentInput" class="form-input" value="15" min="1" max="90">
+                <label class="check-row">
+                    <span>Синхронизировать с балансом счёта</span>
+                    <input type="checkbox" id="goalSyncAccountInput" onchange="onGoalSyncToggle()" style="width:19px; height:19px;">
+                </label>
+                <div id="goalSyncHint" style="display:none; font-size:11.5px; color:var(--accent); margin:-4px 0 11px; line-height:1.4;">
+                    ⚡ Прогресс цели будет автоматически равен текущему балансу этого счёта (после закрытия месяца, переводов и пополнений).
                 </div>
                 <button type="submit" class="btn-primary">Сохранить цель</button>
                 <button type="button" id="deleteGoalBtn" class="btn-danger-outline" onclick="deleteCurrentGoal()">Удалить цель</button>
@@ -1663,11 +1648,11 @@
             <form onsubmit="submitFundsSettings(event)">
                 <div class="form-group">
                     <label class="form-label">📦 Счёт для фондов категорий</label>
-                    <select id="fundsAccountSelect" class="form-select"></select>
+                    <select id="fundsAccountSelect" class="form-select" onchange="toggleReserveManualInputUI()"></select>
                 </div>
                 <div class="form-group">
                     <label class="form-label">🛡️ Счёт для Общего резерва (Подушка)</label>
-                    <select id="reserveAccountSelect" class="form-select"></select>
+                    <select id="reserveAccountSelect" class="form-select" onchange="toggleReserveManualInputUI()"></select>
                 </div>
                 <div class="form-group">
                     <label class="form-label">💳 Основной счёт списания остатков</label>
@@ -1687,9 +1672,12 @@
                         Если выбрать 1–5 число — приложение автоматически закроет <strong>прошлый месяц</strong>. Если 6–31 (например, день перед зарплатой) — закроет <strong>текущий месяц</strong>. Защита от двойного списания на двух iPhone включена.
                     </div>
                 </div>
-                <div class="form-group">
+                <div class="form-group" id="generalReserveEditGroup">
                     <label class="form-label">Учтённый баланс Общего резерва (₽, ручная правка)</label>
                     <input type="number" id="generalReserveEditInput" class="form-input" step="any" value="0">
+                </div>
+                <div id="reserveDedicatedHint" style="display:none; font-size:11.5px; color:var(--accent); margin-bottom:10px; line-height:1.4;">
+                    ⚡ Для резерва выбран отдельный счёт — сумма Общего резерва всегда равна его реальному балансу.
                 </div>
                 <label class="check-row">
                     <span>Вычитать перерасход категорий из переноса в резерв (и при автозакрытии)</span>
@@ -1709,7 +1697,7 @@
                 <button type="button" class="btn-text" onclick="closeModal('modal-rebalance')">Закрыть</button>
             </div>
             <p style="font-size:12px; color:var(--text-secondary); line-height:1.45; margin-bottom:10px;">
-                Скорректирует лимиты <strong>только на текущий месяц</strong> под остаток денег на карте (базовые лимиты на следующий месяц не изменятся).
+                Нужно, если до конца месяца больше не будет поступлений и требуется ужать лимиты <strong>только на текущий месяц</strong> под остаток на карте (базовые лимиты на следующий месяц не изменятся).
             </p>
             <div id="rebalanceContextInfo" style="background:var(--bg-subtle); padding:9px 11px; border-radius:12px; font-size:11.5px; color:var(--text-secondary); line-height:1.45; margin-bottom:10px;"></div>
             <div class="form-group">
@@ -1978,8 +1966,8 @@
                     { id: 'acc_3', name: 'Сейф-Подушка', balance: 195000, isDebt: false, hiddenFromTotal: false, icon: '🛡️', color: '#CCFBF1' }
                 ],
                 goals: [
-                    { id: 'goal_1', name: 'Финансовая подушка', target: 360000, saved: 195000, linkedAccountId: 'acc_3', percent: 20, deadline: '2027-08-01', icon: '🛡️' },
-                    { id: 'goal_2', name: 'Отпуск', target: 150000, saved: 45000, linkedAccountId: 'acc_3', percent: 10, deadline: '2027-06-01', icon: '✈️' }
+                    { id: 'goal_1', name: 'Финансовая подушка', target: 360000, saved: 195000, linkedAccountId: 'acc_3', syncWithAccount: true, deadline: '2027-08-01', icon: '🛡️' },
+                    { id: 'goal_2', name: 'Отпуск', target: 150000, saved: 45000, linkedAccountId: 'acc_3', syncWithAccount: false, deadline: '2027-06-01', icon: '✈️' }
                 ],
                 subscriptions: [
                     { id: 'sub_1', name: 'Интернет и связь', amount: 1800, day: 20, paidMonthKey: '' },
@@ -2008,6 +1996,14 @@
                 return Object.assign({ isDebt: false, hiddenFromTotal: false, icon: '💳', color: '#E0F2FE' }, a);
             });
             if (!Array.isArray(s.goals)) s.goals = def.goals;
+            s.goals = s.goals.map(function(g) {
+                const gObj = Object.assign({ syncWithAccount: false }, g);
+                if (gObj.syncWithAccount && gObj.linkedAccountId) {
+                    const lAcc = s.accounts.find(function(a) { return a.id === gObj.linkedAccountId; });
+                    if (lAcc) gObj.saved = Math.max(0, Math.round(Number(lAcc.balance || 0)));
+                }
+                return gObj;
+            });
             if (!Array.isArray(s.subscriptions)) s.subscriptions = def.subscriptions;
             if (!Array.isArray(s.personalDebts)) s.personalDebts = [];
             if (!Array.isArray(s.transactions)) s.transactions = def.transactions;
@@ -2095,7 +2091,6 @@
         let lastAutoSyncTs = 0;
         let pendingInviteParams = null;
         let isInitialJoinSync = localStorage.getItem('pending_initial_join_v10') === '1';
-        let pendingSalaryWizard = null;
         let lastPdfSuggestedLimits = null;
         let lastAiReceiptData = null;
         let lastPdfReconcileData = null;
@@ -2200,6 +2195,38 @@
             if (amt <= 0) return;
             const sign = acc.isDebt ? -1 : 1;
             acc.balance += sign * (tx.type === 'income' ? -amt : amt);
+        }
+
+        function getGoalSavedAmount(g) {
+            if (!g) return 0;
+            if (g.syncWithAccount && g.linkedAccountId) {
+                const acc = state.accounts.find(function(a) { return a.id === g.linkedAccountId; });
+                if (acc) return Math.max(0, Math.round(Number(acc.balance || 0)));
+            }
+            return Math.max(0, Number(g.saved || 0));
+        }
+
+        function syncLinkedGoalsBalances(targetState) {
+            const st = targetState || state;
+            if (!st || !Array.isArray(st.goals) || !Array.isArray(st.accounts)) return;
+            st.goals.forEach(function(g) {
+                if (g.syncWithAccount && g.linkedAccountId) {
+                    const acc = st.accounts.find(function(a) { return a.id === g.linkedAccountId; });
+                    if (acc) g.saved = Math.max(0, Math.round(Number(acc.balance || 0)));
+                }
+            });
+            if (st.reserveAccountId && st.reserveAccountId !== st.fundsAccountId) {
+                const rAcc = st.accounts.find(function(a) { return a.id === st.reserveAccountId; });
+                if (rAcc) st.generalReserve = Math.max(0, Math.round(Number(rAcc.balance || 0)));
+            }
+        }
+
+        function getEffectiveGeneralReserve() {
+            if (state.reserveAccountId && state.reserveAccountId !== state.fundsAccountId) {
+                const rAcc = state.accounts.find(function(a) { return a.id === state.reserveAccountId; });
+                if (rAcc) return Math.max(0, Math.round(Number(rAcc.balance || 0)));
+            }
+            return Math.max(0, Math.round(Number(state.generalReserve) || 0));
         }
 
         function showToast(msg, allowUndo) {
@@ -2678,6 +2705,7 @@
 
         function renderAll() {
             try {
+                syncLinkedGoalsBalances(state);
                 applyTheme();
                 renderSyncBadge();
 
@@ -2849,28 +2877,30 @@
                 // 4. Последние операции
                 document.getElementById('recentTxList').innerHTML = state.transactions.slice(0, 6).map(renderTxRow).join('') || '<p style="font-size:13px; color:var(--text-muted);">Операций пока нет — нажмите «🎙️ Голосом» или «＋ Трата»</p>';
 
-                // 5. Цели (с дедлайнами и расчётом ежемесячного взноса)
+                // 5. Цели (с дедлайнами, автосинхронизацией с балансом счёта и расчётом взноса)
                 document.getElementById('goalsListContainer').innerHTML = state.goals.map(function(g) {
-                    const pct = Math.min(100, Math.round((g.saved / Math.max(1, g.target)) * 100));
+                    const savedVal = getGoalSavedAmount(g);
+                    const pct = Math.min(100, Math.round((savedVal / Math.max(1, g.target)) * 100));
                     const acc = state.accounts.find(function(a) { return a.id === g.linkedAccountId; });
                     let deadlineHtml = '';
-                    if (g.deadline && g.saved < g.target) {
+                    if (g.deadline && savedVal < g.target) {
                         const targetDate = new Date(g.deadline);
                         const monthsLeft = Math.max(1, (targetDate.getFullYear() - now.getFullYear()) * 12 + (targetDate.getMonth() - now.getMonth()));
-                        const perMonth = Math.ceil((g.target - g.saved) / monthsLeft);
+                        const perMonth = Math.ceil((g.target - savedVal) / monthsLeft);
                         const dLabel = targetDate.toLocaleDateString('ru-RU', { month: 'short', year: 'numeric' });
                         deadlineHtml = '<div class="goal-deadline-hint">📅 К ' + dLabel + ': откладывайте по <strong>' + formatMoney(perMonth) + ' / мес</strong></div>';
                     }
+                    const syncBadge = g.syncWithAccount ? ' <span class="tx-tag hash">⚡ Авто по балансу</span>' : '';
                     return '<div class="goal-card">'
                         + '<div class="goal-top">'
                         + '<div class="goal-icon">' + (g.icon || '🎯') + '</div>'
                         + '<div class="goal-info"><div class="goal-name">' + g.name + '</div>'
-                        + '<div class="goal-amounts">' + formatMoney(g.saved) + ' из ' + formatMoney(g.target) + '</div></div>'
+                        + '<div class="goal-amounts">' + formatMoney(savedVal) + ' из ' + formatMoney(g.target) + '</div></div>'
                         + '<div class="goal-pct">' + pct + '%</div></div>'
                         + '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%; background:var(--accent);"></div></div>'
                         + deadlineHtml
                         + '<div class="goal-footer">'
-                        + '<span style="color:var(--text-secondary); font-weight:600;">🔗 ' + (acc ? acc.name : 'Счет') + ' (' + (g.percent || 10) + '%)</span>'
+                        + '<span style="color:var(--text-secondary); font-weight:600; display:flex; align-items:center; gap:5px; flex-wrap:wrap;">🔗 ' + (acc ? acc.name : 'Счет') + syncBadge + '</span>'
                         + '<div style="display:flex; gap:6px;">'
                         + '<button type="button" class="btn-text" onclick="openGoalModal(\'' + g.id + '\')">Изменить</button>'
                         + '<button type="button" class="btn-text" style="background:var(--bg-subtle);" onclick="openGoalTopupModal(\'' + g.id + '\')">+ Пополнить</button>'
@@ -3111,16 +3141,14 @@
             });
 
             const totalCatFunds = state.categories.reduce(function(sum, c) { return sum + (Number(c.fundBalance) || 0); }, 0);
-            const genRes = Number(state.generalReserve) || 0;
             const fundsAcc = state.accounts.find(function(a) { return a.id === state.fundsAccountId; });
             const reserveAcc = state.accounts.find(function(a) { return a.id === state.reserveAccountId; }) || fundsAcc;
-            const srcAcc = state.accounts.find(function(a) { return a.id === state.fundsSourceAccountId; });
             const sameSafeAcc = Boolean(fundsAcc && reserveAcc && fundsAcc.id === reserveAcc.id);
+            const genRes = getEffectiveGeneralReserve();
 
             const fundsAccBal = fundsAcc ? Number(fundsAcc.balance || 0) : 0;
             const reserveAccBal = reserveAcc ? Number(reserveAcc.balance || 0) : 0;
             const freeOnFunds = sameSafeAcc ? (fundsAccBal - (totalCatFunds + genRes)) : (fundsAccBal - totalCatFunds);
-            const freeOnReserve = sameSafeAcc ? freeOnFunds : (reserveAccBal - genRes);
 
             const closeModeLabel = state.monthCloseMode === 'auto'
                 ? ('⚡ Автозакрытие: ' + state.monthCloseDay + '-го числа')
@@ -3128,25 +3156,6 @@
             const lastClosedTxt = state.closedMonthKeys && state.closedMonthKeys.length > 0
                 ? (' • Последний: ' + state.closedMonthKeys[state.closedMonthKeys.length - 1])
                 : '';
-
-            // Проверка: хватает ли остатка на основной карте на оставшиеся лимиты текущего месяца
-            let cardRebalanceBanner = '';
-            if (analyticsMonthOffset === 0 && srcAcc) {
-                const remPlannedThisMonth = state.categories.reduce(function(sum, c) {
-                    const eff = getEffectiveCategoryLimit(c, selectedMKey);
-                    const sp = regularSpentByCat[c.name] || 0;
-                    return sum + Math.max(0, eff - sp);
-                }, 0);
-                const curMKey = currentMonthKey();
-                const unpaidOblig = state.subscriptions.filter(function(sub) { return sub.paidMonthKey !== curMKey; }).reduce(function(s, x) { return s + Number(x.amount || 0); }, 0)
-                    + (state.autoOps || []).filter(function(op) { return op.active && op.type === 'expense' && op.lastExecutedMonthKey !== curMKey; }).reduce(function(s, x) { return s + Number(x.amount || 0); }, 0);
-                const freeOnCard = Math.max(0, Number(srcAcc.balance || 0) - unpaidOblig);
-                if (remPlannedThisMonth > freeOnCard + 100) {
-                    cardRebalanceBanner = '<div style="margin-top:8px; padding:9px 11px; border-radius:11px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.3); font-size:11.5px; line-height:1.4;">'
-                        + '⚖️ По лимитам месяца осталось <strong>' + formatMoney(remPlannedThisMonth) + '</strong>, а на «' + srcAcc.name + '» свободно <strong>' + formatMoney(freeOnCard) + '</strong>. '
-                        + '<button type="button" class="btn-text" style="padding:0; font-size:11.5px; text-decoration:underline;" onclick="openRebalanceModal()">Выровнять лимиты под карту →</button></div>';
-                }
-            }
 
             let accountsStatusHtml = '';
             if (sameSafeAcc) {
@@ -3159,12 +3168,9 @@
                 accountsStatusHtml = '<div>📦 Фонды — <strong>' + (fundsAcc ? fundsAcc.name : 'не выбран') + '</strong>: <strong>' + formatMoney(fundsAccBal) + '</strong> '
                     + (freeOnFunds >= 0
                         ? ('<span style="color:var(--income);">(свободно ' + formatMoney(freeOnFunds) + ')</span>')
-                        : ('<span style="color:var(--warning);">(разница −' + formatMoney(Math.abs(freeOnFunds)) + ')</span>'))
+                        : ('<span style="color:var(--warning);">(фонды выше счёта на ' + formatMoney(Math.abs(freeOnFunds)) + ')</span>'))
                     + '</div><div style="margin-top:3px;">🛡️ Резерв — <strong>' + (reserveAcc ? reserveAcc.name : 'не выбран') + '</strong>: <strong>' + formatMoney(reserveAccBal) + '</strong> '
-                    + (freeOnReserve >= 0
-                        ? ('<span style="color:var(--income);">(свободно ' + formatMoney(freeOnReserve) + ')</span>')
-                        : ('<span style="color:var(--warning);">(разница −' + formatMoney(Math.abs(freeOnReserve)) + ')</span>'))
-                    + '</div>';
+                    + '<span style="color:var(--income);">(отдельный счёт)</span></div>';
             }
 
             const fundsSummaryEl = document.getElementById('fundsSummaryBox');
@@ -3178,8 +3184,7 @@
                     + '<div style="font-size:16px; font-weight:800; color:var(--income); margin-top:2px;">' + formatMoney(genRes) + '</div></div></div>'
                     + '<div style="font-size:11.5px; color:var(--text-secondary); line-height:1.45; padding:8px 10px; background:var(--bg-subtle); border-radius:11px;">'
                     + accountsStatusHtml
-                    + '<div style="margin-top:4px; font-size:11px; color:var(--text-muted);">' + closeModeLabel + lastClosedTxt + '</div></div>'
-                    + cardRebalanceBanner;
+                    + '<div style="margin-top:4px; font-size:11px; color:var(--text-muted);">' + closeModeLabel + lastClosedTxt + '</div></div>';
             }
 
             const fundsListEl = document.getElementById('fundsListContainer');
@@ -3570,11 +3575,28 @@
         }
 
         function executeRolloverToGoal() {
+            const catId = document.getElementById('rolloverCatId').value;
             const gId = document.getElementById('rolloverGoalSelect').value;
             const amt = parseFloat(document.getElementById('rolloverAmount').value) || 0;
+            const doTr = document.getElementById('rolloverDoTransfer').checked;
+            const c = state.categories.find(function(x) { return x.id === catId; });
             const g = state.goals.find(function(x) { return x.id === gId; });
             if (!g || amt <= 0) { showToast('⚠️ Сначала создайте цель'); return; }
-            g.saved += amt;
+
+            if (g.syncWithAccount && g.linkedAccountId) {
+                if (doTr) {
+                    performSafeAccountTransfer(amt, 'Остаток «' + (c ? c.name : '') + '» → цель «' + g.name + '»', g.linkedAccountId, '#цель');
+                } else {
+                    const gAcc = state.accounts.find(function(a) { return a.id === g.linkedAccountId; });
+                    if (gAcc) gAcc.balance += amt;
+                }
+                syncLinkedGoalsBalances(state);
+            } else {
+                g.saved += amt;
+                if (doTr && g.linkedAccountId) {
+                    performSafeAccountTransfer(amt, 'Остаток «' + (c ? c.name : '') + '» → цель «' + g.name + '»', g.linkedAccountId, '#цель');
+                }
+            }
             saveState(true);
             closeModal('modal-rollover');
             showToast('🎯 Сэкономленные ' + formatMoney(amt) + ' добавлены в цель!');
@@ -3594,6 +3616,17 @@
         }
 
         // ==================== НАСТРОЙКА ФОНДОВ, РЕЗЕРВА И ЗАКРЫТИЕ МЕСЯЦА ====================
+        function toggleReserveManualInputUI() {
+            const fSel = document.getElementById('fundsAccountSelect');
+            const rSel = document.getElementById('reserveAccountSelect');
+            const grp = document.getElementById('generalReserveEditGroup');
+            const hint = document.getElementById('reserveDedicatedHint');
+            if (!fSel || !rSel || !grp || !hint) return;
+            const isDedicated = Boolean(rSel.value && rSel.value !== fSel.value);
+            grp.style.display = isDedicated ? 'none' : 'block';
+            hint.style.display = isDedicated ? 'block' : 'none';
+        }
+
         function openFundsSettingsModal() {
             populateAccountSelects();
             document.getElementById('fundsAccountSelect').value = state.fundsAccountId || state.accounts[state.accounts.length - 1].id;
@@ -3601,10 +3634,11 @@
             document.getElementById('fundsSourceAccountSelect').value = state.fundsSourceAccountId || state.accounts[0].id;
             document.getElementById('monthCloseModeSelect').value = state.monthCloseMode || 'manual';
             document.getElementById('monthCloseDayInput').value = state.monthCloseDay || 1;
-            document.getElementById('generalReserveEditInput').value = Math.round(Number(state.generalReserve) || 0);
+            document.getElementById('generalReserveEditInput').value = Math.round(getEffectiveGeneralReserve());
             const dedSetEl = document.getElementById('deductOverrunSettingInput');
             if (dedSetEl) dedSetEl.checked = state.deductOverrunOnClose !== false;
             toggleMonthCloseDayUI();
+            toggleReserveManualInputUI();
             openModal('modal-funds-settings');
         }
 
@@ -3620,7 +3654,12 @@
             state.fundsSourceAccountId = document.getElementById('fundsSourceAccountSelect').value;
             state.monthCloseMode = document.getElementById('monthCloseModeSelect').value;
             state.monthCloseDay = Math.min(31, Math.max(1, parseInt(document.getElementById('monthCloseDayInput').value, 10) || 1));
-            state.generalReserve = Math.max(0, parseFloat(document.getElementById('generalReserveEditInput').value) || 0);
+            if (state.reserveAccountId && state.reserveAccountId !== state.fundsAccountId) {
+                const rAcc = state.accounts.find(function(a) { return a.id === state.reserveAccountId; });
+                state.generalReserve = rAcc ? Math.max(0, Math.round(Number(rAcc.balance || 0))) : 0;
+            } else {
+                state.generalReserve = Math.max(0, parseFloat(document.getElementById('generalReserveEditInput').value) || 0);
+            }
             const dedSetEl = document.getElementById('deductOverrunSettingInput');
             if (dedSetEl) state.deductOverrunOnClose = Boolean(dedSetEl.checked);
             saveState(true);
@@ -3857,6 +3896,16 @@
             const mKey = targetYear + '-' + (targetMonthIdx + 1);
             if ((state.closedMonthKeys || []).includes(mKey)) return false;
 
+            // Защита: не закрываем автоматически пустой месяц, в котором вообще не велся учёт
+            const hasAnyTxInMonth = state.transactions.some(function(t) {
+                const d = new Date(t.date);
+                return d.getFullYear() === targetYear && d.getMonth() === targetMonthIdx;
+            });
+            if (!hasAnyTxInMonth) {
+                state.closedMonthKeys.push(mKey);
+                return true;
+            }
+
             const items = computeMonthCategoryLeftovers(targetYear, targetMonthIdx);
             const over = computeMonthCategoryOverruns(targetYear, targetMonthIdx);
             let toFunds = 0; let toReserveRaw = 0;
@@ -3968,12 +4017,12 @@
             });
             const diff = avail - totalRem;
             const diffStr = diff >= 0
-                ? ('<span style="color:var(--income); font-weight:700;">+' + formatMoney(diff) + ' запас на карте</span>')
-                : ('<span style="color:var(--expense); font-weight:700;">не хватает ' + formatMoney(Math.abs(diff)) + '</span>');
+                ? ('<span style="color:var(--income); font-weight:700;">✅ укладывается в карту (запас +' + formatMoney(diff) + ')</span>')
+                : ('<span style="color:var(--expense); font-weight:700;">выше остатка карты на ' + formatMoney(Math.abs(diff)) + ' — нажмите «Пропорционально» или «Совет ИИ»</span>');
             document.getElementById('rebalanceTotalsBox').innerHTML =
-                '<div>Новый план на месяц: <strong>' + formatMoney(totalNewLim) + '</strong> (уже потрачено ' + formatMoney(totalSpent) + ')</div>'
-                + '<div>Останется потратить до конца мес.: <strong>' + formatMoney(totalRem) + '</strong></div>'
-                + '<div>Сверка с бюджетом карты: ' + diffStr + '</div>';
+                '<div>План по категориям на месяц: <strong>' + formatMoney(totalNewLim) + '</strong> (потрачено ' + formatMoney(totalSpent) + ')</div>'
+                + '<div>Остаток по лимитам до конца мес.: <strong>' + formatMoney(totalRem) + '</strong></div>'
+                + '<div style="margin-top:3px;">Сверка с картой: ' + diffStr + '</div>';
         }
 
         function applyProportionalRebalance() {
@@ -4247,7 +4296,6 @@
             saveState(true);
             if (created) {
                 showToast('⚡ Проведено: ' + op.name + ' (' + formatMoney(op.amount) + ')');
-                if (op.type === 'income') openSalaryWizard(op.amount, op.accountId);
             } else {
                 showToast('Уже проведено в этом месяце');
             }
@@ -4608,7 +4656,7 @@
             const catName = document.getElementById('txCategoryField').value;
             const c = state.categories.find(function(x) { return x.name === catName; });
             const cFund = c ? (Number(c.fundBalance) || 0) : 0;
-            const gRes = Number(state.generalReserve) || 0;
+            const gRes = getEffectiveGeneralReserve();
             if (cFund <= 0 && gRes <= 0) {
                 grp.style.display = 'none';
                 sel.innerHTML = '';
@@ -4662,10 +4710,10 @@
             const type = document.getElementById('txTypeField').value;
             const isEdit = Boolean(document.getElementById('editTxIdField').value);
             const accId = document.getElementById('txAccountField').value;
-            const linkedGoals = state.goals.filter(function(g) { return g.linkedAccountId === accId; });
-            if (type === 'income' && !isEdit && linkedGoals.length > 0) {
+            const manualGoals = state.goals.filter(function(g) { return g.linkedAccountId === accId && !g.syncWithAccount; });
+            if (type === 'income' && !isEdit && manualGoals.length > 0) {
                 sel.innerHTML = '<option value="">Не зачислять в цель (просто на счёт)</option>'
-                    + linkedGoals.map(function(g) {
+                    + manualGoals.map(function(g) {
                         return '<option value="' + g.id + '">' + (g.icon || '🎯') + ' ' + g.name + ' (' + formatMoney(g.saved) + ' / ' + formatMoney(g.target) + ')</option>';
                     }).join('');
                 group.style.display = 'block';
@@ -4680,13 +4728,13 @@
             const sel = document.getElementById('trGoalCreditSelect');
             if (!group || !sel) return;
             const toAccId = document.getElementById('trToAccount').value;
-            const linkedGoals = state.goals.filter(function(g) { return g.linkedAccountId === toAccId; });
-            if (linkedGoals.length > 0) {
+            const manualGoals = state.goals.filter(function(g) { return g.linkedAccountId === toAccId && !g.syncWithAccount; });
+            if (manualGoals.length > 0) {
                 sel.innerHTML = '<option value="">Не зачислять в цель (просто на счёт)</option>'
-                    + linkedGoals.map(function(g) {
+                    + manualGoals.map(function(g) {
                         return '<option value="' + g.id + '">' + (g.icon || '🎯') + ' ' + g.name + ' (' + formatMoney(g.saved) + ' / ' + formatMoney(g.target) + ')</option>';
                     }).join('');
-                if (linkedGoals.length === 1) sel.value = linkedGoals[0].id;
+                if (manualGoals.length === 1) sel.value = manualGoals[0].id;
                 group.style.display = 'block';
             } else {
                 sel.innerHTML = '';
@@ -4837,14 +4885,14 @@
             state.transactions.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
 
             const creditedDirectGoal = (type === 'income' && document.getElementById('txGoalCreditSelect') && document.getElementById('txGoalCreditSelect').value);
-            const hasFundCats = state.categories.some(function(c) { return c.rolloverMode === 'fund' && (Number(c.limit) || 0) > 0; });
+            const hasSyncedGoalOnAcc = type === 'income' && state.goals.some(function(g) { return g.syncWithAccount && g.linkedAccountId === accountId; });
             saveState(true);
             closeModal('modal-tx');
 
-            if (type === 'income' && (state.goals.length > 0 || hasFundCats) && !creditedDirectGoal) {
-                openSalaryWizard(totalAmount, accountId);
-            } else if (creditedDirectGoal) {
+            if (creditedDirectGoal || hasSyncedGoalOnAcc) {
                 showToast('🎯 Доход зачислен на счёт и в цель!');
+            } else if (type === 'income') {
+                showToast('💰 Доход зачислен на счёт');
             } else {
                 showToast('✅ Операция сохранена');
             }
@@ -4864,7 +4912,7 @@
             }
             if (tx.goalId) {
                 const g = state.goals.find(function(x) { return x.id === tx.goalId; });
-                if (g) g.saved = Math.max(0, g.saved - Number(tx.amount || 0));
+                if (g && !g.syncWithAccount) g.saved = Math.max(0, g.saved - Number(tx.amount || 0));
             }
             if (tx.fromFund && tx.fromFundCatId) {
                 const fc = state.categories.find(function(x) { return x.id === tx.fromFundCatId; });
@@ -4893,7 +4941,7 @@
             }
             if (tx.goalId) {
                 const g = state.goals.find(function(x) { return x.id === tx.goalId; });
-                if (g) g.saved += Number(tx.amount || 0);
+                if (g && !g.syncWithAccount) g.saved += Number(tx.amount || 0);
             }
             if (tx.fromFund && tx.fromFundCatId) {
                 const fc = state.categories.find(function(x) { return x.id === tx.fromFundCatId; });
@@ -4907,122 +4955,6 @@
             lastDeletedTx = null;
             saveState(true);
             showToast('↩️ Операция восстановлена');
-        }
-
-        // ==================== ЧЕК-ЛИСТ РАСПРЕДЕЛЕНИЯ ДОХОДА (ФОНДЫ + ЦЕЛИ) ====================
-        function openManualDistributeModal() {
-            const srcAccId = state.fundsSourceAccountId || state.accounts[0].id;
-            const srcAcc = state.accounts.find(function(a) { return a.id === srcAccId; });
-            const baseSum = srcAcc && srcAcc.balance > 0 ? srcAcc.balance : 100000;
-            openSalaryWizard(baseSum, srcAccId, true);
-        }
-
-        function openSalaryWizard(incomeAmount, sourceAccId, isManual) {
-            pendingSalaryWizard = { incomeAmount: incomeAmount, sourceAccId: sourceAccId };
-            const dstAcc = state.accounts.find(function(a) { return a.id === state.fundsAccountId; });
-            document.getElementById('wizardSubtitle').innerText = isManual
-                ? ('Отметьте фонды категорий и цели, чтобы зарезервировать деньги на «' + (dstAcc ? dstAcc.name : 'Сейф') + '»:')
-                : ('Поступил доход ' + formatMoney(incomeAmount) + '. Отметьте, что сразу зарезервировать в фонды и цели:');
-
-            const fundCats = state.categories.filter(function(c) { return c.rolloverMode === 'fund' && (Number(c.limit) || 0) > 0; });
-            let html = '';
-
-            if (fundCats.length > 0) {
-                html += '<div style="font-size:11px; font-weight:800; color:var(--accent); text-transform:uppercase; margin-bottom:6px;">📦 Резерв в фонды категорий (на сейф)</div>';
-                html += fundCats.map(function(c) {
-                    return '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 11px; background:var(--bg-subtle); border-radius:12px; margin-bottom:7px;">'
-                        + '<label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; flex:1;">'
-                        + '<input type="checkbox" class="wiz-fund-chk" data-cid="' + c.id + '" checked style="width:18px; height:18px;">'
-                        + '<span>' + c.icon + ' ' + c.name + '</span></label>'
-                        + '<input type="number" class="form-input wiz-fund-amt" data-cid="' + c.id + '" value="' + Math.round(c.limit || 0) + '" style="width:105px; padding:7px 10px; font-size:14px;">'
-                        + '</div>';
-                }).join('');
-            }
-
-            if (state.goals.length > 0) {
-                html += '<div style="font-size:11px; font-weight:800; color:var(--text-secondary); text-transform:uppercase; margin:10px 0 6px;">🎯 Отчисления в цели</div>';
-                html += state.goals.map(function(g) {
-                    const sum = Math.round(incomeAmount * ((g.percent || 10) / 100));
-                    return '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 11px; background:var(--bg-subtle); border-radius:12px; margin-bottom:7px;">'
-                        + '<label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; flex:1;">'
-                        + '<input type="checkbox" class="wiz-chk" data-gid="' + g.id + '"' + (isManual ? '' : ' checked') + ' style="width:18px; height:18px;">'
-                        + '<span>' + (g.icon || '🎯') + ' ' + g.name + '</span></label>'
-                        + '<input type="number" class="form-input wiz-amt" data-gid="' + g.id + '" value="' + sum + '" style="width:105px; padding:7px 10px; font-size:14px;">'
-                        + '</div>';
-                }).join('');
-            }
-
-            if (!html) {
-                html = '<div style="font-size:12.5px; color:var(--text-secondary);">Добавьте цели или укажите для нужных категорий правило «📦 В фонд категории» в ⚙ Категории.</div>';
-            }
-
-            document.getElementById('wizardAllocationsList').innerHTML = html;
-            openModal('modal-salary-wizard');
-        }
-
-        function executeSalaryAllocation() {
-            if (!pendingSalaryWizard) return;
-            const sourceAccId = pendingSalaryWizard.sourceAccId;
-            const fromAcc = state.accounts.find(function(a) { return a.id === sourceAccId; });
-            const safeAcc = state.accounts.find(function(a) { return a.id === state.fundsAccountId; });
-            const author = (state.currentUser && state.currentUser.name) || 'Владелец';
-            const mKey = currentMonthKey();
-
-            let totalFundAlloc = 0;
-            const fundNames = [];
-            document.querySelectorAll('.wiz-fund-chk').forEach(function(chk) {
-                if (!chk.checked) return;
-                const cid = chk.getAttribute('data-cid');
-                const amtInp = document.querySelector('.wiz-fund-amt[data-cid="' + cid + '"]');
-                const sum = Math.round(parseFloat(amtInp ? amtInp.value : 0) || 0);
-                const c = state.categories.find(function(x) { return x.id === cid; });
-                if (c && sum > 0) {
-                    c.fundBalance = (Number(c.fundBalance) || 0) + sum;
-                    addCategoryFundLog(c, mKey, sum);
-                    totalFundAlloc += sum;
-                    fundNames.push(c.name);
-                }
-            });
-
-            if (totalFundAlloc > 0 && fromAcc && safeAcc && fromAcc.id !== safeAcc.id) {
-                fromAcc.balance -= totalFundAlloc;
-                safeAcc.balance += totalFundAlloc;
-                const fTxId = 'tx_wizf_' + Date.now();
-                state.localUnsyncedTxIds.push(fTxId);
-                state.transactions.unshift({
-                    id: fTxId, type: 'expense', amount: totalFundAlloc,
-                    category: '🔄 Перевод в фонд', accountId: fromAcc.id, toAccountId: safeAcc.id,
-                    note: 'Резерв фондов: ' + fundNames.slice(0, 3).join(', '), tags: ['#фонд'],
-                    author: author, date: new Date().toISOString()
-                });
-            }
-
-            document.querySelectorAll('.wiz-chk').forEach(function(chk) {
-                if (!chk.checked) return;
-                const gid = chk.getAttribute('data-gid');
-                const amtInp = document.querySelector('.wiz-amt[data-gid="' + gid + '"]');
-                const sum = parseFloat(amtInp ? amtInp.value : 0) || 0;
-                const g = state.goals.find(function(x) { return x.id === gid; });
-                if (g && sum > 0) {
-                    g.saved += sum;
-                    const toAcc = state.accounts.find(function(a) { return a.id === g.linkedAccountId; });
-                    if (fromAcc && toAcc && fromAcc.id !== toAcc.id) {
-                        fromAcc.balance -= sum; toAcc.balance += sum;
-                    }
-                    const gTxId = 'tx_' + Date.now() + '_' + g.id;
-                    state.localUnsyncedTxIds.push(gTxId);
-                    state.transactions.unshift({
-                        id: gTxId, type: 'expense', amount: sum,
-                        category: '🔄 Перевод в цель', accountId: sourceAccId, toAccountId: g.linkedAccountId, goalId: g.id,
-                        note: 'В цель: ' + g.name, tags: [], author: author, date: new Date().toISOString()
-                    });
-                }
-            });
-
-            pendingSalaryWizard = null;
-            saveState(true);
-            closeModal('modal-salary-wizard');
-            showToast('⚡ Доход распределен по фондам и целям!');
         }
 
         // ==================== ИИ GEMINI: НАСТРОЙКИ, ЧАТ, ЧЕКИ, PDF ====================
@@ -5201,6 +5133,7 @@
         }
 
         function buildBudgetContextForAi() {
+            syncLinkedGoalsBalances(state);
             const now = new Date();
             const mTxs = state.transactions.filter(function(t) {
                 const d = new Date(t.date); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
@@ -6590,6 +6523,22 @@
             saveState(true); closeModal('modal-account'); showToast('🗑️ Счет удален');
         }
 
+        function onGoalSyncToggle() {
+            const syncChk = document.getElementById('goalSyncAccountInput');
+            const savedInp = document.getElementById('goalSavedInput');
+            const hint = document.getElementById('goalSyncHint');
+            const accSel = document.getElementById('goalAccountSelect');
+            if (!syncChk || !savedInp) return;
+            const isSync = Boolean(syncChk.checked);
+            if (hint) hint.style.display = isSync ? 'block' : 'none';
+            savedInp.readOnly = isSync;
+            savedInp.style.opacity = isSync ? '0.68' : '1';
+            if (isSync && accSel) {
+                const acc = state.accounts.find(function(a) { return a.id === accSel.value; });
+                savedInp.value = acc ? Math.max(0, Math.round(Number(acc.balance || 0))) : 0;
+            }
+        }
+
         function openGoalModal(id) {
             populateAccountSelects();
             const g = id ? state.goals.find(function(x) { return x.id === id; }) : null;
@@ -6597,11 +6546,13 @@
             document.getElementById('editGoalId').value = g ? g.id : '';
             document.getElementById('goalNameInput').value = g ? g.name : '';
             document.getElementById('goalTargetInput').value = g ? g.target : '';
-            document.getElementById('goalSavedInput').value = g ? g.saved : 0;
+            document.getElementById('goalSavedInput').value = g ? getGoalSavedAmount(g) : 0;
             document.getElementById('goalDeadlineInput').value = (g && g.deadline) ? g.deadline : '';
             if (g && g.linkedAccountId) document.getElementById('goalAccountSelect').value = g.linkedAccountId;
-            document.getElementById('goalPercentInput').value = g ? (g.percent || 15) : 15;
+            const syncChk = document.getElementById('goalSyncAccountInput');
+            if (syncChk) syncChk.checked = Boolean(g && g.syncWithAccount);
             document.getElementById('deleteGoalBtn').style.display = g ? 'block' : 'none';
+            onGoalSyncToggle();
             openModal('modal-goal');
         }
 
@@ -6610,15 +6561,19 @@
             const id = document.getElementById('editGoalId').value;
             const name = document.getElementById('goalNameInput').value.trim();
             const target = parseFloat(document.getElementById('goalTargetInput').value);
-            const saved = parseFloat(document.getElementById('goalSavedInput').value) || 0;
             const deadline = document.getElementById('goalDeadlineInput').value || '';
             const linkedAccountId = document.getElementById('goalAccountSelect').value;
-            const percent = parseInt(document.getElementById('goalPercentInput').value, 10) || 10;
+            const syncWithAccount = Boolean(document.getElementById('goalSyncAccountInput') && document.getElementById('goalSyncAccountInput').checked);
+            let saved = parseFloat(document.getElementById('goalSavedInput').value) || 0;
+            if (syncWithAccount) {
+                const acc = state.accounts.find(function(a) { return a.id === linkedAccountId; });
+                saved = acc ? Math.max(0, Math.round(Number(acc.balance || 0))) : 0;
+            }
             if (id) {
                 const g = state.goals.find(function(x) { return x.id === id; });
-                if (g) { g.name = name; g.target = target; g.saved = saved; g.deadline = deadline; g.linkedAccountId = linkedAccountId; g.percent = percent; }
+                if (g) { g.name = name; g.target = target; g.saved = saved; g.deadline = deadline; g.linkedAccountId = linkedAccountId; g.syncWithAccount = syncWithAccount; }
             } else {
-                state.goals.push({ id: 'goal_' + Date.now(), name: name, target: target, saved: saved, deadline: deadline, linkedAccountId: linkedAccountId, percent: percent, icon: '🎯' });
+                state.goals.push({ id: 'goal_' + Date.now(), name: name, target: target, saved: saved, deadline: deadline, linkedAccountId: linkedAccountId, syncWithAccount: syncWithAccount, icon: '🎯' });
             }
             saveState(true); closeModal('modal-goal'); showToast('✅ Цель сохранена');
         }
@@ -6635,8 +6590,13 @@
             document.getElementById('topup-seg-none').classList.toggle('active', mode === 'none');
             document.getElementById('topup-seg-transfer').classList.toggle('active', mode === 'transfer');
             document.getElementById('topupFromAccountGroup').style.display = mode === 'transfer' ? 'block' : 'none';
+            const gId = document.getElementById('topupGoalId').value;
+            const g = state.goals.find(function(x) { return x.id === gId; });
+            const isSync = Boolean(g && g.syncWithAccount);
             document.getElementById('topupModeHint').innerText = mode === 'none'
-                ? 'Увеличит прогресс цели без списания с карт (удобно, если деньги уже лежат на счёте).'
+                ? (isSync
+                    ? '⚡ Цель синхронизирована со счётом: сумма прибавится напрямую к балансу привязанного счёта (без списания с других карт).'
+                    : 'Увеличит прогресс цели без списания с карт (удобно, если деньги уже лежат на счёте).')
                 : 'Спишет сумму с выбранной карты/счёта и переведёт её на счёт цели.';
         }
 
@@ -6647,7 +6607,7 @@
             document.getElementById('topupGoalId').value = g.id;
             document.getElementById('topupGoalTitle').innerText = 'Пополнить: ' + g.name;
             document.getElementById('topupAmountInput').value = '';
-            setTopupMode('none');
+            setTopupMode(g.syncWithAccount ? 'transfer' : 'none');
             openModal('modal-goal-topup');
         }
 
@@ -6660,20 +6620,35 @@
             const g = state.goals.find(function(x) { return x.id === gId; });
             if (!g || !amt || amt <= 0) return;
 
-            g.saved += amt;
             if (mode === 'transfer') {
                 const fromAcc = state.accounts.find(function(a) { return a.id === fromAccId; });
                 const toAcc = state.accounts.find(function(a) { return a.id === g.linkedAccountId; });
+                if (fromAcc && toAcc && fromAcc.id === toAcc.id && g.syncWithAccount) {
+                    showToast('⚠️ Выберите другую карту для списания или режим «Без списания»');
+                    return;
+                }
+                if (!g.syncWithAccount) g.saved += amt;
                 if (fromAcc) fromAcc.balance -= amt;
                 if (toAcc && toAcc.id !== fromAccId) toAcc.balance += amt;
+                const trId = 'tx_' + Date.now();
+                state.localUnsyncedTxIds.push(trId);
                 state.transactions.unshift({
-                    id: 'tx_' + Date.now(), type: 'expense', amount: amt, category: '🔄 Перевод в цель',
-                    accountId: fromAccId, toAccountId: g.linkedAccountId, goalId: g.id, note: 'В цель: ' + g.name,
+                    id: trId, type: 'expense', amount: amt, category: '🔄 Перевод в цель',
+                    accountId: fromAccId, toAccountId: g.linkedAccountId, goalId: g.syncWithAccount ? undefined : g.id, note: 'В цель: ' + g.name,
                     tags: [], author: (state.currentUser && state.currentUser.name) || 'Владелец', date: new Date().toISOString()
                 });
+                syncLinkedGoalsBalances(state);
                 saveState(true); closeModal('modal-goal-topup'); showToast('🎯 +' + formatMoney(amt) + ' переведено в цель!');
             } else {
-                saveState(true); closeModal('modal-goal-topup'); showToast('🎯 +' + formatMoney(amt) + ' в цель (без списания)');
+                if (g.syncWithAccount) {
+                    const toAcc = state.accounts.find(function(a) { return a.id === g.linkedAccountId; });
+                    if (toAcc) toAcc.balance += amt;
+                    syncLinkedGoalsBalances(state);
+                    saveState(true); closeModal('modal-goal-topup'); showToast('🎯 +' + formatMoney(amt) + ' на счёт и в цель!');
+                } else {
+                    g.saved += amt;
+                    saveState(true); closeModal('modal-goal-topup'); showToast('🎯 +' + formatMoney(amt) + ' в цель (без списания)');
+                }
             }
         }
 
@@ -6847,7 +6822,7 @@
                     }
                     if (tx.goalId) {
                         const g = base.goals.find(function(x) { return x.id === tx.goalId; });
-                        if (g) g.saved = Math.max(0, g.saved - Number(tx.amount || 0));
+                        if (g && !g.syncWithAccount) g.saved = Math.max(0, g.saved - Number(tx.amount || 0));
                     }
                     base.transactions.splice(idx, 1);
                 }
@@ -6868,7 +6843,7 @@
                     }
                     if (lTx.goalId) {
                         const g = base.goals.find(function(x) { return x.id === lTx.goalId; });
-                        if (g) g.saved += Number(lTx.amount || 0);
+                        if (g && !g.syncWithAccount) g.saved += Number(lTx.amount || 0);
                     }
                     base.transactions.unshift(lTx);
                     baseTxIds.add(idStr);
@@ -6882,6 +6857,7 @@
             base.deletedEntityIds = Array.from(deletedEntitySet);
             base.closedMonthKeys = Array.from(new Set((base.closedMonthKeys || []).concat(localDb.closedMonthKeys || [])));
             base.monthlyLimitOverrides = Object.assign({}, base.monthlyLimitOverrides || {}, localDb.monthlyLimitOverrides || {});
+            syncLinkedGoalsBalances(base);
             base.localUnsyncedTxIds = [];
             base.localUnsyncedDeletedTxIds = [];
             base.pendingSyncCount = 0;
