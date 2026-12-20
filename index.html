@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v13</title>
+    <title>Family Finance Pro v13.1</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -692,7 +692,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v13</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v13.1</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1136,7 +1136,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v13</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v13.1</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -1167,7 +1167,7 @@
                 <div id="onbPasteInviteBox" class="guide-box" style="margin-top:0; margin-bottom:10px;">
                     <strong>Присоединиться к общему бюджету:</strong>
                     <p style="margin:5px 0 8px;">Вставьте ссылку от владельца бюджета — аккаунт GitHub не нужен, синхронизация заработает сразу и навсегда.</p>
-                    <input type="text" id="onbPasteInviteInput" class="form-input" placeholder="https://.../#join=gh&gid=..." style="font-size:13px; margin-bottom:8px;">
+                    <input type="text" id="onbPasteInviteInput" class="form-input" placeholder="https://.../#join=gh&amp;gid=..." style="font-size:13px; margin-bottom:8px;">
                     <div style="display:grid; grid-template-columns:1fr 1.5fr; gap:8px;">
                         <button type="button" class="chip-btn" style="padding:10px;" onclick="pasteInviteFromClipboard('onbPasteInviteInput')">📋 Вставить</button>
                         <button type="button" class="btn-primary" style="padding:10px; font-size:13px;" onclick="joinByPastedLink('onbPasteInviteInput')">☁️ Подключиться</button>
@@ -1298,7 +1298,7 @@
 
                 <div class="form-group">
                     <label class="form-label">Дата операции (можно задним числом)</label>
-                    <input type="date" id="txDateField" class="form-input" required>
+                    <input type="date" id="txDateField" class="form-input">
                 </div>
 
                 <div class="form-group">
@@ -2109,7 +2109,7 @@
         }
 
         function toLocalDateInputValue(d) {
-            const dt = (d instanceof Date && !isNaN(dt.getTime())) ? d : new Date();
+            const dt = (d instanceof Date && !isNaN(d.getTime())) ? d : new Date();
             const y = dt.getFullYear();
             const m = String(dt.getMonth() + 1).padStart(2, '0');
             const day = String(dt.getDate()).padStart(2, '0');
@@ -4238,7 +4238,8 @@
             setTxType(type);
             document.getElementById('txAmountField').value = '';
             document.getElementById('txNoteField').value = '';
-            document.getElementById('txDateField').value = toLocalDateInputValue(new Date());
+            const dateEl = document.getElementById('txDateField');
+            if (dateEl) dateEl.value = toLocalDateInputValue(new Date());
             document.getElementById('txTagsField').value = '';
             document.getElementById('splitSecondAmount').value = '';
             document.getElementById('splitPreviewText').innerText = '';
@@ -4258,7 +4259,8 @@
             document.getElementById('txAccountField').value = tx.accountId;
             document.getElementById('txCategoryField').value = tx.category;
             document.getElementById('txNoteField').value = tx.note || '';
-            document.getElementById('txDateField').value = toLocalDateInputValue(new Date(tx.date));
+            const dateEl = document.getElementById('txDateField');
+            if (dateEl) dateEl.value = toLocalDateInputValue(new Date(tx.date));
             document.getElementById('txTagsField').value = (tx.tags || []).join(' ');
             document.getElementById('splitReceiptToggleBox').style.display = 'none';
             openModal('modal-tx');
