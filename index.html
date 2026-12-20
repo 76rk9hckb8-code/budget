@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v13.1</title>
+    <title>Family Finance Pro v14</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -692,7 +692,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v13.1</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v14</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -968,11 +968,11 @@
                 <div id="receiptScanResult" style="margin-top:8px;"></div>
             </div>
 
-            <!-- Умная сверка месячной выписки PDF (v12) -->
+            <!-- Умная сверка месячной выписки PDF с 2-этапной перепроверкой (v14) -->
             <div class="card">
                 <div class="section-title" style="margin-bottom:5px;">📄 Умная сверка выписки за месяц (PDF)</div>
                 <p style="font-size:12px; color:var(--text-secondary); line-height:1.42; margin-bottom:11px;">
-                    Загрузите PDF за месяц — ИИ сравнит выписку с вашими записями (окно ±3 дня), склеит переводы себе с покупками (Ozon/WB) и покажет только забытые траты.
+                    Загрузите PDF за месяц — ИИ извлечёт 100% строк по частям, перепроверит пропуски, сверит 1-к-1 с бюджетом и сам предложит скорректировать даты совпавших трат.
                 </p>
 
                 <div style="display:grid; grid-template-columns:1.15fr 1fr; gap:8px; margin-bottom:9px;">
@@ -1136,7 +1136,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v13.1</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v14</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -1911,7 +1911,7 @@
 
         function getDefaultDb() {
             return {
-                version: 13,
+                version: 14,
                 isDemo: true,
                 onboarded: false,
                 themeMode: 'auto',
@@ -1987,7 +1987,7 @@
             const def = getDefaultDb();
             if (!raw || typeof raw !== 'object') return def;
             const s = Object.assign({}, def, raw);
-            s.version = 13;
+            s.version = 14;
             if (!Array.isArray(s.accounts) || s.accounts.length === 0) s.accounts = def.accounts;
             s.accounts = s.accounts.map(function(a) {
                 return Object.assign({ isDebt: false, hiddenFromTotal: false, icon: '💳', color: '#E0F2FE' }, a);
@@ -2063,7 +2063,7 @@
         }
 
         function loadInitialState() {
-            const keys = ['family_finance_pro_v13', 'family_finance_pro_v12', 'family_finance_pro_v11', 'family_finance_pro_v10', 'family_finance_pro_v9', 'family_finance_pro_v8', 'family_finance_pro_v7', 'family_finance_pro_v6', 'family_finance_pro_v5'];
+            const keys = ['family_finance_pro_v14', 'family_finance_pro_v13', 'family_finance_pro_v12', 'family_finance_pro_v11', 'family_finance_pro_v10', 'family_finance_pro_v9', 'family_finance_pro_v8', 'family_finance_pro_v7', 'family_finance_pro_v6', 'family_finance_pro_v5'];
             for (let i = 0; i < keys.length; i++) {
                 try {
                     const txt = localStorage.getItem(keys[i]);
@@ -2161,6 +2161,30 @@
             return Math.round(Number(n) || 0).toLocaleString('ru-RU') + ' ₽';
         }
 
+        function applyTxBalanceEffect(acc, type, amount, forceSkip) {
+            if (!acc) return false;
+            const amt = Number(amount) || 0;
+            if (amt <= 0) return false;
+            if (forceSkip) return true;
+            // Если на обычном счёте ровно 0 ₽ — при списании расхода оставляем 0 ₽ (учёт без списания)
+            if (!acc.isDebt && type === 'expense' && Number(acc.balance || 0) === 0) {
+                acc.balance = 0;
+                return true;
+            }
+            const sign = acc.isDebt ? -1 : 1;
+            acc.balance += sign * (type === 'income' ? amt : -amt);
+            return false;
+        }
+
+        function revertTxBalanceEffect(acc, tx) {
+            if (!acc || !tx) return;
+            if (tx.balanceSkipped) return;
+            const amt = Number(tx.amount) || 0;
+            if (amt <= 0) return;
+            const sign = acc.isDebt ? -1 : 1;
+            acc.balance += sign * (tx.type === 'income' ? -amt : amt);
+        }
+
         function showToast(msg, allowUndo) {
             haptic();
             const t = document.getElementById('toast');
@@ -2183,7 +2207,7 @@
                 state.pendingSyncCount = (Number(state.pendingSyncCount) || 0) + 1;
             }
             try {
-                localStorage.setItem('family_finance_pro_v13', JSON.stringify(state));
+                localStorage.setItem('family_finance_pro_v14', JSON.stringify(state));
             } catch (e) {}
             renderAll();
             if (markPending && hasCloudConfig() && navigator.onLine) {
@@ -2617,13 +2641,15 @@
 
                 // 2. Счета
                 document.getElementById('accountsStrip').innerHTML = state.accounts.map(function(acc) {
+                    const balNum = Number(acc.balance || 0);
+                    const isNeg = acc.isDebt ? (balNum > 0) : (balNum < 0);
                     const cls = (acc.isDebt ? ' debt-card' : '') + (acc.hiddenFromTotal ? ' hidden-acc' : '');
-                    const balPrefix = acc.isDebt ? '−' : '';
-                    const tag = acc.isDebt ? 'Кредит / Долг' : (acc.hiddenFromTotal ? 'Скрыт из итога' : 'Активный');
+                    const balPrefix = isNeg ? '−' : '';
+                    const tag = acc.isDebt ? 'Кредит / Долг' : (acc.hiddenFromTotal ? 'Скрыт из итога' : (balNum === 0 ? 'Нулевой (без списания)' : 'Активный'));
                     return '<div class="account-mini-card clickable' + cls + '" onclick="openAccountModal(\'' + acc.id + '\')">'
                         + '<div class="acc-icon" style="background:' + (acc.color || '#E0F2FE') + ';">' + (acc.icon || '💳') + '</div>'
                         + '<div class="acc-name">' + acc.name + '</div>'
-                        + '<div class="acc-bal' + (acc.isDebt ? ' debt' : '') + '">' + balPrefix + formatMoney(Math.abs(acc.balance)) + '</div>'
+                        + '<div class="acc-bal' + (isNeg ? ' debt' : '') + '">' + balPrefix + formatMoney(Math.abs(balNum)) + '</div>'
                         + '<span class="acc-tag">' + tag + '</span>'
                         + '</div>';
                 }).join('');
@@ -3900,8 +3926,7 @@
             const amt = Number(op.amount) || 0;
             if (amt <= 0) return false;
 
-            const sign = acc.isDebt ? -1 : 1;
-            acc.balance += sign * (op.type === 'income' ? amt : -amt);
+            const wasSkipped = applyTxBalanceEffect(acc, op.type, amt, false);
             state.localUnsyncedTxIds.push(detTxId);
             state.transactions.unshift({
                 id: detTxId,
@@ -3909,6 +3934,7 @@
                 amount: amt,
                 category: op.type === 'income' ? 'Зарплата / Доход' : (op.category || state.categories[0].name),
                 accountId: acc.id,
+                balanceSkipped: wasSkipped || undefined,
                 note: op.name,
                 tags: ['#авто'],
                 isAutoOp: true,
@@ -4151,8 +4177,7 @@
                     });
                 } else {
                     const isInc = it.kind === 'income';
-                    if (acc.isDebt) acc.balance += (isInc ? -amt : amt);
-                    else acc.balance += (isInc ? amt : -amt);
+                    const wasSkipped = applyTxBalanceEffect(acc, isInc ? 'income' : 'expense', amt, false);
 
                     if (!isInc && it.note) {
                         state.autoCategoryMap[it.note.toLowerCase()] = it.category;
@@ -4165,6 +4190,7 @@
                         amount: amt,
                         category: it.category || state.categories[0].name,
                         accountId: acc.id,
+                        balanceSkipped: wasSkipped || undefined,
                         note: it.note || '',
                         tags: [],
                         author: (state.currentUser && state.currentUser.name) || 'Владелец',
@@ -4198,8 +4224,10 @@
 
         function populateAccountSelects() {
             const html = state.accounts.map(function(a) {
-                const pref = a.isDebt ? '−' : '';
-                return '<option value="' + a.id + '">' + (a.icon || '💳') + ' ' + a.name + ' (' + pref + formatMoney(Math.abs(a.balance)) + ')</option>';
+                const balNum = Number(a.balance || 0);
+                const isNeg = a.isDebt ? (balNum > 0) : (balNum < 0);
+                const pref = isNeg ? '−' : '';
+                return '<option value="' + a.id + '">' + (a.icon || '💳') + ' ' + a.name + ' (' + pref + formatMoney(Math.abs(balNum)) + ')</option>';
             }).join('');
             ['txAccountField', 'trFromAccount', 'trToAccount', 'goalAccountSelect', 'topupFromAccount', 'paySubAccount', 'fundsAccountSelect', 'reserveAccountSelect', 'fundsSourceAccountSelect', 'autoOpAccountSelect'].forEach(function(id) {
                 const el = document.getElementById(id);
@@ -4449,18 +4477,13 @@
                 const existing = state.transactions.find(function(t) { return String(t.id) === String(editId); });
                 if (existing) {
                     const oldAcc = state.accounts.find(function(a) { return a.id === existing.accountId; });
-                    if (oldAcc) {
-                        const sign = oldAcc.isDebt ? -1 : 1;
-                        oldAcc.balance += sign * (existing.type === 'income' ? -existing.amount : existing.amount);
-                    }
+                    revertTxBalanceEffect(oldAcc, existing);
                     existing.type = type; existing.amount = totalAmount; existing.accountId = accountId;
                     existing.category = category; existing.note = note; existing.tags = tags;
                     existing.date = buildIsoFromDateInput(txDateInput, existing.date);
                     const newAcc = state.accounts.find(function(a) { return a.id === accountId; });
-                    if (newAcc) {
-                        const sign2 = newAcc.isDebt ? -1 : 1;
-                        newAcc.balance += sign2 * (type === 'income' ? totalAmount : -totalAmount);
-                    }
+                    const wasSkippedEdit = applyTxBalanceEffect(newAcc, type, totalAmount, false);
+                    existing.balanceSkipped = wasSkippedEdit || undefined;
                     state.transactions.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
                 }
                 saveState(true); closeModal('modal-tx'); showToast('✏️ Операция обновлена');
@@ -4472,22 +4495,21 @@
             const splitAmt = parseFloat(document.getElementById('splitSecondAmount').value) || 0;
             const splitCat = document.getElementById('splitSecondCategory').value;
             const acc = state.accounts.find(function(a) { return a.id === accountId; });
-            if (acc) {
-                const sign = acc.isDebt ? -1 : 1;
-                acc.balance += sign * (type === 'income' ? totalAmount : -totalAmount);
-            }
+            const wasSkipped = applyTxBalanceEffect(acc, type, totalAmount, false);
 
             if (type === 'expense' && splitAmt > 0 && splitAmt < totalAmount) {
                 const sp1 = 'tx_' + Date.now() + '_1'; const sp2 = 'tx_' + Date.now() + '_2';
                 state.localUnsyncedTxIds.push(sp1, sp2);
                 state.transactions.unshift({
                     id: sp1, type: 'expense', amount: totalAmount - splitAmt,
-                    category: category, accountId: accountId, note: note ? note + ' (ч.1)' : category, tags: tags,
+                    category: category, accountId: accountId, balanceSkipped: wasSkipped || undefined,
+                    note: note ? note + ' (ч.1)' : category, tags: tags,
                     author: author, date: txIso
                 });
                 state.transactions.unshift({
                     id: sp2, type: 'expense', amount: splitAmt,
-                    category: splitCat, accountId: accountId, note: note ? note + ' (ч.2)' : splitCat, tags: tags,
+                    category: splitCat, accountId: accountId, balanceSkipped: wasSkipped || undefined,
+                    note: note ? note + ' (ч.2)' : splitCat, tags: tags,
                     author: author, date: txIso
                 });
             } else {
@@ -4516,6 +4538,7 @@
                 state.transactions.unshift({
                     id: newTxId, type: type, amount: totalAmount,
                     category: category, accountId: accountId, goalId: chosenGoalId || undefined,
+                    balanceSkipped: wasSkipped || undefined,
                     fromFund: Boolean(fromFundCatId), fromFundCatId: fromFundCatId || undefined,
                     fromReserve: isFromReserve || undefined,
                     note: note, tags: tags,
@@ -4545,10 +4568,7 @@
             lastDeletedTx = { tx: JSON.parse(JSON.stringify(tx)), idx: idx };
 
             const acc = state.accounts.find(function(a) { return a.id === tx.accountId; });
-            if (acc) {
-                const sign = acc.isDebt ? -1 : 1;
-                acc.balance += sign * (tx.type === 'income' ? -tx.amount : tx.amount);
-            }
+            revertTxBalanceEffect(acc, tx);
             if (tx.toAccountId) {
                 const toAcc = state.accounts.find(function(a) { return a.id === tx.toAccountId; });
                 if (toAcc && toAcc.id !== tx.accountId) toAcc.balance -= Number(tx.amount || 0);
@@ -4575,9 +4595,8 @@
             if (!lastDeletedTx) return;
             const tx = lastDeletedTx.tx;
             const acc = state.accounts.find(function(a) { return a.id === tx.accountId; });
-            if (acc) {
-                const sign = acc.isDebt ? -1 : 1;
-                acc.balance += sign * (tx.type === 'income' ? tx.amount : -tx.amount);
+            if (!tx.balanceSkipped) {
+                applyTxBalanceEffect(acc, tx.type, tx.amount, false);
             }
             if (tx.toAccountId) {
                 const toAcc = state.accounts.find(function(a) { return a.id === tx.toAccountId; });
@@ -4820,9 +4839,9 @@
             }
         }
 
-        async function sendGeminiRequestOnce(apiKey, model, parts, expectJson) {
+        async function sendGeminiRequestOnce(apiKey, model, parts, expectJson, extraCfg) {
             const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
-            const genCfg = { temperature: expectJson ? 0.1 : 0.4 };
+            const genCfg = Object.assign({ temperature: expectJson ? 0.1 : 0.4 }, extraCfg || {});
             if (expectJson) genCfg.responseMimeType = 'application/json';
             return await fetch(url, {
                 method: 'POST',
@@ -4831,12 +4850,12 @@
             });
         }
 
-        async function callGeminiRaw(parts, expectJson) {
+        async function callGeminiRaw(parts, expectJson, extraCfg) {
             const apiKey = state.geminiApiKey;
             let model = state.geminiModel || 'gemini-3-flash-preview';
             if (!apiKey) throw new Error('NO_KEY');
 
-            let resp = await sendGeminiRequestOnce(apiKey, model, parts, expectJson);
+            let resp = await sendGeminiRequestOnce(apiKey, model, parts, expectJson, extraCfg);
 
             // Автоматическое самовосстановление при 404 (если модель устарела для нового ключа)
             if (resp.status === 404) {
@@ -4845,7 +4864,7 @@
                     model = bestModel;
                     state.geminiModel = bestModel;
                     saveState(false);
-                    resp = await sendGeminiRequestOnce(apiKey, model, parts, expectJson);
+                    resp = await sendGeminiRequestOnce(apiKey, model, parts, expectJson, extraCfg);
                 }
             }
 
@@ -4857,10 +4876,19 @@
             return (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || '';
         }
 
-        async function callGeminiJson(parts) {
-            const raw = await callGeminiRaw(parts, true);
+        async function callGeminiJson(parts, extraCfg) {
+            const raw = await callGeminiRaw(parts, true, extraCfg);
             const cleaned = raw.replace(/^```json/i, '').replace(/^```/, '').replace(/```$/, '').trim();
-            return JSON.parse(cleaned);
+            try {
+                return JSON.parse(cleaned);
+            } catch (e) {
+                const firstBrace = cleaned.indexOf('{');
+                const lastBrace = cleaned.lastIndexOf('}');
+                if (firstBrace !== -1 && lastBrace > firstBrace) {
+                    return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+                }
+                throw e;
+            }
         }
 
         async function testGeminiConnection() {
@@ -5127,10 +5155,11 @@
             if (!lastAiReceiptData || lastAiReceiptData.total <= 0) return;
             const acc = state.accounts.find(function(a) { return a.id === state.lastAccountId; }) || state.accounts[0];
             if (!acc) return;
-            acc.balance += acc.isDebt ? lastAiReceiptData.total : -lastAiReceiptData.total;
+            const wasSkipped = applyTxBalanceEffect(acc, 'expense', lastAiReceiptData.total, false);
             state.transactions.unshift({
                 id: 'tx_' + Date.now(), type: 'expense', amount: lastAiReceiptData.total,
-                category: lastAiReceiptData.mainCategory, accountId: acc.id, note: lastAiReceiptData.merchant,
+                category: lastAiReceiptData.mainCategory, accountId: acc.id, balanceSkipped: wasSkipped || undefined,
+                note: lastAiReceiptData.merchant,
                 tags: [], author: (state.currentUser && state.currentUser.name) || 'Владелец', date: new Date().toISOString()
             });
             saveState(true);
@@ -5194,12 +5223,84 @@
             return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
 
+        function parseBankDateToYmd(rawDate, fallbackYmKey) {
+            const fbParts = String(fallbackYmKey || '').split('-');
+            const fbYear = parseInt(fbParts[0], 10) || new Date().getFullYear();
+            const fbMonth = parseInt(fbParts[1], 10) || (new Date().getMonth() + 1);
+            const str = String(rawDate || '').trim();
+
+            function buildYmd(y, m, d) {
+                const yi = parseInt(y, 10);
+                const mi = parseInt(m, 10);
+                const di = parseInt(d, 10);
+                if (!yi || mi < 1 || mi > 12 || di < 1 || di > 31) return null;
+                const fullY = yi < 100 ? (2000 + yi) : yi;
+                if (fullY < 2000 || fullY > 2100) return null;
+                return fullY + '-' + String(mi).padStart(2, '0') + '-' + String(di).padStart(2, '0');
+            }
+
+            if (str) {
+                // 1. YYYY-MM-DD (или YYYY.MM.DD / YYYY/MM/DD, с возможным временем после пробела или T)
+                let m = str.match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
+                if (m) {
+                    const ymd = buildYmd(m[1], m[2], m[3]);
+                    if (ymd) return { ymd: ymd, parsed: true };
+                }
+
+                // 2. DD.MM.YYYY или DD/MM/YYYY или DD-MM-YYYY (классика банков РФ: 14.12.2026 18:45)
+                m = str.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+                if (m) {
+                    const ymd = buildYmd(m[3], m[2], m[1]);
+                    if (ymd) return { ymd: ymd, parsed: true };
+                }
+
+                // 3. DD.MM.YY (например 14.12.26)
+                m = str.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{2})(?!\d)/);
+                if (m) {
+                    const ymd = buildYmd(m[3], m[2], m[1]);
+                    if (ymd) return { ymd: ymd, parsed: true };
+                }
+
+                // 4. Русское название месяца: "14 дек 2026", "14 декабря", "5 янв. 2026"
+                const ruMonths = {
+                    'янв': 1, 'фев': 2, 'мар': 3, 'апр': 4, 'май': 5, 'мая': 5, 'июн': 6,
+                    'июл': 7, 'авг': 8, 'сен': 9, 'окт': 10, 'ноя': 11, 'дек': 12
+                };
+                const low = str.toLowerCase();
+                m = low.match(/(\d{1,2})\s+([а-яё]{3,})[а-яё.]*(?:\s+(\d{2,4}))?/);
+                if (m) {
+                    const mKey3 = m[2].slice(0, 3);
+                    const mo = ruMonths[mKey3];
+                    if (mo) {
+                        const ymd = buildYmd(m[3] || fbYear, mo, m[1]);
+                        if (ymd) return { ymd: ymd, parsed: true };
+                    }
+                }
+
+                // 5. Короткий формат без года: DD.MM или DD/MM
+                m = str.match(/^(\d{1,2})[./](\d{1,2})(?:\s|$)/);
+                if (m) {
+                    const ymd = buildYmd(fbYear, m[2], m[1]);
+                    if (ymd) return { ymd: ymd, parsed: true };
+                }
+            }
+
+            // Если дату распознать не удалось — подставляем дату внутри сверяемого месяца
+            const now = new Date();
+            const isCurMonth = (fbYear === now.getFullYear() && fbMonth === (now.getMonth() + 1));
+            const fallbackDay = isCurMonth ? now.getDate() : new Date(fbYear, fbMonth, 0).getDate();
+            return {
+                ymd: fbYear + '-' + String(fbMonth).padStart(2, '0') + '-' + String(fallbackDay).padStart(2, '0'),
+                parsed: false
+            };
+        }
+
         function getAppTxsForReconcile(ymKey) {
             const parts = String(ymKey || '').split('-');
             const y = parseInt(parts[0], 10);
             const mIdx = parseInt(parts[1], 10) - 1;
-            const startMs = new Date(y, mIdx, 1).getTime() - 4 * 86400000;
-            const endMs = new Date(y, mIdx + 1, 0, 23, 59, 59).getTime() + 4 * 86400000;
+            const startMs = new Date(y, mIdx, 1).getTime() - 8 * 86400000;
+            const endMs = new Date(y, mIdx + 1, 0, 23, 59, 59).getTime() + 8 * 86400000;
 
             return state.transactions.filter(function(t) {
                 const tm = new Date(t.date).getTime();
@@ -5209,14 +5310,382 @@
                 const isoDay = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
                 const acc = state.accounts.find(function(a) { return a.id === t.accountId; });
                 return {
+                    id: t.id,
                     date: isoDay,
                     type: t.type,
-                    amount: Math.round(Number(t.amount) || 0),
+                    amount: Math.round(Number(t.amount) * 100) / 100,
                     category: t.category || '',
                     note: t.note || '',
                     account: acc ? acc.name : ''
                 };
             });
+        }
+
+        async function extractPdfStructuredLines(pdf, maxPages) {
+            const allLines = [];
+            const pageCount = Math.min(pdf.numPages, maxPages || 45);
+            for (let i = 1; i <= pageCount; i++) {
+                const page = await pdf.getPage(i);
+                const content = await page.getTextContent();
+                const rows = [];
+                (content.items || []).forEach(function(item) {
+                    const txt = String(item.str || '').trim();
+                    if (!txt) return;
+                    const y = (item.transform && item.transform.length >= 6) ? item.transform[5] : 0;
+                    const x = (item.transform && item.transform.length >= 5) ? item.transform[4] : 0;
+                    let foundRow = null;
+                    for (let r = 0; r < rows.length; r++) {
+                        if (Math.abs(rows[r].y - y) <= 3.5) {
+                            foundRow = rows[r];
+                            break;
+                        }
+                    }
+                    if (!foundRow) {
+                        foundRow = { y: y, parts: [] };
+                        rows.push(foundRow);
+                    }
+                    foundRow.parts.push({ x: x, str: txt });
+                });
+                rows.sort(function(a, b) { return b.y - a.y; });
+                rows.forEach(function(row) {
+                    row.parts.sort(function(a, b) { return a.x - b.x; });
+                    const lineText = row.parts.map(function(p) { return p.str; }).join(' ').replace(/\s+/g, ' ').trim();
+                    if (lineText) allLines.push(lineText);
+                });
+                allLines.push('--- Стр. ' + i + ' ---');
+            }
+            return allLines;
+        }
+
+        function splitLinesIntoChunks(linesArr, maxChunkChars) {
+            const NL = String.fromCharCode(10);
+            const chunks = [];
+            let cur = '';
+            const limit = maxChunkChars || 13500;
+            linesArr.forEach(function(ln) {
+                if (cur.length + ln.length + 1 > limit && cur.length > 0) {
+                    chunks.push(cur);
+                    cur = ln;
+                } else {
+                    cur = cur ? (cur + NL + ln) : ln;
+                }
+            });
+            if (cur) chunks.push(cur);
+            return chunks;
+        }
+
+        function ymdDaysDiff(ymdA, ymdB) {
+            const a = String(ymdA || '').split('-');
+            const b = String(ymdB || '').split('-');
+            if (a.length !== 3 || b.length !== 3) return 999;
+            const tA = Date.UTC(parseInt(a[0], 10), parseInt(a[1], 10) - 1, parseInt(a[2], 10), 12);
+            const tB = Date.UTC(parseInt(b[0], 10), parseInt(b[1], 10) - 1, parseInt(b[2], 10), 12);
+            if (isNaN(tA) || isNaN(tB)) return 999;
+            return Math.abs(Math.round((tA - tB) / 86400000));
+        }
+
+        function normalizeMatchTokens(str) {
+            const trMap = {
+                'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'e','ж':'zh','з':'z','и':'i','й':'y',
+                'к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f',
+                'х':'h','ц':'c','ч':'ch','ш':'sh','щ':'sh','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'
+            };
+            let low = String(str || '').toLowerCase()
+                .replace(/wildberries|вайлдберриз|вайлдбериз|\bвб\b/g, ' wb ')
+                .replace(/ozon|озон/g, ' ozon ')
+                .replace(/vkusvill|вкусвилл/g, ' vkusvill ')
+                .replace(/pyaterochka|пятерочка|пятёрочка|5ka/g, ' pyaterochka ')
+                .replace(/perekrestok|перекресток|перекрёсток/g, ' perekrestok ')
+                .replace(/yandex|яндекс/g, ' yandex ')
+                .replace(/magnit|магнит/g, ' magnit ')
+                .replace(/auchan|ашан/g, ' auchan ')
+                .replace(/apteka|аптека/g, ' apteka ')
+                .replace(/taxi|такси/g, ' taxi ')
+                .replace(/sber|сбер/g, ' sber ')
+                .replace(/dixy|дикси/g, ' dixy ')
+                .replace(/lenta|лента/g, ' lenta ');
+            let lat = '';
+            for (let i = 0; i < low.length; i++) {
+                const ch = low[i];
+                lat += trMap[ch] !== undefined ? trMap[ch] : ch;
+            }
+            return lat.replace(/[^a-z0-9]+/g, ' ').trim().split(/\s+/).filter(function(w) { return w.length >= 2; });
+        }
+
+        function calcTextSimilarity(strA, strB) {
+            const wA = normalizeMatchTokens(strA);
+            const wB = normalizeMatchTokens(strB);
+            if (wA.length === 0 || wB.length === 0) return 0;
+            let score = 0;
+            wA.forEach(function(a) {
+                if (a.length < 2) return;
+                if (wB.some(function(b) {
+                    if (a.length === 2 || b.length === 2) return a === b;
+                    return b.indexOf(a) !== -1 || a.indexOf(b) !== -1;
+                })) score++;
+            });
+            return score;
+        }
+
+        function formatYmdShortRu(ymd) {
+            const p = String(ymd || '').split('-');
+            if (p.length === 3) return p[2] + '.' + p[1];
+            return String(ymd || '');
+        }
+
+        function isOpSelfTransfer(op, ownHintsStr) {
+            if (op.isSelfTransfer) return true;
+            const hay = String(op.note || '').toLowerCase();
+            const builtIn = ['между своими', 'перевод себе', 'на свой счет', 'на свой счёт', 'своему счету', 'своему счёту', 'свои счета', 'свой кошелек', 'свой кошелёк'];
+            if (builtIn.some(function(k) { return hay.indexOf(k) !== -1; })) return true;
+            const hints = String(ownHintsStr || '').split(/[,;]+/).map(function(x) { return x.trim().toLowerCase(); }).filter(function(x) { return x.length >= 2; });
+            return hints.some(function(h) { return hay.indexOf(h) !== -1; });
+        }
+
+        function normalizeExtractedOp(raw, ymKey, chunkIdx, fromVerify) {
+            const rawDt = raw.date || raw.operationDate || raw.txDate || raw.pdfDate || '';
+            const dp = parseBankDateToYmd(rawDt, ymKey);
+            const amtRaw = String(raw.amount || '0').replace(/\s+/g, '').replace(',', '.');
+            const amt = Math.round(Math.abs(parseFloat(amtRaw) || 0) * 100) / 100;
+            const catNames = state.categories.map(function(c) { return c.name; });
+            const chosenCat = (raw.type === 'income')
+                ? 'Зарплата / Доход'
+                : (catNames.indexOf(raw.category) !== -1 ? raw.category : state.categories[0].name);
+            return {
+                uid: 'pdfop_' + Date.now() + '_' + chunkIdx + '_' + Math.random().toString(36).slice(2, 6),
+                chunkIdx: chunkIdx,
+                date: dp.ymd,
+                dateParsed: dp.parsed,
+                type: raw.type === 'income' ? 'income' : 'expense',
+                amount: amt,
+                category: chosenCat,
+                note: String(raw.note || 'Из выписки').trim(),
+                isSelfTransfer: Boolean(raw.isSelfTransfer),
+                foundByVerify: Boolean(fromVerify),
+                checked: true,
+                imported: false
+            };
+        }
+
+        function countAmountOccurrencesInText(text, amt) {
+            const intPart = Math.floor(amt);
+            const strInt = String(intPart);
+            const spacedInt = intPart.toLocaleString('ru-RU').replace(/\u00a0/g, ' ');
+            const normText = String(text || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ');
+            let count = 0;
+            [strInt, spacedInt].forEach(function(pat) {
+                if (!pat) return;
+                let pos = 0;
+                while ((pos = normText.indexOf(pat, pos)) !== -1) {
+                    count++;
+                    pos += pat.length;
+                }
+            });
+            return spacedInt === strInt ? Math.floor(count / 2) : count;
+        }
+
+        function reconcilePdfExtractedOps(data) {
+            const appPool = getAppTxsForReconcile(data.ymKey).map(function(t) {
+                return Object.assign({ used: false }, t);
+            });
+            const ownHints = data.ownHints || state.ownTransferHints || '';
+            const prevImportedUids = new Set();
+            const prevUncheckedUids = new Set();
+            const prevEdits = {};
+            (data.allOps || []).forEach(function(o) {
+                if (o.imported) prevImportedUids.add(o.uid);
+                if (o.checked === false) prevUncheckedUids.add(o.uid);
+                prevEdits[o.uid] = { date: o.date, dateParsed: o.dateParsed, category: o.category };
+            });
+
+            const prevDateFixPrefs = {};
+            (data.matched || []).forEach(function(m) {
+                if (m && m.uid) {
+                    prevDateFixPrefs[m.uid] = {
+                        dateFixChecked: m.dateFixChecked,
+                        dateFixed: m.dateFixed,
+                        targetDate: m.targetDate
+                    };
+                }
+            });
+
+            const missing = [];
+            const matched = [];
+            const selfTransfers = [];
+
+            const normalOps = [];
+            const selfOps = [];
+            (data.allOps || []).forEach(function(op) {
+                if (prevEdits[op.uid]) {
+                    op.date = prevEdits[op.uid].date;
+                    op.dateParsed = prevEdits[op.uid].dateParsed;
+                    op.category = prevEdits[op.uid].category;
+                }
+                op.imported = prevImportedUids.has(op.uid);
+                op.checked = !prevUncheckedUids.has(op.uid);
+                if (isOpSelfTransfer(op, ownHints)) selfOps.push(op);
+                else normalOps.push(op);
+            });
+
+            function buildMatchedEntry(op, appTx, matchType, simScore, dDiff) {
+                const pref = prevDateFixPrefs[op.uid] || {};
+                const targetDt = pref.targetDate || op.date;
+                const isMismatch = Boolean(op.dateParsed && targetDt && appTx.date && targetDt !== appTx.date);
+                const alreadyFixed = Boolean(pref.dateFixed && !isMismatch);
+                return {
+                    uid: op.uid,
+                    op: op,
+                    appTxId: appTx.id,
+                    appDate: appTx.date,
+                    appRawNote: appTx.note || appTx.category,
+                    pdfDate: op.date,
+                    pdfDateParsed: Boolean(op.dateParsed),
+                    targetDate: targetDt,
+                    amount: op.amount,
+                    type: op.type,
+                    pdfNote: op.note,
+                    appNote: (appTx.note || appTx.category) + ' (' + formatYmdShortRu(appTx.date) + ')',
+                    matchType: matchType,
+                    nameMatched: simScore > 0,
+                    daysDiff: dDiff,
+                    dateMismatch: isMismatch,
+                    dateFixChecked: pref.dateFixChecked !== undefined ? Boolean(pref.dateFixChecked) : isMismatch,
+                    dateFixed: alreadyFixed,
+                    imported: op.imported
+                };
+            }
+
+            // 1. Строгое 1-к-1 сопоставление обычных операций (сумма ±2 ₽; при совпадении названия — окно до ±7 дней, иначе ±3 дня)
+            normalOps.forEach(function(op) {
+                let bestIdx = -1;
+                let bestRank = -999999;
+                let bestSim = 0;
+                let bestDiff = 0;
+                for (let i = 0; i < appPool.length; i++) {
+                    const a = appPool[i];
+                    if (a.used) continue;
+                    if (a.type !== op.type) continue;
+                    const amtDiff = Math.abs(a.amount - op.amount);
+                    if (amtDiff > 2.01) continue;
+                    const dDiff = ymdDaysDiff(op.date, a.date);
+                    const sim = calcTextSimilarity(op.note, a.note + ' ' + a.category);
+                    const maxDays = sim > 0 ? 7 : 3;
+                    if (dDiff > maxDays) continue;
+                    const rank = (sim * 120) - (dDiff * 15) - (amtDiff * 10);
+                    if (rank > bestRank) {
+                        bestRank = rank;
+                        bestIdx = i;
+                        bestSim = sim;
+                        bestDiff = dDiff;
+                    }
+                }
+                if (bestIdx !== -1) {
+                    appPool[bestIdx].used = true;
+                    matched.push(buildMatchedEntry(op, appPool[bestIdx], 'exact', bestSim, bestDiff));
+                } else {
+                    missing.push(op);
+                }
+            });
+
+            // 2. Склейка «Перевод себе -> Покупка» (например СБП на Ozon Банк <-> трата Озон)
+            selfOps.forEach(function(op) {
+                if (op.type === 'expense') {
+                    let bestIdx = -1;
+                    let bestRank = -999999;
+                    let bestSim = 0;
+                    let bestDiff = 0;
+                    for (let i = 0; i < appPool.length; i++) {
+                        const a = appPool[i];
+                        if (a.used || a.type !== 'expense') continue;
+                        const amtDiff = Math.abs(a.amount - op.amount);
+                        if (amtDiff > 2.01) continue;
+                        const dDiff = ymdDaysDiff(op.date, a.date);
+                        const isMkt = /озон|ozon|wb|вб|wildberries|яндекс|маркет|перевод/i.test(a.note + ' ' + a.category);
+                        const sim = calcTextSimilarity(op.note, a.note);
+                        const maxDays = (sim > 0 || isMkt) ? 7 : 3;
+                        if (dDiff > maxDays) continue;
+                        const rank = (isMkt ? 60 : 0) + (sim * 90) - (dDiff * 15) - (amtDiff * 10);
+                        if (rank > bestRank) {
+                            bestRank = rank;
+                            bestIdx = i;
+                            bestSim = Math.max(sim, isMkt ? 1 : 0);
+                            bestDiff = dDiff;
+                        }
+                    }
+                    if (bestIdx !== -1) {
+                        appPool[bestIdx].used = true;
+                        matched.push(buildMatchedEntry(op, appPool[bestIdx], 'transfer_to_purchase', bestSim, bestDiff));
+                        return;
+                    }
+                }
+                selfTransfers.push(op);
+            });
+
+            // Сортируем пропущенные от новых к старым
+            missing.sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); });
+            data.missing = missing;
+            data.matched = matched;
+            data.selfTransfers = selfTransfers;
+
+            // Считаем фактические суммы извлечённых операций (без переводов себе для сверки чистых трат, и общие)
+            data.extractedExpenseAll = Math.round((data.allOps || []).filter(function(o) { return o.type === 'expense'; }).reduce(function(s, o) { return s + o.amount; }, 0));
+            data.extractedIncomeAll = Math.round((data.allOps || []).filter(function(o) { return o.type === 'income'; }).reduce(function(s, o) { return s + o.amount; }, 0));
+        }
+
+        async function runVerificationPassOnChunks(data, outEl) {
+            const NL = String.fromCharCode(10);
+            const catList = state.categories.map(function(c) { return c.name; }).join(', ');
+            const chunks = data.chunks || [];
+            let newlyAdded = 0;
+
+            for (let cIdx = 0; cIdx < chunks.length; cIdx++) {
+                if (outEl) {
+                    outEl.innerHTML = '<div style="padding:12px; background:var(--bg-subtle); border-radius:13px; font-size:12.5px; font-weight:600;">🔍 Контрольная перепроверка пропусков (часть ' + (cIdx + 1) + ' из ' + chunks.length + ')...</div>';
+                }
+                const existingInChunk = (data.allOps || []).filter(function(o) { return o.chunkIdx === cIdx; });
+                const existingSummary = existingInChunk.map(function(o, idx) {
+                    return (idx + 1) + '. ' + o.date + ' | ' + (o.type === 'income' ? '+' : '-') + o.amount + ' | ' + o.note;
+                }).join(NL);
+
+                const verifyPrompt = 'Ты строгий аудитор банковских выписок РФ. Сделай КОНТРОЛЬНУЮ ПЕРЕПРОВЕРКУ полноты извлечения.' + NL
+                    + 'Ниже дан фрагмент банковской выписки и список операций, которые УЖЕ извлечены из него.' + NL
+                    + 'ЗАДАЧА: Проверь КАЖДУЮ строку выписки одну за другой и найди ВСЕ финансовые операции (расходы, доходы, переводы, комиссии, мелкие покупки, ПОВТОРНЫЕ покупки на одинаковую сумму в один день), которые были ПРОПУЩЕНЫ в списке.' + NL
+                    + 'ПРАВИЛА:' + NL
+                    + '1. Верни ТОЛЬКО реально пропущенные операции (не дублируй те, что уже есть в списке в нужном количестве).' + NL
+                    + '2. Для каждой пропущенной операции укажи реальную дату из выписки в формате "YYYY-MM-DD", точную сумму (положительное число), type ("expense" или "income"), category из списка: ' + catList + ' (для доходов — «Зарплата / Доход»), note (название магазина/получателя) и isSelfTransfer (true если перевод себе/между своими счетами или совпадает с: ' + (data.ownHints || 'Ozon Банк, WB, Яндекс Пэй') + ').' + NL
+                    + '3. Если пропущенных операций нет — верни {"missed":[]}.' + NL
+                    + 'Верни строго JSON: {"missed":[{"date":"YYYY-MM-DD","type":"expense","amount":350,"category":"Категория","note":"Название","isSelfTransfer":false}]}' + NL
+                    + 'УЖЕ ИЗВЛЕЧЁННЫЕ ОПЕРАЦИИ (' + existingInChunk.length + ' шт.):' + NL + (existingSummary || '(пусто)') + NL
+                    + 'ФРАГМЕНТ ВЫПИСКИ PDF:' + NL + chunks[cIdx];
+
+                try {
+                    const vRes = await callGeminiJson([{ text: verifyPrompt }], { temperature: 0, maxOutputTokens: 8192 });
+                    const missedArr = Array.isArray(vRes.missed) ? vRes.missed : [];
+                    missedArr.forEach(function(rawItem) {
+                        const norm = normalizeExtractedOp(rawItem, data.ymKey, cIdx, true);
+                        if (norm.amount <= 0) return;
+                        // Защита от случайного эха: если точная пара (дата+сумма+тип+текст) уже есть и сумма встречается в чанке ровно 1 раз — пропускаем эхо
+                        const sameExisting = (data.allOps || []).filter(function(o) {
+                            return o.chunkIdx === cIdx && o.date === norm.date && o.type === norm.type && Math.abs(o.amount - norm.amount) < 0.05;
+                        });
+                        if (sameExisting.length > 0) {
+                            const textHits = countAmountOccurrencesInText(chunks[cIdx], norm.amount);
+                            if (textHits > 0 && sameExisting.length >= textHits) {
+                                return;
+                            }
+                        }
+                        data.allOps.push(norm);
+                        newlyAdded++;
+                    });
+                } catch (err) {
+                    console.warn('Verify pass chunk error:', err);
+                }
+            }
+
+            data.verifiedPasses = (Number(data.verifiedPasses) || 0) + 1;
+            data.lastVerifyAdded = newlyAdded;
+            reconcilePdfExtractedOps(data);
+            return newlyAdded;
         }
 
         async function handlePdfStatement(event) {
@@ -5249,72 +5718,199 @@
                 saveState(false);
             }
 
-            out.innerHTML = '<div style="padding:12px; background:var(--bg-subtle); border-radius:13px; font-size:12.5px; font-weight:600;">⏳ Читаю PDF-выписку...</div>';
+            out.innerHTML = '<div style="padding:12px; background:var(--bg-subtle); border-radius:13px; font-size:12.5px; font-weight:600;">⏳ Читаю PDF-выписку построчно...</div>';
             try {
                 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
                 const buf = await file.arrayBuffer();
                 const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
                 const NL = String.fromCharCode(10);
-                let fullText = '';
-                const maxPages = Math.min(pdf.numPages, 40);
-                for (let i = 1; i <= maxPages; i++) {
-                    const page = await pdf.getPage(i);
-                    const content = await page.getTextContent();
-                    fullText += content.items.map(function(item) { return item.str; }).join(' ') + NL;
+                const linesArr = await extractPdfStructuredLines(pdf, 45);
+                const chunks = splitLinesIntoChunks(linesArr, 13500);
+                const catList = state.categories.map(function(c) { return c.name; }).join(', ');
+
+                let bankName = 'Банк';
+                let period = ymKey;
+                let statementTotalIncome = 0;
+                let statementTotalExpense = 0;
+                const allOps = [];
+
+                // ПРОХОД 1: Полное извлечение 100% операций из каждого фрагмента (без фильтрации и пропусков)
+                for (let cIdx = 0; cIdx < chunks.length; cIdx++) {
+                    out.innerHTML = '<div style="padding:12px; background:var(--bg-subtle); border-radius:13px; font-size:12.5px; font-weight:600;">🤖 Проход 1/2: извлекаю все операции (' + (cIdx + 1) + ' из ' + chunks.length + ', всего ' + pdf.numPages + ' стр.)...</div>';
+                    const extractPrompt = 'Извлеки АБСОЛЮТНО ВСЕ (100%) финансовые операции из фрагмента банковской выписки РФ.' + NL
+                        + 'СТРОГИЕ ПРАВИЛА:' + NL
+                        + '1. НЕ пропускай, НЕ сокращай и НЕ объединяй операции! Извлеки КАЖДУЮ строку (включая мелкие траты, комиссии, переводы, возвраты, доходы и повторные траты на одинаковую сумму в один день).' + NL
+                        + '2. ДАТЫ: для каждой операции возьми точную дату совершения (покупки) из выписки и запиши в формате "YYYY-MM-DD" (например "14.12.2026" -> "2026-12-14").' + NL
+                        + '3. СУММЫ: точное положительное число (если есть копейки — с точкой, напр. 345.50). type: "expense" для списаний/расходов/исходящих переводов, "income" для поступлений/доходов/возвратов.' + NL
+                        + '4. isSelfTransfer: поставь true, если это перевод себе, между своими счетами или содержит любой из признаков: ' + (ownHints || 'Ozon Банк, WB, Яндекс Пэй') + '. Иначе false.' + NL
+                        + '5. category выбери строго из списка: ' + catList + ' (для доходов — «Зарплата / Доход»).' + NL
+                        + '6. Если в этом фрагменте в шапке/подвале указаны итоговые суммы всей выписки (Итого расходов / Итого поступлений), заполни statementTotalExpense и statementTotalIncome (иначе 0).' + NL
+                        + 'Верни строго JSON:' + NL
+                        + '{"bankName":"банк","period":"период","statementTotalIncome":0,"statementTotalExpense":0,'
+                        + '"operations":[{"date":"YYYY-MM-DD","type":"expense","amount":500,"category":"Категория","note":"Короткое название магазина/перевода","isSelfTransfer":false}]}' + NL
+                        + 'Сверяемый месяц: ' + ymKey + '. Фрагмент ' + (cIdx + 1) + ' из ' + chunks.length + ':' + NL + chunks[cIdx];
+
+                    const res = await callGeminiJson([{ text: extractPrompt }], { temperature: 0, maxOutputTokens: 16384 });
+                    if (cIdx === 0 && res.bankName) bankName = res.bankName;
+                    if (cIdx === 0 && res.period) period = res.period;
+                    if (Number(res.statementTotalIncome) > 0 && statementTotalIncome === 0) statementTotalIncome = Number(res.statementTotalIncome);
+                    if (Number(res.statementTotalExpense) > 0 && statementTotalExpense === 0) statementTotalExpense = Number(res.statementTotalExpense);
+
+                    const ops = Array.isArray(res.operations) ? res.operations : [];
+                    ops.forEach(function(rawOp) {
+                        const norm = normalizeExtractedOp(rawOp, ymKey, cIdx, false);
+                        if (norm.amount > 0) allOps.push(norm);
+                    });
                 }
 
-                const appTxs = getAppTxsForReconcile(ymKey);
-                out.innerHTML = '<div style="padding:12px; background:var(--bg-subtle); border-radius:13px; font-size:12.5px; font-weight:600;">🤖 Gemini сверяет выписку (' + pdf.numPages + ' стр.) с ' + appTxs.length + ' записями приложения...</div>';
-
-                const catList = state.categories.map(function(c) { return c.name; }).join(', ');
-                const prompt = 'Ты точный финансовый ревизор. Сделай сверку 1-к-1 банковской выписки РФ (PDF) со списком уже внесённых операций из приложения учёта бюджета.' + NL
-                    + 'ПРАВИЛА СВЕРКИ (строго соблюдай):' + NL
-                    + '1. Сопоставляй 1-к-1: одна запись из приложения может закрыть только ОДНУ операцию из выписки. Если в выписке два кофе по 300 ₽ в один день, а в приложении записан только один — второй обязательно попадёт в "missing".' + NL
-                    + '2. Допуск по дате: ±3 дня (банк часто списывает позже даты покупки). Допуск по сумме: ±2 ₽ (копейки/округление).' + NL
-                    + '3. ПРИЗНАКИ СВОИХ ПЕРЕВОДОВ (переводы себе/между своими картами и кошельками): ' + (ownHints || 'переводы себе, между своими счетами, Ozon Банк, WB, Яндекс Пэй') + '.' + NL
-                    + '4. СКЛЕЙКА «ПЕРЕВОД СЕБЕ -> ПОКУПКА»: Если в выписке есть перевод по СБП на свой номер / в свой банк-кошелёк (например Ozon Банк, WB, Яндекс Пэй или номер из признаков выше), а в списке приложения в окне ±3 дня есть РАСХОД на ту же сумму (например «Озон» 3450 ₽) — это ОДНА И ТА ЖЕ ТРАТА! НЕ добавляй её в "missing", а добавь в "matched" с "matchType":"transfer_to_purchase".' + NL
-                    + '5. ПЕРЕВОДЫ СЕБЕ БЕЗ ПАРЫ: Если в выписке перевод себе / между своими счетами / на свой номер из признаков выше, и в приложении нет расхода на эту сумму — НЕ добавляй его в "missing", помести в "selfTransfers".' + NL
-                    + '6. В "missing" попадают только реально забытые расходы и доходы (отсутствующие в приложении и не являющиеся переводами себе). Выбирай category строго из списка: ' + catList + ' (для доходов — «Зарплата / Доход»).' + NL
-                    + 'Верни строго JSON без пояснений:' + NL
-                    + '{"bankName":"название банка","period":"период выписки","totalIncome":0,"totalExpense":0,'
-                    + '"missing":[{"date":"YYYY-MM-DD","type":"expense","amount":500,"category":"Категория","note":"Короткое название магазина/операции"}],'
-                    + '"matched":[{"pdfDate":"YYYY-MM-DD","amount":3450,"pdfNote":"текст из банка","appNote":"запись в приложении","matchType":"exact"}],'
-                    + '"selfTransfers":[{"date":"YYYY-MM-DD","amount":10000,"note":"Перевод себе на ..."}],'
-                    + '"leaks":["1-2 коротких наблюдения"],"advice":["1-2 коротких совета"]}' + NL
-                    + 'Сверяемая карта: ' + targetAcc.name + '. Месяц: ' + ymKey + '.' + NL
-                    + 'УЖЕ ЗАПИСАНО В ПРИЛОЖЕНИИ (' + appTxs.length + ' шт.):' + NL + JSON.stringify(appTxs).slice(0, 22000) + NL
-                    + 'ТЕКСТ БАНКОВСКОЙ ВЫПИСКИ PDF:' + NL + fullText.slice(0, 62000);
-
-                const ai = await callGeminiJson([{ text: prompt }]);
                 lastPdfReconcileData = {
                     accountId: targetAcc.id,
                     accountName: targetAcc.name,
-                    bankName: ai.bankName || 'Банк',
-                    period: ai.period || ymKey,
-                    totalIncome: Number(ai.totalIncome) || 0,
-                    totalExpense: Number(ai.totalExpense) || 0,
-                    missing: (Array.isArray(ai.missing) ? ai.missing : []).map(function(m) {
-                        return {
-                            date: m.date || '',
-                            type: m.type === 'income' ? 'income' : 'expense',
-                            amount: Math.round(Number(m.amount) || 0),
-                            category: m.category || state.categories[0].name,
-                            note: m.note || 'Из выписки',
-                            imported: false
-                        };
-                    }).filter(function(m) { return m.amount > 0; }),
-                    matched: Array.isArray(ai.matched) ? ai.matched : [],
-                    selfTransfers: (Array.isArray(ai.selfTransfers) ? ai.selfTransfers : []).map(function(st) {
-                        return { date: st.date || '', amount: Math.round(Number(st.amount) || 0), note: st.note || 'Перевод себе', imported: false };
-                    }).filter(function(st) { return st.amount > 0; }),
-                    leaks: Array.isArray(ai.leaks) ? ai.leaks : [],
-                    advice: Array.isArray(ai.advice) ? ai.advice : []
+                    ymKey: ymKey,
+                    ownHints: ownHints,
+                    bankName: bankName,
+                    period: period,
+                    numPages: pdf.numPages,
+                    chunks: chunks,
+                    statementTotalIncome: Math.round(statementTotalIncome),
+                    statementTotalExpense: Math.round(statementTotalExpense),
+                    allOps: allOps,
+                    missing: [],
+                    matched: [],
+                    selfTransfers: [],
+                    verifiedPasses: 0,
+                    lastVerifyAdded: 0,
+                    skipBalance: (!targetAcc.isDebt && Number(targetAcc.balance || 0) === 0)
                 };
+
+                // ПРОХОД 2: Автоматическая контрольная перепроверка ИИ на пропущенные строки + детерминированная 1-к-1 сверка в JS
+                await runVerificationPassOnChunks(lastPdfReconcileData, out);
                 renderPdfReconcileResult();
             } catch (e) {
                 out.innerHTML = '<div style="padding:12px; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); border-radius:13px; font-size:12px; color:var(--expense); line-height:1.45;">❌ Ошибка сверки: ' + escapeHtmlSimple(e.message) + '<br><span style="color:var(--text-secondary);">Если вы в РФ — проверьте VPN и ключ Gemini вверху вкладки.</span></div>';
             } finally {
                 event.target.value = '';
+            }
+        }
+
+        async function runExtraPdfVerification() {
+            const d = lastPdfReconcileData;
+            const out = document.getElementById('pdfAnalysisResult');
+            if (!d || !d.chunks || d.chunks.length === 0) return;
+            if (!navigator.onLine || !state.geminiApiKey) {
+                showToast('⚠️ Нужен интернет и ключ Gemini');
+                return;
+            }
+            try {
+                const added = await runVerificationPassOnChunks(d, out);
+                renderPdfReconcileResult();
+                if (added > 0) showToast('🔍 Перепроверка нашла ещё операций: +' + added);
+                else showToast('✅ Перепроверка завершена — пропусков больше не найдено!');
+            } catch (e) {
+                renderPdfReconcileResult();
+                showToast('⚠️ Ошибка перепроверки: ' + e.message);
+            }
+        }
+
+        function updatePdfMissingItemField(idx, field, val) {
+            if (!lastPdfReconcileData || !lastPdfReconcileData.missing[idx]) return;
+            const it = lastPdfReconcileData.missing[idx];
+            if (field === 'date') {
+                it.date = val;
+                it.dateParsed = true;
+            } else if (field === 'category') {
+                it.category = val;
+            } else if (field === 'checked') {
+                it.checked = Boolean(val);
+            }
+        }
+
+        function toggleAllPdfMissing(checkVal) {
+            if (!lastPdfReconcileData) return;
+            lastPdfReconcileData.missing.forEach(function(it) {
+                if (!it.imported) it.checked = Boolean(checkVal);
+            });
+            renderPdfReconcileResult();
+        }
+
+        function togglePdfSkipBalance(val) {
+            if (lastPdfReconcileData) lastPdfReconcileData.skipBalance = Boolean(val);
+        }
+
+        function updatePdfDateFixField(matchIdx, field, val) {
+            if (!lastPdfReconcileData || !lastPdfReconcileData.matched[matchIdx]) return;
+            const m = lastPdfReconcileData.matched[matchIdx];
+            if (field === 'checked') m.dateFixChecked = Boolean(val);
+            else if (field === 'date') m.targetDate = val;
+        }
+
+        function toggleAllPdfDateFixes(checkVal) {
+            if (!lastPdfReconcileData) return;
+            lastPdfReconcileData.matched.forEach(function(m) {
+                if (m.dateMismatch && !m.dateFixed) m.dateFixChecked = Boolean(checkVal);
+            });
+            renderPdfReconcileResult();
+        }
+
+        function applySinglePdfDateFix(matchIdx) {
+            const d = lastPdfReconcileData;
+            if (!d || !d.matched[matchIdx]) return;
+            const m = d.matched[matchIdx];
+            if (!m.appTxId) return;
+            const inp = document.querySelector('.pdf-datefix-inp[data-midx="' + matchIdx + '"]');
+            const rawYmd = (inp && inp.value) ? inp.value : (m.targetDate || m.pdfDate);
+            const parsedDt = parseBankDateToYmd(rawYmd, d.ymKey);
+            const tx = state.transactions.find(function(t) { return String(t.id) === String(m.appTxId); });
+            if (!tx) { showToast('⚠️ Запись не найдена в списке трат'); return; }
+
+            tx.date = buildIsoFromDateInput(parsedDt.ymd, tx.date);
+            m.appDate = parsedDt.ymd;
+            m.targetDate = parsedDt.ymd;
+            m.appNote = (m.appRawNote || tx.note || tx.category) + ' (' + formatYmdShortRu(parsedDt.ymd) + ')';
+            m.dateMismatch = false;
+            m.dateFixed = true;
+            m.dateFixChecked = false;
+
+            state.transactions.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
+            saveState(true);
+            renderPdfReconcileResult();
+            showToast('📅 Дата изменена на ' + formatYmdShortRu(parsedDt.ymd));
+        }
+
+        function applySelectedPdfDateFixes() {
+            const d = lastPdfReconcileData;
+            if (!d) return;
+            let fixed = 0;
+
+            d.matched.forEach(function(m, idx) {
+                if (!m.dateMismatch || m.dateFixed || !m.appTxId) return;
+                const chk = document.querySelector('.pdf-datefix-chk[data-midx="' + idx + '"]');
+                if (chk && !chk.checked) return;
+                if (!chk && !m.dateFixChecked) return;
+
+                const inp = document.querySelector('.pdf-datefix-inp[data-midx="' + idx + '"]');
+                const rawYmd = (inp && inp.value) ? inp.value : (m.targetDate || m.pdfDate);
+                const parsedDt = parseBankDateToYmd(rawYmd, d.ymKey);
+                const tx = state.transactions.find(function(t) { return String(t.id) === String(m.appTxId); });
+                if (!tx) return;
+
+                tx.date = buildIsoFromDateInput(parsedDt.ymd, tx.date);
+                m.appDate = parsedDt.ymd;
+                m.targetDate = parsedDt.ymd;
+                m.appNote = (m.appRawNote || tx.note || tx.category) + ' (' + formatYmdShortRu(parsedDt.ymd) + ')';
+                m.dateMismatch = false;
+                m.dateFixed = true;
+                m.dateFixChecked = false;
+                fixed++;
+            });
+
+            if (fixed > 0) {
+                state.transactions.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
+                saveState(true);
+                renderPdfReconcileResult();
+                showToast('📅 Скорректировано дат в списке трат: ' + fixed);
+            } else {
+                showToast('Выберите хотя бы одну дату для корректировки');
             }
         }
 
@@ -5324,62 +5920,143 @@
             if (!out || !d) return;
 
             const pendingMissing = d.missing.filter(function(m) { return !m.imported; });
+            const pendingDateFixes = d.matched.filter(function(m) { return m.dateMismatch && !m.dateFixed; });
             const linkedCount = d.matched.filter(function(m) { return m.matchType === 'transfer_to_purchase'; }).length;
+            const totalOpsCount = (d.allOps || []).length;
+            const verifyFoundTotal = (d.allOps || []).filter(function(o) { return o.foundByVerify; }).length;
+            const targetAcc = state.accounts.find(function(a) { return a.id === d.accountId; }) || state.accounts[0];
+            const isZeroAcc = Boolean(targetAcc && !targetAcc.isDebt && Number(targetAcc.balance || 0) === 0);
+
+            let sumCheckHtml = '';
+            if (d.statementTotalExpense > 0) {
+                const diffExp = Math.abs(d.extractedExpenseAll - d.statementTotalExpense);
+                if (diffExp <= 5) {
+                    sumCheckHtml = '<div style="margin-top:4px; color:var(--income); font-weight:700;">✅ Сумма расходов сходится с итогом выписки (' + formatMoney(d.statementTotalExpense) + ')</div>';
+                } else {
+                    sumCheckHtml = '<div style="margin-top:4px; color:var(--warning); font-weight:700;">⚠️ По шапке PDF расходы ' + formatMoney(d.statementTotalExpense) + ', извлечено ' + formatMoney(d.extractedExpenseAll) + ' (разница ' + formatMoney(diffExp) + ' — можно нажать «Перепроверить»)</div>';
+                }
+            }
 
             let html = '<div style="padding:14px; background:var(--bg-subtle); border-radius:16px;">';
             html += '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px;">'
                 + '<div style="font-weight:800; font-size:13.5px;">🤖 Сверка: ' + escapeHtmlSimple(d.bankName) + '</div>'
                 + '<span class="tx-tag">' + escapeHtmlSimple(d.period) + '</span></div>';
 
-            // Итоги по банку + 3 счётчика
-            html += '<div style="display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:8px;">'
-                + '<div style="background:var(--bg-card); padding:8px 10px; border-radius:11px;"><div style="font-size:10px; color:var(--text-secondary);">По выписке (Доходы)</div><strong style="color:var(--income); font-size:13.5px;">' + formatMoney(d.totalIncome) + '</strong></div>'
-                + '<div style="background:var(--bg-card); padding:8px 10px; border-radius:11px;"><div style="font-size:10px; color:var(--text-secondary);">По выписке (Расходы)</div><strong style="color:var(--expense); font-size:13.5px;">' + formatMoney(d.totalExpense) + '</strong></div></div>';
+            // Итоги и контроль полноты перепроверки
+            html += '<div style="background:var(--bg-card); padding:9px 11px; border-radius:12px; margin-bottom:8px; font-size:11.5px; line-height:1.45;">'
+                + '<div>📋 Извлечено из PDF: <strong>' + totalOpsCount + ' опер.</strong> • Проверок ИИ: <strong>' + (d.verifiedPasses || 1) + '</strong>'
+                + (verifyFoundTotal > 0 ? (' <span style="color:var(--accent); font-weight:700;">(донайдено перепроверкой: +' + verifyFoundTotal + ')</span>') : '')
+                + '</div>'
+                + '<div style="color:var(--text-secondary); margin-top:2px;">Расходы в PDF: <strong style="color:var(--expense);">' + formatMoney(d.extractedExpenseAll) + '</strong> • Доходы: <strong style="color:var(--income);">' + formatMoney(d.extractedIncomeAll) + '</strong></div>'
+                + sumCheckHtml
+                + '<button type="button" class="chip-btn" style="width:100%; margin-top:8px; padding:7px; text-align:center; font-size:11.5px;" onclick="runExtraPdfVerification()">🔍 Перепроверить пропуски ещё раз (ИИ)</button>'
+                + '</div>';
 
             html += '<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:11px; text-align:center;">'
-                + '<div style="background:var(--bg-card); padding:7px 4px; border-radius:10px;"><div style="font-size:10px; color:var(--text-secondary);">➕ Забыто</div><strong style="color:' + (pendingMissing.length > 0 ? 'var(--expense)' : 'var(--income)') + ';">' + pendingMissing.length + '</strong></div>'
+                + '<div style="background:var(--bg-card); padding:7px 4px; border-radius:10px;"><div style="font-size:10px; color:var(--text-secondary);">➕ Неучтено</div><strong style="color:' + (pendingMissing.length > 0 ? 'var(--expense)' : 'var(--income)') + ';">' + pendingMissing.length + '</strong></div>'
                 + '<div style="background:var(--bg-card); padding:7px 4px; border-radius:10px;"><div style="font-size:10px; color:var(--text-secondary);">✅ Совпало</div><strong style="color:var(--income);">' + d.matched.length + '</strong></div>'
-                + '<div style="background:var(--bg-card); padding:7px 4px; border-radius:10px;"><div style="font-size:10px; color:var(--text-secondary);">🔄 Себе</div><strong style="color:var(--accent);">' + d.selfTransfers.length + '</strong></div></div>';
+                + '<div style="background:var(--bg-card); padding:7px 4px; border-radius:10px;"><div style="font-size:10px; color:var(--text-secondary);">📅 Даты</div><strong style="color:' + (pendingDateFixes.length > 0 ? 'var(--warning)' : 'var(--accent)') + ';">' + pendingDateFixes.length + '</strong></div></div>';
 
-            // БЛОК 1: ЗАБЫТЫЕ ОПЕРАЦИИ
+            // БЛОК 0: АВТОПРЕДЛОЖЕНИЕ СКОРРЕКТИРОВАТЬ ДАТЫ СОВПАВШИХ ТРАТ
+            if (pendingDateFixes.length > 0) {
+                html += '<div style="padding:10px 11px; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.32); border-radius:14px; margin-bottom:11px;">';
+                html += '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; gap:6px;">'
+                    + '<span style="font-size:12px; font-weight:800; color:var(--text-primary);">📅 Скорректировать даты по выписке (' + pendingDateFixes.length + ')</span>'
+                    + '<div style="display:flex; gap:5px;">'
+                    + '<button type="button" class="btn-text" style="padding:2px 5px; font-size:11px;" onclick="toggleAllPdfDateFixes(true)">Все ✓</button>'
+                    + '<button type="button" class="btn-text" style="padding:2px 5px; font-size:11px; color:var(--text-secondary);" onclick="toggleAllPdfDateFixes(false)">Снять</button>'
+                    + '</div></div>';
+                html += '<div style="font-size:11px; color:var(--text-secondary); line-height:1.35; margin-bottom:7px;">Эти траты совпали с выпиской, но внесены в другой день — выровняйте их даты в 1 клик:</div>';
+                html += '<div style="background:var(--bg-card); border-radius:11px; padding:4px 9px; margin-bottom:8px;">';
+                d.matched.forEach(function(m, mIdx) {
+                    if (!m.dateMismatch || m.dateFixed) return;
+                    const isInc = m.type === 'income';
+                    const isChecked = m.dateFixChecked !== false;
+                    const matchBadge = m.matchType === 'transfer_to_purchase'
+                        ? '<span class="tx-tag hash" style="margin-left:4px;">🔗 перевод = трата</span>'
+                        : (m.nameMatched ? '<span class="tx-tag hash" style="margin-left:4px;">✓ сумма + название</span>' : '<span class="tx-tag" style="margin-left:4px;">по сумме</span>');
+                    html += '<div style="padding:7px 0; border-bottom:1px solid var(--border);">'
+                        + '<div style="display:flex; align-items:center; justify-content:space-between; gap:7px;">'
+                        + '<label style="display:flex; align-items:center; gap:7px; flex:1; min-width:0;">'
+                        + '<input type="checkbox" class="pdf-datefix-chk" data-midx="' + mIdx + '"' + (isChecked ? ' checked' : '') + ' onchange="updatePdfDateFixField(' + mIdx + ', \'checked\', this.checked)" style="width:16px; height:16px; flex-shrink:0;">'
+                        + '<div style="min-width:0;"><div style="font-size:12px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escapeHtmlSimple(m.appRawNote || m.pdfNote) + '</div>'
+                        + '<div style="font-size:10px; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Выписка: ' + escapeHtmlSimple(m.pdfNote) + matchBadge + '</div></div></label>'
+                        + '<strong style="font-size:12.5px; white-space:nowrap; color:' + (isInc ? 'var(--income)' : 'var(--text-primary)') + ';">' + (isInc ? '+' : '-') + formatMoney(m.amount) + '</strong></div>'
+                        + '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:5px; font-size:11px;">'
+                        + '<span style="color:var(--text-secondary); white-space:nowrap;">В списке: <strong>' + escapeHtmlSimple(formatYmdShortRu(m.appDate)) + '</strong> →</span>'
+                        + '<input type="date" class="pdf-datefix-inp" data-midx="' + mIdx + '" value="' + escapeHtmlSimple(m.targetDate || m.pdfDate) + '" onchange="updatePdfDateFixField(' + mIdx + ', \'date\', this.value)" style="flex:1; max-width:138px; padding:4px 6px; border-radius:7px; border:1px solid var(--border); background:var(--bg-subtle); color:var(--text-primary); font-size:11.5px; font-weight:700;">'
+                        + '<button type="button" class="chip-btn" style="padding:4px 7px; font-size:10.5px;" onclick="applySinglePdfDateFix(' + mIdx + ')">Применить</button>'
+                        + '</div></div>';
+                });
+                html += '</div>';
+                html += '<button type="button" class="btn-primary" style="padding:10px; font-size:12.5px;" onclick="applySelectedPdfDateFixes()">📅 Скорректировать выбранные даты (' + pendingDateFixes.length + ' шт.)</button>';
+                html += '</div>';
+            }
+
+            // БЛОК 1: ВСЕ НЕУЧТЁННЫЕ ОПЕРАЦИИ
             if (pendingMissing.length === 0) {
-                html += '<div style="padding:11px 12px; background:rgba(16,185,129,0.12); border:1px solid var(--income); border-radius:13px; font-size:12.5px; font-weight:700; color:var(--income); margin-bottom:10px;">🎉 Все траты из выписки уже учтены в приложении!</div>';
+                html += '<div style="padding:11px 12px; background:rgba(16,185,129,0.12); border:1px solid var(--income); border-radius:13px; font-size:12.5px; font-weight:700; color:var(--income); margin-bottom:10px;">🎉 Все операции из выписки уже учтены в приложении!</div>';
             } else {
                 const expCatsHtml = state.categories.map(function(c) { return '<option value="' + escapeHtmlSimple(c.name) + '">' + c.icon + ' ' + escapeHtmlSimple(c.name) + '</option>'; }).join('');
-                html += '<div style="font-size:12px; font-weight:800; margin-bottom:6px;">➕ Забытые операции (' + pendingMissing.length + '):</div>';
+                html += '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px;">'
+                    + '<span style="font-size:12px; font-weight:800;">➕ Неучтённые операции (' + pendingMissing.length + '):</span>'
+                    + '<div style="display:flex; gap:5px;">'
+                    + '<button type="button" class="btn-text" style="padding:2px 6px; font-size:11px;" onclick="toggleAllPdfMissing(true)">Все ✓</button>'
+                    + '<button type="button" class="btn-text" style="padding:2px 6px; font-size:11px; color:var(--text-secondary);" onclick="toggleAllPdfMissing(false)">Снять</button>'
+                    + '</div></div>';
                 html += '<div style="background:var(--bg-card); border-radius:13px; padding:6px 10px; margin-bottom:9px;">';
                 d.missing.forEach(function(item, idx) {
                     if (item.imported) return;
                     const isInc = item.type === 'income';
+                    const isChecked = item.checked !== false;
                     const catOptions = isInc
                         ? '<option value="Зарплата / Доход">💰 Зарплата / Доход</option>'
                         : expCatsHtml.replace('value="' + escapeHtmlSimple(item.category) + '"', 'value="' + escapeHtmlSimple(item.category) + '" selected');
-                    html += '<div style="padding:7px 0; border-bottom:1px solid var(--border);">'
+                    const warnDateHtml = !item.dateParsed ? '<span style="font-size:10px; color:var(--warning); font-weight:700; margin-left:4px;">⚠️ дата</span>' : '';
+                    const verifyBadge = item.foundByVerify ? '<span class="tx-tag hash" style="margin-left:4px;">🔍 перепроверка</span>' : '';
+                    html += '<div style="padding:8px 0; border-bottom:1px solid var(--border);">'
                         + '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">'
                         + '<label style="display:flex; align-items:center; gap:7px; flex:1; min-width:0;">'
-                        + '<input type="checkbox" class="pdf-miss-chk" data-idx="' + idx + '" checked style="width:17px; height:17px; flex-shrink:0;">'
-                        + '<div style="min-width:0;"><div style="font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escapeHtmlSimple(item.note) + '</div>'
-                        + '<div style="font-size:10.5px; color:var(--text-muted);">' + escapeHtmlSimple(item.date || '') + '</div></div></label>'
+                        + '<input type="checkbox" class="pdf-miss-chk" data-idx="' + idx + '"' + (isChecked ? ' checked' : '') + ' onchange="updatePdfMissingItemField(' + idx + ', \'checked\', this.checked)" style="width:17px; height:17px; flex-shrink:0;">'
+                        + '<div style="min-width:0;"><div style="font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escapeHtmlSimple(item.note) + warnDateHtml + verifyBadge + '</div></div></label>'
                         + '<strong style="font-size:13px; white-space:nowrap; color:' + (isInc ? 'var(--income)' : 'var(--text-primary)') + ';">' + (isInc ? '+' : '-') + formatMoney(item.amount) + '</strong></div>'
-                        + (!isInc ? '<select class="pdf-miss-cat" data-idx="' + idx + '" style="width:100%; margin-top:5px; padding:5px 8px; border-radius:8px; border:1px solid var(--border); background:var(--bg-subtle); color:var(--text-primary); font-size:11.5px; font-weight:600;">' + catOptions + '</select>' : '')
-                        + '</div>';
+                        + '<div style="display:grid; grid-template-columns:' + (isInc ? '1fr' : '116px 1fr') + '; gap:6px; margin-top:6px;">'
+                        + '<input type="date" class="pdf-miss-date" data-idx="' + idx + '" value="' + escapeHtmlSimple(item.date || '') + '" onchange="updatePdfMissingItemField(' + idx + ', \'date\', this.value)" style="width:100%; padding:5px 6px; border-radius:8px; border:1px solid var(--border); background:var(--bg-subtle); color:var(--text-primary); font-size:11.5px; font-weight:600;">'
+                        + (!isInc ? '<select class="pdf-miss-cat" data-idx="' + idx + '" onchange="updatePdfMissingItemField(' + idx + ', \'category\', this.value)" style="width:100%; padding:5px 8px; border-radius:8px; border:1px solid var(--border); background:var(--bg-subtle); color:var(--text-primary); font-size:11.5px; font-weight:600;">' + catOptions + '</select>' : '')
+                        + '</div></div>';
                 });
                 html += '</div>';
+
+                html += '<label class="check-row" style="background:var(--bg-card); margin-bottom:8px; padding:8px 10px; font-size:12px;">'
+                    + '<span>Не менять баланс «' + escapeHtmlSimple(d.accountName) + '»' + (isZeroAcc ? ' (0 ₽ счёт)' : '') + '</span>'
+                    + '<input type="checkbox" id="pdfSkipBalanceChk"' + (d.skipBalance ? ' checked' : '') + ' onchange="togglePdfSkipBalance(this.checked)" style="width:18px; height:18px;">'
+                    + '</label>';
+
                 html += '<button type="button" class="btn-primary" style="padding:11px; font-size:13px; margin-bottom:10px;" onclick="importSelectedPdfMissing()">📥 Добавить выбранные на «' + escapeHtmlSimple(d.accountName) + '»</button>';
             }
 
-            // БЛОК 2: УЖЕ УЧТЕНО И СКЛЕЕНО (сворачиваемый)
+            // БЛОК 2: УЖЕ УЧТЕНО И СКЛЕЕНО (сворачиваемый, с кнопкой ручного додобавления)
             if (d.matched.length > 0) {
                 html += '<button type="button" class="chip-btn" style="width:100%; text-align:left; padding:9px 11px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;" onclick="toggleGuide(\'pdfMatchedDetailsBox\')">'
-                    + '<span>✅ Уже учтено: ' + d.matched.length + (linkedCount > 0 ? (' (из них склеено с переводами: ' + linkedCount + ')') : '') + '</span><span>▾</span></button>';
+                    + '<span>✅ Уже учтено: ' + d.matched.length + (linkedCount > 0 ? (' (из них склеено: ' + linkedCount + ')') : '') + '</span><span>▾</span></button>';
                 html += '<div id="pdfMatchedDetailsBox" class="guide-box" style="margin-top:0; margin-bottom:9px; padding:8px 10px;">';
-                d.matched.forEach(function(m) {
+                d.matched.forEach(function(m, idx) {
                     const isLinked = m.matchType === 'transfer_to_purchase';
+                    const dateFixInline = (m.dateMismatch && !m.dateFixed)
+                        ? '<button type="button" class="chip-btn selected" style="padding:2px 6px; font-size:10px;" onclick="applySinglePdfDateFix(' + idx + ')">📅 → ' + escapeHtmlSimple(formatYmdShortRu(m.targetDate || m.pdfDate)) + '</button>'
+                        : (m.dateFixed ? '<span style="color:var(--income); font-size:10px; font-weight:700;">📅 испр. ✓</span>' : '');
                     html += '<div style="padding:5px 0; border-bottom:1px dashed var(--border); font-size:11.5px;">'
-                        + '<div style="display:flex; justify-content:space-between; gap:6px;"><strong>' + escapeHtmlSimple(m.pdfNote || 'Операция') + '</strong><strong>' + formatMoney(m.amount) + '</strong></div>'
+                        + '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">'
+                        + '<strong style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + escapeHtmlSimple(m.pdfNote || 'Операция') + '</strong>'
+                        + '<div style="display:flex; align-items:center; gap:4px; flex-shrink:0;"><strong>' + formatMoney(m.amount) + '</strong>'
+                        + dateFixInline
+                        + (!m.imported
+                            ? '<button type="button" class="chip-btn" style="padding:2px 6px; font-size:10px;" onclick="addMatchedPdfAsNewTx(' + idx + ')">+ Добавить</button>'
+                            : '<span style="color:var(--income); font-size:11px; font-weight:700;">✓</span>')
+                        + '</div></div>'
                         + '<div style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">'
                         + (isLinked ? '<span class="tx-tag hash" style="margin-right:4px;">🔗 Перевод себе = трата</span>' : '')
-                        + escapeHtmlSimple(m.pdfDate || '') + ' ↔ ' + escapeHtmlSimple(m.appNote || 'Учтено') + '</div></div>';
+                        + escapeHtmlSimple(formatYmdShortRu(m.pdfDate || '')) + ' ↔ ' + escapeHtmlSimple(m.appNote || 'Учтено') + '</div></div>';
                 });
                 html += '</div>';
             }
@@ -5401,16 +6078,6 @@
                 html += '</div>';
             }
 
-            // БЛОК 4: КРАТКИЕ ВЫВОДЫ ИИ
-            if (d.leaks.length > 0) {
-                html += '<div style="margin-top:6px;"><div style="font-size:11.5px; font-weight:800; color:var(--expense);">🔍 Замечания ИИ</div><ul style="padding-left:16px; font-size:11.5px; color:var(--text-secondary);">'
-                    + d.leaks.map(function(l) { return '<li>' + escapeHtmlSimple(l) + '</li>'; }).join('') + '</ul></div>';
-            }
-            if (d.advice.length > 0) {
-                html += '<div style="margin-top:6px;"><div style="font-size:11.5px; font-weight:800; color:var(--accent);">💡 Советы</div><ul style="padding-left:16px; font-size:11.5px; color:var(--text-secondary);">'
-                    + d.advice.map(function(a) { return '<li>' + escapeHtmlSimple(a) + '</li>'; }).join('') + '</ul></div>';
-            }
-
             html += '</div>';
             out.innerHTML = html;
         }
@@ -5420,6 +6087,8 @@
             if (!d) return;
             const acc = state.accounts.find(function(a) { return a.id === d.accountId; }) || state.accounts[0];
             if (!acc) return;
+            const skipChk = document.getElementById('pdfSkipBalanceChk');
+            const forceSkipBal = skipChk ? skipChk.checked : Boolean(d.skipBalance);
             const author = (state.currentUser && state.currentUser.name) || 'Владелец';
             let added = 0;
 
@@ -5430,10 +6099,13 @@
                 if (!item || item.imported || item.amount <= 0) return;
 
                 const catSel = document.querySelector('.pdf-miss-cat[data-idx="' + idx + '"]');
+                const dateInp = document.querySelector('.pdf-miss-date[data-idx="' + idx + '"]');
                 const chosenCat = item.type === 'income' ? 'Зарплата / Доход' : ((catSel && catSel.value) || item.category || state.categories[0].name);
-                const txDate = item.date && !isNaN(Date.parse(item.date)) ? new Date(item.date).toISOString() : new Date().toISOString();
-                const sign = acc.isDebt ? -1 : 1;
-                acc.balance += sign * (item.type === 'income' ? item.amount : -item.amount);
+                const rawYmd = (dateInp && dateInp.value) ? dateInp.value : (item.date || '');
+                const parsedDt = parseBankDateToYmd(rawYmd, d.ymKey);
+                const txDate = buildIsoFromDateInput(parsedDt.ymd, null);
+
+                const wasSkipped = applyTxBalanceEffect(acc, item.type, item.amount, forceSkipBal);
 
                 const txId = 'tx_pdf_' + Date.now() + '_' + idx;
                 state.localUnsyncedTxIds.push(txId);
@@ -5443,6 +6115,7 @@
                     amount: item.amount,
                     category: chosenCat,
                     accountId: acc.id,
+                    balanceSkipped: wasSkipped || undefined,
                     note: item.note || 'Из выписки',
                     tags: ['#сверка'],
                     author: author,
@@ -5453,6 +6126,7 @@
             });
 
             if (added > 0) {
+                state.transactions.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
                 saveState(true);
                 renderPdfReconcileResult();
                 showToast('📥 Добавлено ' + added + ' опер. на «' + acc.name + '»');
@@ -5461,27 +6135,66 @@
             }
         }
 
+        function addMatchedPdfAsNewTx(idx) {
+            const d = lastPdfReconcileData;
+            if (!d || !d.matched[idx] || d.matched[idx].imported) return;
+            const m = d.matched[idx];
+            const acc = state.accounts.find(function(a) { return a.id === d.accountId; }) || state.accounts[0];
+            if (!acc) return;
+            const skipChk = document.getElementById('pdfSkipBalanceChk');
+            const forceSkipBal = skipChk ? skipChk.checked : Boolean(d.skipBalance);
+            const parsedDt = parseBankDateToYmd(m.pdfDate, d.ymKey);
+            const txDate = buildIsoFromDateInput(parsedDt.ymd, null);
+            const txType = m.type === 'income' ? 'income' : 'expense';
+            const wasSkipped = applyTxBalanceEffect(acc, txType, m.amount, forceSkipBal);
+            const txId = 'tx_pdfm_' + Date.now() + '_' + idx;
+            state.localUnsyncedTxIds.push(txId);
+            state.transactions.unshift({
+                id: txId,
+                type: txType,
+                amount: m.amount,
+                category: txType === 'income' ? 'Зарплата / Доход' : ((m.op && m.op.category) || state.categories[0].name),
+                accountId: acc.id,
+                balanceSkipped: wasSkipped || undefined,
+                note: m.pdfNote || 'Из выписки',
+                tags: ['#сверка'],
+                author: (state.currentUser && state.currentUser.name) || 'Владелец',
+                date: txDate
+            });
+            state.transactions.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
+            m.imported = true;
+            if (m.op) m.op.imported = true;
+            saveState(true);
+            renderPdfReconcileResult();
+            showToast('✅ Операция добавлена на «' + acc.name + '»');
+        }
+
         function addSelfTransferAsExpense(idx) {
             const d = lastPdfReconcileData;
             if (!d || !d.selfTransfers[idx] || d.selfTransfers[idx].imported) return;
             const st = d.selfTransfers[idx];
             const acc = state.accounts.find(function(a) { return a.id === d.accountId; }) || state.accounts[0];
             if (!acc) return;
-            const txDate = st.date && !isNaN(Date.parse(st.date)) ? new Date(st.date).toISOString() : new Date().toISOString();
-            acc.balance += acc.isDebt ? st.amount : -st.amount;
+            const skipChk = document.getElementById('pdfSkipBalanceChk');
+            const forceSkipBal = skipChk ? skipChk.checked : Boolean(d.skipBalance);
+            const parsedDt = parseBankDateToYmd(st.date, d.ymKey);
+            const txDate = buildIsoFromDateInput(parsedDt.ymd, null);
+            const wasSkipped = applyTxBalanceEffect(acc, 'expense', st.amount, forceSkipBal);
             const txId = 'tx_pdfst_' + Date.now() + '_' + idx;
             state.localUnsyncedTxIds.push(txId);
             state.transactions.unshift({
                 id: txId,
                 type: 'expense',
                 amount: st.amount,
-                category: state.categories[0].name,
+                category: st.category || state.categories[0].name,
                 accountId: acc.id,
+                balanceSkipped: wasSkipped || undefined,
                 note: st.note,
                 tags: ['#сверка'],
                 author: (state.currentUser && state.currentUser.name) || 'Владелец',
                 date: txDate
             });
+            state.transactions.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
             st.imported = true;
             saveState(true);
             renderPdfReconcileResult();
@@ -5543,7 +6256,7 @@
             document.getElementById('editAccountId').value = acc ? acc.id : '';
             document.getElementById('accNameInput').value = acc ? acc.name : '';
             document.getElementById('accTypeInput').value = (acc && acc.isDebt) ? 'debt' : 'regular';
-            document.getElementById('accBalanceInput').value = acc ? Math.abs(acc.balance) : '';
+            document.getElementById('accBalanceInput').value = acc ? (acc.isDebt ? Math.abs(acc.balance) : acc.balance) : '';
             document.getElementById('accIconInput').value = acc ? (acc.icon || '💳') : '💳';
             document.getElementById('accHiddenInput').checked = Boolean(acc && acc.hiddenFromTotal);
             document.getElementById('accReorderRow').style.display = (acc && state.accounts.length > 1) ? 'grid' : 'none';
@@ -5568,7 +6281,8 @@
             const id = document.getElementById('editAccountId').value;
             const name = document.getElementById('accNameInput').value.trim();
             const isDebt = document.getElementById('accTypeInput').value === 'debt';
-            const balance = Math.abs(parseFloat(document.getElementById('accBalanceInput').value) || 0);
+            const rawBal = parseFloat(document.getElementById('accBalanceInput').value) || 0;
+            const balance = isDebt ? Math.abs(rawBal) : rawBal;
             const icon = document.getElementById('accIconInput').value;
             const hiddenFromTotal = document.getElementById('accHiddenInput').checked;
             if (id) {
@@ -5724,10 +6438,11 @@
             if (!sub) return;
             sub.paidMonthKey = currentMonthKey();
             const acc = state.accounts.find(function(a) { return a.id === accId; });
-            if (acc) acc.balance -= Number(sub.amount || 0);
+            const wasSkipped = applyTxBalanceEffect(acc, 'expense', Number(sub.amount || 0), false);
             state.transactions.unshift({
                 id: 'tx_' + Date.now(), type: 'expense', amount: Number(sub.amount || 0),
-                category: 'Связь и Счета', accountId: accId, note: sub.name, tags: [],
+                category: 'Связь и Счета', accountId: accId, balanceSkipped: wasSkipped || undefined,
+                note: sub.name, tags: [],
                 author: (state.currentUser && state.currentUser.name) || 'Владелец', date: new Date().toISOString()
             });
             saveState(true); closeModal('modal-pay-sub'); showToast('✅ Платеж списан со счета');
@@ -5836,10 +6551,7 @@
                 if (idx !== -1) {
                     const tx = base.transactions[idx];
                     const acc = base.accounts.find(function(a) { return a.id === tx.accountId; });
-                    if (acc) {
-                        const sign = acc.isDebt ? -1 : 1;
-                        acc.balance += sign * (tx.type === 'income' ? -Number(tx.amount) : Number(tx.amount));
-                    }
+                    revertTxBalanceEffect(acc, tx);
                     if (tx.toAccountId) {
                         const toAcc = base.accounts.find(function(a) { return a.id === tx.toAccountId; });
                         if (toAcc && toAcc.id !== tx.accountId) toAcc.balance -= Number(tx.amount || 0);
@@ -5858,9 +6570,8 @@
                 const idStr = String(lTx.id);
                 if (unsyncedIds.has(idStr) && !deletedTxSet.has(idStr) && !baseTxIds.has(idStr)) {
                     const acc = base.accounts.find(function(a) { return a.id === lTx.accountId; });
-                    if (acc) {
-                        const sign = acc.isDebt ? -1 : 1;
-                        acc.balance += sign * (lTx.type === 'income' ? Number(lTx.amount) : -Number(lTx.amount));
+                    if (!lTx.balanceSkipped) {
+                        applyTxBalanceEffect(acc, lTx.type, Number(lTx.amount), false);
                     }
                     if (lTx.toAccountId) {
                         const toAcc = base.accounts.find(function(a) { return a.id === lTx.toAccountId; });
@@ -6205,7 +6916,7 @@
                 currentUser: state.currentUser,
                 members: state.members
             };
-            ['family_finance_pro_v13', 'family_finance_pro_v12', 'family_finance_pro_v11', 'family_finance_pro_v10', 'family_finance_pro_v9', 'family_finance_pro_v8', 'family_finance_pro_v7', 'family_finance_pro_v6'].forEach(function(k) {
+            ['family_finance_pro_v14', 'family_finance_pro_v13', 'family_finance_pro_v12', 'family_finance_pro_v11', 'family_finance_pro_v10', 'family_finance_pro_v9', 'family_finance_pro_v8', 'family_finance_pro_v7', 'family_finance_pro_v6'].forEach(function(k) {
                 try { localStorage.removeItem(k); } catch (e) {}
             });
             state = getDefaultDb();
