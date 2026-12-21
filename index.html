@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v16.1</title>
+    <title>Family Finance Pro v16.2</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -1049,7 +1049,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v16.1</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v16.2</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1235,7 +1235,10 @@
                 <!-- 3. Фонды категорий и Общий резерв -->
                 <div class="section-header">
                     <span class="section-title">🏦 Фонды и резерв</span>
-                    <button type="button" class="section-link" onclick="openFundsSettingsModal()">⚙ Настройка</button>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <button type="button" class="section-link" onclick="openFundManageModal()">⇄ Перенос</button>
+                        <button type="button" class="section-link" onclick="openFundsSettingsModal()">⚙ Настройка</button>
+                    </div>
                 </div>
                 <div class="card" id="categoryFundsCard">
                     <div id="fundsSummaryBox"></div>
@@ -1509,7 +1512,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v16.1</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v16.2</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -1990,6 +1993,57 @@
                 </div>
                 <button type="submit" class="btn-primary" style="padding:11px; font-size:13.5px;">Добавить категорию</button>
             </form>
+        </div>
+    </div>
+
+    <!-- 13b. Ручная корректировка и перенос фондов (v16.2) -->
+    <div id="modal-fund-manage" class="modal-backdrop" onclick="closeModalOnBg(event, 'modal-fund-manage')">
+        <div class="bottom-sheet">
+            <div class="sheet-handle"></div>
+            <div class="sheet-title">
+                <span>⇄ Фонды и перенос</span>
+                <button type="button" class="btn-text" onclick="closeModal('modal-fund-manage')">Закрыть</button>
+            </div>
+            <div class="segmented-control">
+                <button type="button" class="seg-btn active" id="fm-seg-move" onclick="setFundManageTab('move')">⇄ Перенести</button>
+                <button type="button" class="seg-btn" id="fm-seg-edit" onclick="setFundManageTab('edit')">✎ Балансы</button>
+            </div>
+
+            <!-- Вкладка 1: Перенос между фондами, целями, резервом и счетами -->
+            <form id="fundMoveForm" onsubmit="submitFundMove(event)">
+                <div class="form-group">
+                    <label class="form-label">Откуда</label>
+                    <select id="fundMoveFrom" class="form-select" onchange="onFundMoveSelectionChange()"></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Куда</label>
+                    <select id="fundMoveTo" class="form-select" onchange="onFundMoveSelectionChange()"></select>
+                </div>
+                <div class="form-group">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <label class="form-label">Сумма (₽)</label>
+                        <button type="button" id="fundMoveMaxBtn" class="btn-text" style="padding:0; font-size:11.5px;" onclick="fillFundMoveMax()">Всё</button>
+                    </div>
+                    <input type="number" inputmode="decimal" id="fundMoveAmount" class="form-input" placeholder="0" step="any" required>
+                </div>
+                <label class="check-row" id="fundMoveTransferRow" style="display:none;">
+                    <span id="fundMoveTransferLabel">Перевести между счетами</span>
+                    <input type="checkbox" switch class="ios-switch" id="fundMoveDoAccTransfer" checked>
+                </label>
+                <div id="fundMoveHintBox" style="font-size:11.5px; color:var(--text-secondary); line-height:1.42; padding:8px 10px; background:var(--bg-subtle); border-radius:11px; margin-bottom:12px;"></div>
+                <button type="submit" class="btn-primary">✅ Выполнить перенос</button>
+            </form>
+
+            <!-- Вкладка 2: Ручная корректировка балансов фондов -->
+            <div id="fundEditBalancesPane" style="display:none;">
+                <p style="font-size:12px; color:var(--text-secondary); line-height:1.42; margin-bottom:10px;">
+                    Укажите нужные суммы в фондах категорий (или оставьте пустым для 0 ₽). Реальные балансы карт и счетов при этом не меняются.
+                </p>
+                <div id="fundEditBalancesList" style="margin-bottom:10px;"></div>
+                <div id="fundEditReserveRow" style="margin-bottom:10px;"></div>
+                <div id="fundEditTotalsBox" style="background:var(--bg-subtle); padding:9px 11px; border-radius:12px; font-size:11.5px; color:var(--text-secondary); line-height:1.45; margin-bottom:11px;"></div>
+                <button type="button" class="btn-primary" onclick="saveManualFundBalances()">✅ Сохранить балансы</button>
+            </div>
         </div>
     </div>
 
@@ -4227,10 +4281,10 @@
             const fundsSummaryEl = document.getElementById('fundsSummaryBox');
             if (fundsSummaryEl) {
                 fundsSummaryEl.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">'
-                    + '<div style="background:var(--bg-subtle); padding:10px 11px; border-radius:13px;">'
+                    + '<div class="clickable" style="background:var(--bg-subtle); padding:10px 11px; border-radius:13px; cursor:pointer;" onclick="openFundManageModal(\'\', \'edit\')">'
                     + '<div style="font-size:10.5px; color:var(--text-secondary); font-weight:700;">📦 В фондах категорий</div>'
                     + '<div style="font-size:16px; font-weight:800; color:var(--accent); margin-top:2px;">' + formatMoney(totalCatFunds) + '</div></div>'
-                    + '<div style="background:var(--bg-subtle); padding:10px 11px; border-radius:13px;">'
+                    + '<div class="clickable" style="background:var(--bg-subtle); padding:10px 11px; border-radius:13px; cursor:pointer;" onclick="openFundManageModal(\'reserve\', \'move\')">'
                     + '<div style="font-size:10.5px; color:var(--text-secondary); font-weight:700;">🛡️ Общий резерв</div>'
                     + '<div style="font-size:16px; font-weight:800; color:var(--income); margin-top:2px;">' + formatMoney(genRes) + '</div></div></div>'
                     + '<div style="font-size:11.5px; color:var(--text-secondary); line-height:1.45; padding:8px 10px; background:var(--bg-subtle); border-radius:11px;">'
@@ -4257,7 +4311,10 @@
                         + '<div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">' + deltaStr + ' • План: ' + formatMoney(effLim) + '/мес</div></div>'
                         + '<div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">'
                         + '<strong style="font-size:13.5px; color:var(--accent);">' + formatMoney(fBal) + '</strong>'
-                        + (fBal > 0 ? '<button type="button" class="chip-btn" style="padding:5px 8px; font-size:11px;" onclick="openSpendFromFund(\'' + c.id + '\')">Потратить</button>' : '')
+                        + (fBal > 0
+                            ? '<button type="button" class="tx-act-btn" title="Перенести из фонда" onclick="openFundManageModal(\'fund:' + c.id + '\', \'move\')">⇄</button>'
+                              + '<button type="button" class="chip-btn" style="padding:5px 8px; font-size:11px;" onclick="openSpendFromFund(\'' + c.id + '\')">Потратить</button>'
+                            : '<button type="button" class="tx-act-btn" title="Скорректировать фонд" onclick="openFundManageModal(\'fund:' + c.id + '\', \'edit\')">✎</button>')
                         + '</div></div>';
                 }).join('') || '<div style="font-size:12px; color:var(--text-muted); padding:6px 0;">Назначьте нужным категориям правило «📦 В фонд категории» в ⚙ Категории — здесь появится статистика накоплений.</div>';
             }
@@ -4723,6 +4780,383 @@
                 sel.value = 'fund:' + c.id;
                 onTxFundSourceChange();
             }
+        }
+
+        // ==================== РУЧНАЯ КОРРЕКТИРОВКА И ПЕРЕНОС ФОНДОВ (v16.2) ====================
+        function isReserveDedicatedAccount() {
+            return Boolean(state.reserveAccountId && state.reserveAccountId !== state.fundsAccountId);
+        }
+
+        function getFundEntityMeta(key) {
+            if (!key) return null;
+            if (key.indexOf('fund:') === 0) {
+                const cid = key.slice(5);
+                const c = state.categories.find(function(x) { return x.id === cid; });
+                if (!c) return null;
+                return {
+                    kind: 'fund',
+                    id: c.id,
+                    cat: c,
+                    label: 'Фонд «' + c.name + '»',
+                    shortName: c.name,
+                    max: Math.max(0, Math.round(Number(c.fundBalance) || 0)),
+                    accountId: state.fundsAccountId
+                };
+            }
+            if (key === 'reserve') {
+                return {
+                    kind: 'reserve',
+                    id: 'reserve',
+                    label: 'Общий резерв',
+                    shortName: 'Общий резерв',
+                    max: getEffectiveGeneralReserve(),
+                    accountId: state.reserveAccountId || state.fundsAccountId
+                };
+            }
+            if (key.indexOf('goal:') === 0) {
+                const gid = key.slice(5);
+                const g = state.goals.find(function(x) { return x.id === gid; });
+                if (!g) return null;
+                return {
+                    kind: 'goal',
+                    id: g.id,
+                    goal: g,
+                    label: 'Цель «' + g.name + '»',
+                    shortName: g.name,
+                    max: getGoalSavedAmount(g),
+                    accountId: g.linkedAccountId
+                };
+            }
+            if (key.indexOf('acc:') === 0) {
+                const aid = key.slice(4);
+                const a = state.accounts.find(function(x) { return x.id === aid; });
+                if (!a) return null;
+                return {
+                    kind: 'acc',
+                    id: a.id,
+                    acc: a,
+                    label: 'Счёт «' + a.name + '»',
+                    shortName: a.name,
+                    max: Math.max(0, Math.round(Number(a.balance) || 0)),
+                    accountId: a.id
+                };
+            }
+            return null;
+        }
+
+        function setFundManageTab(tab) {
+            const isMove = tab !== 'edit';
+            document.getElementById('fm-seg-move').classList.toggle('active', isMove);
+            document.getElementById('fm-seg-edit').classList.toggle('active', !isMove);
+            document.getElementById('fundMoveForm').style.display = isMove ? 'block' : 'none';
+            document.getElementById('fundEditBalancesPane').style.display = isMove ? 'none' : 'block';
+            syncSegmentedThumbs();
+            if (!isMove) renderFundEditBalancesPane();
+            else onFundMoveSelectionChange();
+        }
+
+        function populateFundMoveSelects(preselectFrom) {
+            const fromSel = document.getElementById('fundMoveFrom');
+            const toSel = document.getElementById('fundMoveTo');
+            if (!fromSel || !toSel) return;
+
+            const genRes = getEffectiveGeneralReserve();
+            const sortedCats = state.categories.slice().sort(function(a, b) {
+                return (Number(b.fundBalance) || 0) - (Number(a.fundBalance) || 0);
+            });
+            const regAccs = state.accounts.filter(function(a) { return !a.isDebt; });
+
+            const fromCatOpts = sortedCats.map(function(c) {
+                const bal = Math.round(Number(c.fundBalance) || 0);
+                return '<option value="fund:' + c.id + '">' + c.icon + ' ' + escapeHtmlSimple(c.name) + ' (' + formatMoney(bal) + ')</option>';
+            }).join('');
+
+            const fromAccOpts = regAccs.map(function(a) {
+                return '<option value="acc:' + a.id + '">' + (a.icon || '💳') + ' ' + escapeHtmlSimple(a.name) + ' (' + formatMoney(a.balance) + ')</option>';
+            }).join('');
+
+            fromSel.innerHTML =
+                '<optgroup label="📦 Фонды категорий">' + fromCatOpts + '</optgroup>'
+                + '<optgroup label="🛡️ Резерв"><option value="reserve">🛡️ Общий резерв (' + formatMoney(genRes) + ')</option></optgroup>'
+                + (fromAccOpts ? '<optgroup label="💳 Со счёта / карты">' + fromAccOpts + '</optgroup>' : '');
+
+            if (preselectFrom && Array.from(fromSel.options).some(function(o) { return o.value === preselectFrom; })) {
+                fromSel.value = preselectFrom;
+            } else {
+                const firstPositiveCat = sortedCats.find(function(c) { return (Number(c.fundBalance) || 0) > 0; });
+                if (firstPositiveCat) fromSel.value = 'fund:' + firstPositiveCat.id;
+                else if (genRes > 0) fromSel.value = 'reserve';
+                else if (regAccs[0]) fromSel.value = 'acc:' + regAccs[0].id;
+            }
+
+            const toCatOpts = state.categories.map(function(c) {
+                const bal = Math.round(Number(c.fundBalance) || 0);
+                return '<option value="fund:' + c.id + '">' + c.icon + ' ' + escapeHtmlSimple(c.name) + ' (' + formatMoney(bal) + ')</option>';
+            }).join('');
+
+            const toGoalOpts = (state.goals || []).map(function(g) {
+                const gAcc = state.accounts.find(function(a) { return a.id === g.linkedAccountId; });
+                const accNote = gAcc ? (' → ' + gAcc.name) : '';
+                return '<option value="goal:' + g.id + '">' + (g.icon || '🎯') + ' ' + escapeHtmlSimple(g.name + accNote) + '</option>';
+            }).join('');
+
+            const toAccOpts = regAccs.map(function(a) {
+                return '<option value="acc:' + a.id + '">' + (a.icon || '💳') + ' ' + escapeHtmlSimple(a.name) + ' (' + formatMoney(a.balance) + ')</option>';
+            }).join('');
+
+            toSel.innerHTML =
+                (toGoalOpts ? '<optgroup label="🎯 В цель (и её счёт)">' + toGoalOpts + '</optgroup>' : '')
+                + '<optgroup label="📦 В другой фонд категории">' + toCatOpts + '</optgroup>'
+                + '<optgroup label="🛡️ В резерв"><option value="reserve">🛡️ Общий резерв (' + formatMoney(genRes) + ')</option></optgroup>'
+                + (toAccOpts ? '<optgroup label="💳 На счёт / карту">' + toAccOpts + '</optgroup>' : '');
+
+            // Выбираем логичное направление по умолчанию (не совпадающее с «Откуда»)
+            const curFrom = fromSel.value;
+            if (curFrom.indexOf('acc:') === 0 && state.categories[0]) {
+                toSel.value = 'fund:' + state.categories[0].id;
+            } else if (state.goals.length > 0 && curFrom.indexOf('fund:') === 0) {
+                toSel.value = 'goal:' + state.goals[0].id;
+            } else {
+                const altOpt = Array.from(toSel.options).find(function(o) { return o.value !== curFrom; });
+                if (altOpt) toSel.value = altOpt.value;
+            }
+        }
+
+        function openFundManageModal(preselectFrom, startTab) {
+            haptic();
+            populateFundMoveSelects(preselectFrom || '');
+            document.getElementById('fundMoveAmount').value = '';
+            setFundManageTab(startTab === 'edit' ? 'edit' : 'move');
+            openModal('modal-fund-manage');
+        }
+
+        function fillFundMoveMax() {
+            const fromMeta = getFundEntityMeta(document.getElementById('fundMoveFrom').value);
+            if (!fromMeta || fromMeta.max <= 0) {
+                showToast('В выбранном источнике 0 ₽');
+                return;
+            }
+            haptic();
+            document.getElementById('fundMoveAmount').value = fromMeta.max;
+        }
+
+        function onFundMoveSelectionChange() {
+            const fromVal = document.getElementById('fundMoveFrom').value;
+            const toVal = document.getElementById('fundMoveTo').value;
+            const fromMeta = getFundEntityMeta(fromVal);
+            const toMeta = getFundEntityMeta(toVal);
+            const maxBtn = document.getElementById('fundMoveMaxBtn');
+            const trRow = document.getElementById('fundMoveTransferRow');
+            const trLbl = document.getElementById('fundMoveTransferLabel');
+            const trChk = document.getElementById('fundMoveDoAccTransfer');
+            const hintBox = document.getElementById('fundMoveHintBox');
+
+            if (maxBtn && fromMeta) {
+                maxBtn.innerText = fromMeta.max > 0 ? ('Всё (' + formatMoney(fromMeta.max) + ')') : 'Доступно 0 ₽';
+            }
+
+            if (!fromMeta || !toMeta) return;
+            if (fromVal === toVal) {
+                trRow.style.display = 'none';
+                hintBox.innerHTML = '<span style="color:var(--warning); font-weight:700;">⚠️ Выберите разные «Откуда» и «Куда».</span>';
+                return;
+            }
+
+            const srcAcc = state.accounts.find(function(a) { return a.id === fromMeta.accountId; });
+            const dstAcc = state.accounts.find(function(a) { return a.id === toMeta.accountId; });
+            const diffAccounts = Boolean(srcAcc && dstAcc && srcAcc.id !== dstAcc.id);
+
+            if (diffAccounts) {
+                trRow.style.display = 'flex';
+                trLbl.innerText = 'Перевести: «' + srcAcc.name + '» → «' + dstAcc.name + '»';
+                trChk.checked = true;
+                let extra = '';
+                if (toMeta.kind === 'goal' && toMeta.goal && toMeta.goal.syncWithAccount) {
+                    extra = '<br>⚡ Цель синхронизирована со счётом «' + escapeHtmlSimple(dstAcc.name) + '» — её прогресс увеличится автоматически.';
+                } else if (toMeta.kind === 'goal' && toMeta.goal) {
+                    extra = '<br>🎯 Прогресс цели «' + escapeHtmlSimple(toMeta.goal.name) + '» увеличится вместе с переводом.';
+                }
+                hintBox.innerHTML = '💳 На счёте-источнике «' + escapeHtmlSimple(srcAcc.name) + '»: <strong>' + formatMoney(srcAcc.balance) + '</strong>.' + extra;
+            } else {
+                trRow.style.display = 'none';
+                trChk.checked = false;
+                if (fromMeta.kind === 'fund' && toMeta.kind === 'fund') {
+                    hintBox.innerHTML = 'ℹ️ Оба фонда лежат на одном счёте («' + escapeHtmlSimple(srcAcc ? srcAcc.name : 'Сейф') + '»). Суммы перераспределятся между фондами, баланс счёта не изменится.';
+                } else if (toMeta.kind === 'goal' && toMeta.goal && toMeta.goal.syncWithAccount) {
+                    hintBox.innerHTML = 'ℹ️ Цель «' + escapeHtmlSimple(toMeta.goal.name) + '» уже синхронизирована со счётом «' + escapeHtmlSimple(dstAcc ? dstAcc.name : 'Сейф') + '». Сумма освободится из «' + escapeHtmlSimple(fromMeta.shortName) + '», а баланс счёта останется прежним.';
+                } else {
+                    hintBox.innerHTML = 'ℹ️ Источник и получатель привязаны к одному счёту («' + escapeHtmlSimple(srcAcc ? srcAcc.name : 'Сейф') + '») — баланс счёта не изменится.';
+                }
+            }
+        }
+
+        function submitFundMove(e) {
+            e.preventDefault();
+            const fromVal = document.getElementById('fundMoveFrom').value;
+            const toVal = document.getElementById('fundMoveTo').value;
+            const amt = Math.round(parseFloat(document.getElementById('fundMoveAmount').value) || 0);
+            const doAccTr = Boolean(document.getElementById('fundMoveDoAccTransfer') && document.getElementById('fundMoveDoAccTransfer').checked);
+
+            if (!amt || amt <= 0) { showToast('⚠️ Укажите сумму больше 0'); return; }
+            if (fromVal === toVal) { showToast('⚠️ Выберите разные «Откуда» и «Куда»'); return; }
+
+            const fromMeta = getFundEntityMeta(fromVal);
+            const toMeta = getFundEntityMeta(toVal);
+            if (!fromMeta || !toMeta) return;
+
+            if ((fromMeta.kind === 'fund' || fromMeta.kind === 'reserve') && amt > fromMeta.max) {
+                showToast('⚠️ В «' + fromMeta.shortName + '» доступно только ' + formatMoney(fromMeta.max));
+                return;
+            }
+
+            const mKey = currentMonthKey();
+            const srcAcc = state.accounts.find(function(a) { return a.id === fromMeta.accountId; });
+            const dstAcc = state.accounts.find(function(a) { return a.id === toMeta.accountId; });
+            const willMoveMoney = Boolean(doAccTr && srcAcc && dstAcc && srcAcc.id !== dstAcc.id);
+
+            // 1. Списание из источника (фонд / резерв)
+            let fromFundCatId = '';
+            let fromReserveFlag = false;
+            if (fromMeta.kind === 'fund' && fromMeta.cat) {
+                fromMeta.cat.fundBalance = Math.max(0, (Number(fromMeta.cat.fundBalance) || 0) - amt);
+                addCategoryFundLog(fromMeta.cat, mKey, -amt);
+                fromFundCatId = fromMeta.cat.id;
+            } else if (fromMeta.kind === 'reserve') {
+                if (!isReserveDedicatedAccount()) {
+                    state.generalReserve = Math.max(0, (Number(state.generalReserve) || 0) - amt);
+                    fromReserveFlag = true;
+                }
+            }
+
+            // 2. Зачисление получателю (фонд / резерв / цель)
+            let toFundCatId = '';
+            let targetGoalId = '';
+            if (toMeta.kind === 'fund' && toMeta.cat) {
+                toMeta.cat.fundBalance = (Number(toMeta.cat.fundBalance) || 0) + amt;
+                addCategoryFundLog(toMeta.cat, mKey, amt);
+                toFundCatId = toMeta.cat.id;
+            } else if (toMeta.kind === 'reserve') {
+                if (!isReserveDedicatedAccount()) {
+                    state.generalReserve = (Number(state.generalReserve) || 0) + amt;
+                }
+            } else if (toMeta.kind === 'goal' && toMeta.goal) {
+                targetGoalId = toMeta.goal.id;
+                if (!toMeta.goal.syncWithAccount) {
+                    toMeta.goal.saved = (Number(toMeta.goal.saved) || 0) + amt;
+                } else if (!willMoveMoney && srcAcc && dstAcc && srcAcc.id !== dstAcc.id) {
+                    // Если цель синхронизирована со счётом, а перевод между счетами отключили — подскажем
+                    showToast('ℹ️ Счёт цели не менялся, прогресс синхронизирован со счётом');
+                }
+            }
+
+            // 3. Реальный перевод между банковскими счетами (если счета разные и тумблер включён)
+            if (willMoveMoney) {
+                srcAcc.balance += srcAcc.isDebt ? amt : -amt;
+                dstAcc.balance += dstAcc.isDebt ? -amt : amt;
+                const trId = 'tx_fmove_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+                state.localUnsyncedTxIds.push(trId);
+                const tags = ['#фонд'];
+                if (toMeta.kind === 'goal') tags.push('#цель');
+                else if (toMeta.kind === 'reserve') tags.push('#резерв');
+                state.transactions.unshift({
+                    id: trId,
+                    type: 'expense',
+                    amount: amt,
+                    category: fromMeta.kind === 'acc' ? '🔄 Перевод в фонд' : '🔄 Перевод из фонда',
+                    accountId: srcAcc.id,
+                    toAccountId: dstAcc.id,
+                    goalId: targetGoalId || undefined,
+                    fromFund: Boolean(fromFundCatId),
+                    fromFundCatId: fromFundCatId || undefined,
+                    toFundCatId: toFundCatId || undefined,
+                    fromReserve: fromReserveFlag || undefined,
+                    note: fromMeta.shortName + ' → ' + toMeta.shortName,
+                    tags: tags,
+                    author: (state.currentUser && state.currentUser.name) || 'Владелец',
+                    date: new Date().toISOString()
+                });
+            }
+
+            syncLinkedGoalsBalances(state);
+            saveState(true);
+            closeModal('modal-fund-manage');
+            showToast('⇄ Перенесено ' + formatMoney(amt) + ': ' + fromMeta.shortName + ' → ' + toMeta.shortName);
+        }
+
+        function renderFundEditBalancesPane() {
+            const listEl = document.getElementById('fundEditBalancesList');
+            const resEl = document.getElementById('fundEditReserveRow');
+            if (!listEl) return;
+
+            listEl.innerHTML = state.categories.map(function(c) {
+                const bal = Math.round(Number(c.fundBalance) || 0);
+                return '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; background:var(--bg-subtle); border-radius:12px; margin-bottom:7px;">'
+                    + '<div style="min-width:0; flex:1; font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + c.icon + ' ' + escapeHtmlSimple(c.name) + '</div>'
+                    + '<input type="number" inputmode="decimal" placeholder="0" class="form-input fm-edit-inp" data-cid="' + c.id + '" value="' + (bal > 0 ? bal : '') + '" oninput="updateFundEditTotals()" style="width:108px; padding:6px 8px; font-size:13.5px; text-align:right;">'
+                    + '</div>';
+            }).join('');
+
+            if (resEl) {
+                if (isReserveDedicatedAccount()) {
+                    const rAcc = state.accounts.find(function(a) { return a.id === state.reserveAccountId; });
+                    resEl.innerHTML = '<div style="padding:8px 10px; background:var(--bg-subtle); border-radius:12px; font-size:11.5px; color:var(--text-secondary);">'
+                        + '🛡️ <strong>Общий резерв</strong> привязан к отдельному счёту «' + escapeHtmlSimple(rAcc ? rAcc.name : 'Резерв') + '» (' + formatMoney(getEffectiveGeneralReserve()) + ').'
+                        + '</div>';
+                } else {
+                    const genRes = getEffectiveGeneralReserve();
+                    resEl.innerHTML = '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; background:rgba(16,185,129,0.09); border:1px solid rgba(16,185,129,0.22); border-radius:12px;">'
+                        + '<div style="font-size:13px; font-weight:800;">🛡️ Общий резерв</div>'
+                        + '<input type="number" inputmode="decimal" placeholder="0" id="fmEditReserveInp" class="form-input" value="' + (genRes > 0 ? genRes : '') + '" oninput="updateFundEditTotals()" style="width:108px; padding:6px 8px; font-size:13.5px; text-align:right;">'
+                        + '</div>';
+                }
+            }
+            updateFundEditTotals();
+        }
+
+        function updateFundEditTotals() {
+            const box = document.getElementById('fundEditTotalsBox');
+            if (!box) return;
+            let catSum = 0;
+            document.querySelectorAll('.fm-edit-inp').forEach(function(inp) {
+                catSum += Math.max(0, Math.round(parseFloat(inp.value) || 0));
+            });
+            const resInp = document.getElementById('fmEditReserveInp');
+            const resVal = resInp ? Math.max(0, Math.round(parseFloat(resInp.value) || 0)) : getEffectiveGeneralReserve();
+            const fAcc = state.accounts.find(function(a) { return a.id === state.fundsAccountId; });
+            const fAccBal = fAcc ? Math.round(Number(fAcc.balance) || 0) : 0;
+            const sameAcc = !isReserveDedicatedAccount();
+            const needed = sameAcc ? (catSum + resVal) : catSum;
+            const diff = fAccBal - needed;
+            const diffHtml = diff >= 0
+                ? '<span style="color:var(--income); font-weight:700;">✅ свободно на сейфе ' + formatMoney(diff) + '</span>'
+                : '<span style="color:var(--warning); font-weight:700;">выше счёта «' + escapeHtmlSimple(fAcc ? fAcc.name : 'Сейф') + '» на ' + formatMoney(Math.abs(diff)) + '</span>';
+
+            box.innerHTML = '<div>📦 Итого в фондах: <strong>' + formatMoney(catSum) + '</strong>'
+                + (sameAcc ? (' • 🛡️ Резерв: <strong>' + formatMoney(resVal) + '</strong>') : '')
+                + '</div><div>Счёт фондов («' + escapeHtmlSimple(fAcc ? fAcc.name : 'Сейф') + '»): <strong>' + formatMoney(fAccBal) + '</strong> — ' + diffHtml + '</div>';
+        }
+
+        function saveManualFundBalances() {
+            const mKey = currentMonthKey();
+            document.querySelectorAll('.fm-edit-inp').forEach(function(inp) {
+                const cid = inp.getAttribute('data-cid');
+                const newVal = Math.max(0, Math.round(parseFloat(inp.value) || 0));
+                const c = state.categories.find(function(x) { return x.id === cid; });
+                if (c) {
+                    const oldVal = Math.round(Number(c.fundBalance) || 0);
+                    if (newVal !== oldVal) {
+                        c.fundBalance = newVal;
+                        addCategoryFundLog(c, mKey, newVal - oldVal);
+                    }
+                }
+            });
+            const resInp = document.getElementById('fmEditReserveInp');
+            if (resInp && !isReserveDedicatedAccount()) {
+                state.generalReserve = Math.max(0, Math.round(parseFloat(resInp.value) || 0));
+            }
+            saveState(true);
+            closeModal('modal-fund-manage');
+            showToast('✅ Балансы фондов обновлены');
         }
 
         // ==================== НАСТРОЙКА ФОНДОВ, РЕЗЕРВА И ЗАКРЫТИЕ МЕСЯЦА ====================
@@ -6321,6 +6755,10 @@
                 const fc = state.categories.find(function(x) { return x.id === tx.fromFundCatId; });
                 if (fc) fc.fundBalance = (Number(fc.fundBalance) || 0) + Number(tx.amount || 0);
             }
+            if (tx.toFundCatId) {
+                const tfc = state.categories.find(function(x) { return x.id === tx.toFundCatId; });
+                if (tfc) tfc.fundBalance = Math.max(0, (Number(tfc.fundBalance) || 0) - Number(tx.amount || 0));
+            }
             if (tx.fromReserve) {
                 state.generalReserve = (Number(state.generalReserve) || 0) + Number(tx.amount || 0);
             }
@@ -6349,6 +6787,10 @@
             if (tx.fromFund && tx.fromFundCatId) {
                 const fc = state.categories.find(function(x) { return x.id === tx.fromFundCatId; });
                 if (fc) fc.fundBalance = Math.max(0, (Number(fc.fundBalance) || 0) - Number(tx.amount || 0));
+            }
+            if (tx.toFundCatId) {
+                const tfc = state.categories.find(function(x) { return x.id === tx.toFundCatId; });
+                if (tfc) tfc.fundBalance = (Number(tfc.fundBalance) || 0) + Number(tx.amount || 0);
             }
             if (tx.fromReserve) {
                 state.generalReserve = Math.max(0, (Number(state.generalReserve) || 0) - Number(tx.amount || 0));
