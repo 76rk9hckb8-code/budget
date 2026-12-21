@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v16.2</title>
+    <title>Family Finance Pro v16.3</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -563,6 +563,24 @@
             box-shadow: var(--shadow-card);
             border: 1px solid var(--border);
             margin-bottom: 14px;
+            transition: transform 0.16s ease;
+        }
+        .card.clickable:active { transform: scale(0.985); }
+
+        .home-limits-pill {
+            margin-top: 2px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+        }
+        .home-limits-pill.covered {
+            background: rgba(16, 185, 129, 0.08);
+            border-color: rgba(16, 185, 129, 0.22);
+        }
+        .home-limits-pill.shortfall {
+            background: rgba(245, 158, 11, 0.09);
+            border-color: rgba(245, 158, 11, 0.28);
         }
 
         .mentor-card {
@@ -1049,7 +1067,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v16.2</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v16.3</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1145,10 +1163,13 @@
             </div>
 
             <!-- Поток денег за месяц -->
-            <div class="card">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div class="card clickable" onclick="openAnalyticsChartsTab()" style="cursor:pointer;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                     <span class="section-title">Итоги месяца</span>
-                    <span id="savingsRateBadge" style="font-size:11px; font-weight:700; color:var(--accent); background:var(--bg-subtle); padding:4px 8px; border-radius:8px;">Сбережения: 0%</span>
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        <span id="savingsRateBadge" style="font-size:11px; font-weight:700; color:var(--accent); background:var(--bg-subtle); padding:4px 8px; border-radius:8px;">Сбережения: 0%</span>
+                        <span style="font-size:15px; font-weight:700; color:var(--text-muted); line-height:1;">›</span>
+                    </div>
                 </div>
                 <div class="summary-stats">
                     <div class="stat-box">
@@ -1160,7 +1181,7 @@
                         <div class="stat-val" id="monthExpense">0 ₽</div>
                     </div>
                 </div>
-                <div id="topCategoriesBars" style="display:grid; grid-template-columns:1fr 1fr; gap:10px; padding-top:10px; border-top:1px solid var(--border);"></div>
+                <div id="homeLimitsSummaryPill" class="home-limits-pill"></div>
             </div>
 
             <!-- Последние операции -->
@@ -1512,7 +1533,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v16.2</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v16.3</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -2919,6 +2940,12 @@
             renderHistoryList();
         }
 
+        function openAnalyticsChartsTab() {
+            analyticsMonthOffset = 0;
+            switchTab('analytics');
+            setAnalyticsSubTab('charts');
+        }
+
         function setAnalyticsSubTab(sub) {
             document.getElementById('an-seg-charts').classList.toggle('active', sub === 'charts');
             document.getElementById('an-seg-history').classList.toggle('active', sub === 'history');
@@ -3915,19 +3942,65 @@
                     renderRadarModal();
                 }
 
-                // Топ-2 категории на главном экране
-                document.getElementById('topCategoriesBars').innerHTML = state.categories.slice(0, 2).map(function(c) {
-                    const spent = catTotals[c.name] || 0;
-                    const lim = Math.max(1, getEffectiveCategoryLimit(c, mKey) || 15000);
-                    const pct = Math.min(100, Math.round((spent / lim) * 100));
-                    const color = pct > 90 ? '#EF4444' : (pct > 70 ? '#F59E0B' : '#0F766E');
-                    const encCat = encodeURIComponent(c.name);
-                    return '<div class="clickable" style="cursor:pointer;" onclick="openCategoryHistory(decodeURIComponent(\'' + encCat + '\'), \'' + mKey + '\')">'
-                        + '<div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:700; margin-bottom:4px;">'
-                        + '<span>' + c.icon + ' ' + c.name + '</span><span style="color:' + color + ';">' + pct + '%</span></div>'
-                        + '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%; background:' + color + ';"></div></div>'
-                        + '</div>';
-                }).join('');
+                // Краткая сводка по лимитам месяца и сверка с картами на главном экране (v16.3)
+                const homeLimEl = document.getElementById('homeLimitsSummaryPill');
+                if (homeLimEl) {
+                    let hPlan = 0;
+                    let hSpentReg = 0;
+                    let hRem = 0;
+                    let hOverrun = 0;
+                    state.categories.forEach(function(c) {
+                        const lim = getEffectiveCategoryLimit(c, mKey);
+                        const sp = Math.round(catTotals[c.name] || 0);
+                        hPlan += lim;
+                        hSpentReg += sp;
+                        if (lim > 0) {
+                            if (sp <= lim) hRem += (lim - sp);
+                            else hOverrun += (sp - lim);
+                        }
+                    });
+                    homeLimEl.classList.remove('covered', 'shortfall');
+                    if (hPlan <= 0) {
+                        homeLimEl.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--text-secondary);">'
+                            + '<span>📊 Лимиты месяца не заданы</span>'
+                            + '<strong style="color:var(--accent);">Настроить ›</strong></div>';
+                    } else {
+                        const hPctRaw = Math.round((hSpentReg / hPlan) * 100);
+                        const hPctBar = Math.min(100, hPctRaw);
+                        const barColor = (hOverrun > 0 || hPctRaw > 100) ? '#EF4444' : (hPctRaw > 80 ? '#F59E0B' : '#0F766E');
+
+                        const pool = getCardsAndCashPool();
+                        const unpaidOblig = (state.subscriptions || []).filter(function(sub) { return sub.paidMonthKey !== mKey; }).reduce(function(accS, x) { return accS + Number(x.amount || 0); }, 0)
+                            + (state.autoOps || []).filter(function(op) { return op.active && op.type === 'expense' && op.lastExecutedMonthKey !== mKey; }).reduce(function(accS, x) { return accS + Number(x.amount || 0); }, 0);
+                        const freePool = Math.max(0, Math.round(pool.total - unpaidOblig));
+                        const diffPool = freePool - hRem;
+
+                        let covHtml = '';
+                        if (diffPool > 0) {
+                            homeLimEl.classList.add('covered');
+                            covHtml = '<span style="color:var(--income); font-weight:700;">✅ Карты перекрывают (+<span class="privacy-val">' + formatMoney(diffPool) + '</span>)</span>';
+                        } else if (diffPool === 0) {
+                            homeLimEl.classList.add('covered');
+                            covHtml = '<span style="color:var(--income); font-weight:700;">✅ Карты перекрывают ровно</span>';
+                        } else {
+                            homeLimEl.classList.add('shortfall');
+                            covHtml = '<span style="color:var(--warning); font-weight:700;">⚠️ Не хватает <span class="privacy-val">' + formatMoney(Math.abs(diffPool)) + '</span></span>';
+                        }
+
+                        const rightPctHtml = hOverrun > 0
+                            ? '<span style="color:var(--expense); font-weight:700; white-space:nowrap;">' + hPctRaw + '% • перерасход</span>'
+                            : '<span style="color:var(--text-muted); font-weight:700; white-space:nowrap;">' + hPctRaw + '% плана</span>';
+
+                        homeLimEl.innerHTML =
+                            '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">'
+                            + '<span style="font-size:12px; font-weight:700; color:var(--text-secondary);">Остаток лимитов</span>'
+                            + '<strong class="privacy-val" style="font-size:14px; font-weight:800; color:var(--text-primary); font-variant-numeric:tabular-nums;">' + formatMoney(hRem) + '</strong></div>'
+                            + '<div class="progress-track" style="height:5px; margin-bottom:7px;"><div class="progress-fill" style="width:' + hPctBar + '%; background:' + barColor + ';"></div></div>'
+                            + '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:11.5px;">'
+                            + '<div style="min-width:0;">' + covHtml + '</div>'
+                            + rightPctHtml + '</div>';
+                    }
+                }
 
                 // 4. Последние операции (с группировкой по дням)
                 document.getElementById('recentTxList').innerHTML = renderGroupedTxList(state.transactions.slice(0, 8)) || '<p style="font-size:13px; color:var(--text-muted);">Операций пока нет — нажмите «🎙️ Голосом» или «Внести»</p>';
