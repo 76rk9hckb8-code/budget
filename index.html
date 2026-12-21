@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v16.3</title>
+    <title>Family Finance Pro v16.4</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -1067,7 +1067,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v16.3</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v16.4</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1533,7 +1533,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v16.3</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v16.4</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -3942,21 +3942,19 @@
                     renderRadarModal();
                 }
 
-                // Краткая сводка по лимитам месяца и сверка с картами на главном экране (v16.3)
+                // Краткая сводка по лимитам месяца и сверка с картами на главном экране (v16.4)
                 const homeLimEl = document.getElementById('homeLimitsSummaryPill');
                 if (homeLimEl) {
                     let hPlan = 0;
                     let hSpentReg = 0;
                     let hRem = 0;
-                    let hOverrun = 0;
                     state.categories.forEach(function(c) {
                         const lim = getEffectiveCategoryLimit(c, mKey);
                         const sp = Math.round(catTotals[c.name] || 0);
                         hPlan += lim;
                         hSpentReg += sp;
-                        if (lim > 0) {
-                            if (sp <= lim) hRem += (lim - sp);
-                            else hOverrun += (sp - lim);
+                        if (lim > 0 && sp <= lim) {
+                            hRem += (lim - sp);
                         }
                     });
                     homeLimEl.classList.remove('covered', 'shortfall');
@@ -3967,7 +3965,8 @@
                     } else {
                         const hPctRaw = Math.round((hSpentReg / hPlan) * 100);
                         const hPctBar = Math.min(100, hPctRaw);
-                        const barColor = (hOverrun > 0 || hPctRaw > 100) ? '#EF4444' : (hPctRaw > 80 ? '#F59E0B' : '#0F766E');
+                        const isOverTotal = hPctRaw > 100;
+                        const progressColor = isOverTotal ? 'var(--expense)' : 'var(--income)';
 
                         const pool = getCardsAndCashPool();
                         const unpaidOblig = (state.subscriptions || []).filter(function(sub) { return sub.paidMonthKey !== mKey; }).reduce(function(accS, x) { return accS + Number(x.amount || 0); }, 0)
@@ -3987,18 +3986,12 @@
                             covHtml = '<span style="color:var(--warning); font-weight:700;">⚠️ Не хватает <span class="privacy-val">' + formatMoney(Math.abs(diffPool)) + '</span></span>';
                         }
 
-                        const rightPctHtml = hOverrun > 0
-                            ? '<span style="color:var(--expense); font-weight:700; white-space:nowrap;">' + hPctRaw + '% • перерасход</span>'
-                            : '<span style="color:var(--text-muted); font-weight:700; white-space:nowrap;">' + hPctRaw + '% плана</span>';
-
                         homeLimEl.innerHTML =
-                            '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">'
-                            + '<span style="font-size:12px; font-weight:700; color:var(--text-secondary);">Остаток лимитов</span>'
-                            + '<strong class="privacy-val" style="font-size:14px; font-weight:800; color:var(--text-primary); font-variant-numeric:tabular-nums;">' + formatMoney(hRem) + '</strong></div>'
-                            + '<div class="progress-track" style="height:5px; margin-bottom:7px;"><div class="progress-fill" style="width:' + hPctBar + '%; background:' + barColor + ';"></div></div>'
-                            + '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:11.5px;">'
-                            + '<div style="min-width:0;">' + covHtml + '</div>'
-                            + rightPctHtml + '</div>';
+                            '<div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:6px;">'
+                            + '<div style="font-size:12px; font-weight:700; color:var(--text-secondary); min-width:0;">Остаток лимитов: <strong class="privacy-val" style="font-size:13.5px; font-weight:800; color:var(--text-primary); font-variant-numeric:tabular-nums;">' + formatMoney(hRem) + '</strong></div>'
+                            + '<span style="font-size:12.5px; font-weight:800; color:' + progressColor + '; white-space:nowrap; font-variant-numeric:tabular-nums;">' + hPctRaw + '%</span></div>'
+                            + '<div class="progress-track" style="height:6px; margin-bottom:7px;"><div class="progress-fill" style="width:' + hPctBar + '%; background:' + progressColor + ';"></div></div>'
+                            + '<div style="font-size:11.5px; line-height:1.35;">' + covHtml + '</div>';
                     }
                 }
 
