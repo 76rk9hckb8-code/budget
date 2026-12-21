@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v15.5</title>
+    <title>Family Finance Pro v16</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -1049,7 +1049,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v15.5</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v16</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1509,7 +1509,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v15.5</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v16</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -1780,7 +1780,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Баланс (₽)</label>
-                    <input type="number" inputmode="decimal" id="accBalanceInput" class="form-input" step="any" required>
+                    <input type="number" inputmode="decimal" id="accBalanceInput" class="form-input" placeholder="0" step="any">
                 </div>
                 <div class="form-group">
                     <label class="form-label">Категория</label>
@@ -1825,11 +1825,11 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Целевая сумма (₽)</label>
-                    <input type="number" inputmode="decimal" id="goalTargetInput" class="form-input" required>
+                    <input type="number" inputmode="decimal" id="goalTargetInput" class="form-input" placeholder="0" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Уже накоплено (₽)</label>
-                    <input type="number" inputmode="decimal" id="goalSavedInput" class="form-input" required>
+                    <input type="number" inputmode="decimal" id="goalSavedInput" class="form-input" placeholder="0">
                 </div>
                 <div class="form-group">
                     <label class="form-label">Срок (необязательно)</label>
@@ -1899,7 +1899,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Сумма в месяц (₽)</label>
-                    <input type="number" inputmode="decimal" id="subAmountInput" class="form-input" required>
+                    <input type="number" inputmode="decimal" id="subAmountInput" class="form-input" placeholder="0" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label">День оплаты (1–31)</label>
@@ -1952,7 +1952,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Сумма (₽)</label>
-                    <input type="number" inputmode="decimal" id="debtAmountInput" class="form-input" step="any" required>
+                    <input type="number" inputmode="decimal" id="debtAmountInput" class="form-input" placeholder="0" step="any" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Комментарий</label>
@@ -1979,7 +1979,7 @@
                     <input type="text" id="newCatName" class="form-input" placeholder="Название (напр. Авто)" required>
                 </div>
                 <div class="form-group" style="margin-bottom:8px;">
-                    <input type="number" inputmode="decimal" id="newCatLimit" class="form-input" placeholder="Месячный лимит (₽, напр. 15000)" value="15000">
+                    <input type="number" inputmode="decimal" id="newCatLimit" class="form-input" placeholder="Месячный лимит (₽, напр. 15000)">
                 </div>
                 <div class="form-group" style="margin-bottom:10px;">
                     <select id="newCatRolloverMode" class="form-select" style="font-size:13.5px; padding:9px 11px;">
@@ -2005,7 +2005,7 @@
             <input type="hidden" id="rolloverCatId">
             <div class="form-group">
                 <label class="form-label">Сумма к переносу (₽)</label>
-                <input type="number" inputmode="decimal" id="rolloverAmount" class="form-input" step="any">
+                <input type="number" inputmode="decimal" id="rolloverAmount" class="form-input" placeholder="0" step="any">
             </div>
             <label class="check-row">
                 <span>Перевести на сейф</span>
@@ -2058,7 +2058,7 @@
                 </div>
                 <div class="form-group" id="generalReserveEditGroup">
                     <label class="form-label">Баланс резерва (₽)</label>
-                    <input type="number" inputmode="decimal" id="generalReserveEditInput" class="form-input" step="any" value="0">
+                    <input type="number" inputmode="decimal" id="generalReserveEditInput" class="form-input" placeholder="0" step="any">
                 </div>
                 <div id="reserveDedicatedHint" style="display:none; font-size:11.5px; color:var(--accent); margin-bottom:10px; line-height:1.4;">
                     ⚡ Для резерва выбран отдельный счёт — сумма Общего резерва всегда равна его реальному балансу.
@@ -2086,7 +2086,7 @@
             <div id="rebalanceContextInfo" style="background:var(--bg-subtle); padding:9px 11px; border-radius:12px; font-size:11.5px; color:var(--text-secondary); line-height:1.45; margin-bottom:10px;"></div>
             <div class="form-group">
                 <label class="form-label">Доступно до конца месяца (₽)</label>
-                <input type="number" inputmode="decimal" id="rebalanceBudgetInput" class="form-input" step="any" oninput="updateRebalanceTotals()">
+                <input type="number" inputmode="decimal" id="rebalanceBudgetInput" class="form-input" placeholder="0" step="any" oninput="updateRebalanceTotals()">
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
                 <button type="button" class="chip-btn selected" style="padding:10px 8px; font-size:12px;" onclick="applyProportionalRebalance()">📐 Пропорционально</button>
@@ -2363,7 +2363,7 @@
 
         function getDefaultDb() {
             return {
-                version: 15,
+                version: 16,
                 isDemo: true,
                 onboarded: false,
                 themeMode: 'auto',
@@ -2443,7 +2443,7 @@
             const def = getDefaultDb();
             if (!raw || typeof raw !== 'object') return def;
             const s = Object.assign({}, def, raw);
-            s.version = 15;
+            s.version = 16;
             if (!Array.isArray(s.accounts) || s.accounts.length === 0) s.accounts = def.accounts;
             s.accounts = s.accounts.map(function(a) {
                 return Object.assign({ isDebt: false, hiddenFromTotal: false, icon: '💳', color: '#E0F2FE' }, a);
@@ -2533,7 +2533,7 @@
         }
 
         function loadInitialState() {
-            const keys = ['family_finance_pro_v15', 'family_finance_pro_v14', 'family_finance_pro_v13', 'family_finance_pro_v12', 'family_finance_pro_v11', 'family_finance_pro_v10', 'family_finance_pro_v9', 'family_finance_pro_v8', 'family_finance_pro_v7', 'family_finance_pro_v6', 'family_finance_pro_v5'];
+            const keys = ['family_finance_pro_v16', 'family_finance_pro_v15', 'family_finance_pro_v14', 'family_finance_pro_v13', 'family_finance_pro_v12', 'family_finance_pro_v11', 'family_finance_pro_v10', 'family_finance_pro_v9', 'family_finance_pro_v8', 'family_finance_pro_v7', 'family_finance_pro_v6', 'family_finance_pro_v5'];
             for (let i = 0; i < keys.length; i++) {
                 try {
                     const txt = localStorage.getItem(keys[i]);
@@ -2722,7 +2722,7 @@
                 state.pendingSyncCount = (Number(state.pendingSyncCount) || 0) + 1;
             }
             try {
-                localStorage.setItem('family_finance_pro_v15', JSON.stringify(state));
+                localStorage.setItem('family_finance_pro_v16', JSON.stringify(state));
             } catch (e) {}
             renderAll();
             if (markPending && hasCloudConfig() && navigator.onLine) {
@@ -4530,14 +4530,14 @@
                     + (state.categories.length > 1 ? '<button type="button" class="tx-act-btn del" onclick="deleteCategory(\'' + c.id + '\')">✕</button>' : '')
                     + '</div></div>'
                     + '<div style="display:grid; grid-template-columns:1fr 1.35fr; gap:6px; align-items:center;">'
-                    + '<input type="number" value="' + (c.limit || 0) + '" title="Лимит в месяц" onchange="updateCategoryLimit(\'' + c.id + '\', this.value)" style="width:100%; padding:6px 8px; border-radius:8px; border:1px solid var(--border); background:var(--bg-card); color:var(--text-primary); font-size:12.5px; font-weight:700;">'
+                    + '<input type="number" inputmode="decimal" placeholder="0" value="' + (Number(c.limit) > 0 ? c.limit : '') + '" title="Лимит в месяц" onchange="updateCategoryLimit(\'' + c.id + '\', this.value)" style="width:100%; padding:6px 8px; border-radius:8px; border:1px solid var(--border); background:var(--bg-card); color:var(--text-primary); font-size:12.5px; font-weight:700;">'
                     + '<select onchange="updateCategoryRolloverMode(\'' + c.id + '\', this.value)" style="width:100%; padding:6px 8px; border-radius:8px; border:1px solid var(--border); background:var(--bg-card); color:var(--text-primary); font-size:11.5px; font-weight:700;">'
                     + '<option value="fund"' + (m === 'fund' ? ' selected' : '') + '>📦 В фонд категории</option>'
                     + '<option value="reserve"' + (m === 'reserve' ? ' selected' : '') + '>🏦 В общий резерв</option>'
                     + '<option value="none"' + (m === 'none' ? ' selected' : '') + '>⏭ Не переносить</option>'
                     + '</select></div>'
                     + (Number(c.fundBalance) > 0
-                        ? '<div style="display:flex; align-items:center; justify-content:space-between; margin-top:6px; font-size:11px; color:var(--text-secondary);"><span>Накоплено в фонде:</span><input type="number" value="' + Math.round(c.fundBalance) + '" onchange="updateCategoryFundBalance(\'' + c.id + '\', this.value)" style="width:95px; padding:3px 6px; border-radius:7px; border:1px solid var(--border); background:var(--bg-card); color:var(--accent); font-size:11.5px; font-weight:800; text-align:right;"></div>'
+                        ? '<div style="display:flex; align-items:center; justify-content:space-between; margin-top:6px; font-size:11px; color:var(--text-secondary);"><span>Накоплено в фонде:</span><input type="number" inputmode="decimal" placeholder="0" value="' + (Math.round(c.fundBalance) > 0 ? Math.round(c.fundBalance) : '') + '" onchange="updateCategoryFundBalance(\'' + c.id + '\', this.value)" style="width:95px; padding:3px 6px; border-radius:7px; border:1px solid var(--border); background:var(--bg-card); color:var(--accent); font-size:11.5px; font-weight:800; text-align:right;"></div>'
                         : '')
                     + '</div>';
             }).join('');
@@ -4580,7 +4580,8 @@
             e.preventDefault();
             const icon = document.getElementById('newCatIcon').value.trim() || '🏷️';
             const name = document.getElementById('newCatName').value.trim();
-            const limit = parseFloat(document.getElementById('newCatLimit').value) || 10000;
+            const rawNewCatLim = document.getElementById('newCatLimit').value.trim();
+            const limit = rawNewCatLim === '' ? 0 : Math.max(0, parseFloat(rawNewCatLim) || 0);
             const rolloverMode = document.getElementById('newCatRolloverMode') ? document.getElementById('newCatRolloverMode').value : 'fund';
             if (!name) return;
             const palette = ['#0F766E', '#3B82F6', '#8B5CF6', '#F59E0B', '#EC4899', '#10B981', '#EF4444'];
@@ -4590,6 +4591,7 @@
                 rolloverMode: rolloverMode, fundBalance: 0, fundMonthlyLog: {}
             });
             document.getElementById('newCatName').value = '';
+            document.getElementById('newCatLimit').value = '';
             saveState();
             renderCategoriesEditor();
             showToast('✅ Категория «' + name + '» добавлена');
@@ -4640,7 +4642,8 @@
             const c = state.categories.find(function(x) { return x.id === catId; });
             if (!c) return;
             document.getElementById('rolloverCatId').value = catId;
-            document.getElementById('rolloverAmount').value = Math.round(remaining);
+            const rollRem = Math.round(remaining);
+            document.getElementById('rolloverAmount').value = rollRem > 0 ? rollRem : '';
             document.getElementById('rolloverInfoText').innerText = 'По категории «' + c.name + '» остался неиспользованный лимит ' + formatMoney(remaining) + '. Куда направить?';
             document.getElementById('rolloverDoTransfer').checked = (state.fundsAccountId !== state.fundsSourceAccountId) || (state.reserveAccountId !== state.fundsSourceAccountId);
             const gWrap = document.getElementById('rolloverGoalWrap');
@@ -4741,7 +4744,8 @@
             document.getElementById('fundsSourceAccountSelect').value = state.fundsSourceAccountId || state.accounts[0].id;
             document.getElementById('monthCloseModeSelect').value = state.monthCloseMode || 'manual';
             document.getElementById('monthCloseDayInput').value = state.monthCloseDay || 1;
-            document.getElementById('generalReserveEditInput').value = Math.round(getEffectiveGeneralReserve());
+            const effReserveVal = Math.round(getEffectiveGeneralReserve());
+            document.getElementById('generalReserveEditInput').value = effReserveVal > 0 ? effReserveVal : '';
             const dedSetEl = document.getElementById('deductOverrunSettingInput');
             if (dedSetEl) dedSetEl.checked = state.deductOverrunOnClose !== false;
             toggleMonthCloseDayUI();
@@ -4891,7 +4895,7 @@
                     + '<input type="checkbox" class="cm-chk" data-cid="' + it.cat.id + '" data-mode="' + it.mode + '" checked onchange="updateCloseMonthTotals()" style="width:18px; height:18px;">'
                     + '<div style="min-width:0;"><div style="font-size:13px; font-weight:700;">' + it.cat.icon + ' ' + it.cat.name + '</div>'
                     + '<div style="font-size:10.5px; color:var(--text-secondary);">' + badge + '</div></div></label>'
-                    + '<input type="number" class="form-input cm-amt" data-cid="' + it.cat.id + '" value="' + it.leftover + '" oninput="updateCloseMonthTotals()" style="width:96px; padding:6px 8px; font-size:13.5px; text-align:right;">'
+                    + '<input type="number" inputmode="decimal" placeholder="0" class="form-input cm-amt" data-cid="' + it.cat.id + '" value="' + (it.leftover > 0 ? it.leftover : '') + '" oninput="updateCloseMonthTotals()" style="width:96px; padding:6px 8px; font-size:13.5px; text-align:right;">'
                     + '</div>';
             }).join('');
             updateCloseMonthTotals();
@@ -5077,7 +5081,7 @@
                 ? pool.accounts.map(function(a) { return escapeHtmlSimple(a.icon + ' ' + a.name) + ' (' + formatMoney(a.balance) + ')'; }).join(', ')
                 : 'нет счетов типа Карта/Наличные';
 
-            document.getElementById('rebalanceBudgetInput').value = suggestedBudget;
+            document.getElementById('rebalanceBudgetInput').value = suggestedBudget > 0 ? suggestedBudget : '';
             document.getElementById('rebalanceContextInfo').innerHTML =
                 'Карты и наличные: <strong>' + formatMoney(poolBal) + '</strong>'
                 + ' • Обязат. платежи: <strong>' + formatMoney(unpaidOblig) + '</strong><br>'
@@ -5110,7 +5114,7 @@
                     + '<div style="font-size:10.5px; color:var(--text-secondary);">Потрачено: <strong>' + formatMoney(spent) + '</strong> • База: ' + formatMoney(c.limit || 0) + '</div>'
                     + reasonHtml
                     + '</div>'
-                    + '<input type="number" class="form-input reb-lim-inp" data-cid="' + c.id + '" data-spent="' + spent + '" value="' + eff + '" oninput="updateRebalanceTotals()" style="width:102px; padding:6px 8px; font-size:13.5px; text-align:right;">'
+                    + '<input type="number" inputmode="decimal" placeholder="0" class="form-input reb-lim-inp" data-cid="' + c.id + '" data-spent="' + spent + '" value="' + (eff > 0 ? eff : '') + '" oninput="updateRebalanceTotals()" style="width:102px; padding:6px 8px; font-size:13.5px; text-align:right;">'
                     + '</div></div>';
             }).join('');
             updateRebalanceTotals();
@@ -5206,7 +5210,7 @@
 
             document.querySelectorAll('.reb-lim-inp').forEach(function(inp) {
                 const cid = inp.getAttribute('data-cid');
-                if (results[cid] !== undefined) inp.value = results[cid];
+                if (results[cid] !== undefined) inp.value = results[cid] > 0 ? results[cid] : '';
             });
             const aiBox = document.getElementById('rebalanceAiSummary');
             aiBox.style.display = 'none';
@@ -5262,7 +5266,7 @@
                 renderRebalanceList(spentMap, reasonsMap);
                 document.querySelectorAll('.reb-lim-inp').forEach(function(inp) {
                     const cid = inp.getAttribute('data-cid');
-                    if (aiLimitsMap[cid] !== undefined) inp.value = aiLimitsMap[cid];
+                    if (aiLimitsMap[cid] !== undefined) inp.value = aiLimitsMap[cid] > 0 ? aiLimitsMap[cid] : '';
                 });
                 aiBox.innerHTML = '<strong>🤖 Совет Gemini:</strong> ' + escapeHtmlSimple(ai.summary || 'Лимиты оптимизированы под текущий остаток карты с учётом приоритетов.');
                 updateRebalanceTotals();
@@ -6018,7 +6022,11 @@
             const inp = document.getElementById('txAmountField');
             const prevBox = document.getElementById('txCalcPreview');
             const prevVal = document.getElementById('txCalcPreviewVal');
-            const raw = inp ? String(inp.value || '') : '';
+            let raw = inp ? String(inp.value || '') : '';
+            if (inp && /^0\d/.test(raw)) {
+                raw = raw.replace(/^0+(\d)/, '$1');
+                inp.value = raw;
+            }
             const hasOp = /[+\-*×/÷−]/.test(raw.slice(1));
             if (prevBox && prevVal) {
                 if (hasOp) {
@@ -6053,8 +6061,15 @@
                 if (!val) return;
                 if (/[+\-*/]$/.test(val)) inp.value = val.slice(0, -1) + key;
                 else inp.value = val + key;
+            } else if (key === '00') {
+                if (!val || val === '0') inp.value = '0';
+                else inp.value = val + '00';
+            } else if (key === '0') {
+                if (val === '0') inp.value = '0';
+                else inp.value = val + '0';
             } else {
-                inp.value = val + key;
+                if (val === '0') inp.value = key;
+                else inp.value = val + key;
             }
             onTxAmountInput();
         }
@@ -6661,7 +6676,7 @@
         function applyAiReceiptToModal() {
             if (!lastAiReceiptData) return;
             openTxModal('expense');
-            if (lastAiReceiptData.total > 0) document.getElementById('txAmountField').value = lastAiReceiptData.total;
+            if (lastAiReceiptData.total > 0) { document.getElementById('txAmountField').value = lastAiReceiptData.total; onTxAmountInput(); }
             document.getElementById('txCategoryField').value = lastAiReceiptData.mainCategory;
             document.getElementById('txNoteField').value = lastAiReceiptData.merchant;
             if (lastAiReceiptData.secondCategory && lastAiReceiptData.secondCategorySum > 0 && lastAiReceiptData.secondCategorySum < lastAiReceiptData.total) {
@@ -6689,7 +6704,7 @@
 
         function prefillTxFromScan(amount, cat, note) {
             openTxModal('expense');
-            if (amount > 0) document.getElementById('txAmountField').value = amount;
+            if (amount > 0) { document.getElementById('txAmountField').value = amount; onTxAmountInput(); }
             document.getElementById('txCategoryField').value = cat;
             document.getElementById('txNoteField').value = note;
         }
@@ -7777,7 +7792,8 @@
             document.getElementById('editAccountId').value = acc ? acc.id : '';
             document.getElementById('accNameInput').value = acc ? acc.name : '';
             document.getElementById('accTypeInput').value = (acc && acc.isDebt) ? 'debt' : 'regular';
-            document.getElementById('accBalanceInput').value = acc ? (acc.isDebt ? Math.abs(acc.balance) : acc.balance) : '';
+            const accDisplayBal = acc ? (acc.isDebt ? Math.abs(Number(acc.balance) || 0) : (Number(acc.balance) || 0)) : 0;
+            document.getElementById('accBalanceInput').value = (acc && accDisplayBal !== 0) ? accDisplayBal : '';
             document.getElementById('accIconInput').value = acc ? (acc.icon || '💳') : '💳';
             document.getElementById('accHiddenInput').checked = Boolean(acc && acc.hiddenFromTotal);
             document.getElementById('accReorderRow').style.display = (acc && state.accounts.length > 1) ? 'grid' : 'none';
@@ -7834,7 +7850,8 @@
             savedInp.style.opacity = isSync ? '0.68' : '1';
             if (isSync && accSel) {
                 const acc = state.accounts.find(function(a) { return a.id === accSel.value; });
-                savedInp.value = acc ? Math.max(0, Math.round(Number(acc.balance || 0))) : 0;
+                const syncedBal = acc ? Math.max(0, Math.round(Number(acc.balance || 0))) : 0;
+                savedInp.value = syncedBal > 0 ? syncedBal : '';
             }
         }
 
@@ -7845,7 +7862,8 @@
             document.getElementById('editGoalId').value = g ? g.id : '';
             document.getElementById('goalNameInput').value = g ? g.name : '';
             document.getElementById('goalTargetInput').value = g ? g.target : '';
-            document.getElementById('goalSavedInput').value = g ? getGoalSavedAmount(g) : 0;
+            const gSavedVal = g ? getGoalSavedAmount(g) : 0;
+            document.getElementById('goalSavedInput').value = gSavedVal > 0 ? gSavedVal : '';
             document.getElementById('goalDeadlineInput').value = (g && g.deadline) ? g.deadline : '';
             if (g && g.linkedAccountId) document.getElementById('goalAccountSelect').value = g.linkedAccountId;
             const syncChk = document.getElementById('goalSyncAccountInput');
@@ -8983,7 +9001,21 @@
         }
 
         // Запуск приложения, автоподтягивание данных из GitHub Gist и запуск автоопераций/автозакрытия
+        // Умная защита от лишнего ведущего нуля во всех числовых полях (v16)
+        // Не трогает "0", не трогает "0.5", не очищает ненулевые значения при редактировании — убирает только "05" -> "5"
+        function initSmartZeroInputs() {
+            document.addEventListener('input', function(e) {
+                const el = e.target;
+                if (!el || el.tagName !== 'INPUT' || el.type !== 'number') return;
+                const val = String(el.value || '');
+                if (/^-?0\d/.test(val)) {
+                    el.value = val.replace(/^(-?)0+(\d)/, '$1$2');
+                }
+            });
+        }
+
         detectNativeIosSwitchSupport();
+        initSmartZeroInputs();
         initAccountDragReorder();
         initBottomSheetSwipeDismiss();
         initPullToRefresh();
