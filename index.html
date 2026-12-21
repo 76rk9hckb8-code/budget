@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v15.1</title>
+    <title>Family Finance Pro v15.2</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -366,20 +366,131 @@
             background: linear-gradient(135deg, rgba(20, 184, 166, 0.1) 0%, rgba(15, 118, 110, 0.16) 100%);
             border: 1px solid rgba(20, 184, 166, 0.22);
             border-radius: 20px;
-            padding: 13px 15px;
+            padding: 12px 14px;
             margin: 10px 0 14px;
-            display: flex;
-            gap: 11px;
-            align-items: flex-start;
+            cursor: pointer;
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+        .mentor-card.warn {
+            background: rgba(245, 158, 11, 0.1);
+            border-color: rgba(245, 158, 11, 0.3);
         }
         .mentor-card.danger {
             background: rgba(239, 68, 68, 0.09);
             border-color: rgba(239, 68, 68, 0.28);
         }
-        .mentor-icon { width: 36px; height: 36px; border-radius: 12px; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
-        .mentor-card.danger .mentor-icon { background: var(--expense); }
-        .mentor-title { font-size: 12.5px; font-weight: 800; color: var(--text-primary); margin-bottom: 2px; }
-        .mentor-text { font-size: 12px; line-height: 1.42; color: var(--text-secondary); }
+        .radar-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 7px;
+        }
+        .radar-head-left {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+        .radar-count-pill {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 99px;
+            background: rgba(20, 184, 166, 0.18);
+            color: var(--accent);
+            white-space: nowrap;
+        }
+        .mentor-card.warn .radar-count-pill {
+            background: rgba(245, 158, 11, 0.2);
+            color: #D97706;
+        }
+        .mentor-card.danger .radar-count-pill {
+            background: rgba(239, 68, 68, 0.16);
+            color: var(--expense);
+        }
+        .radar-head-right {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-shrink: 0;
+        }
+        .radar-dots {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .radar-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 99px;
+            background: var(--text-muted);
+            opacity: 0.38;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            transition: width 0.2s ease, opacity 0.2s ease, background-color 0.2s ease;
+        }
+        .radar-dot.active {
+            width: 14px;
+            opacity: 1;
+            background: var(--accent);
+        }
+        .mentor-card.warn .radar-dot.active { background: var(--warning); }
+        .mentor-card.danger .radar-dot.active { background: var(--expense); }
+        .radar-open-hint {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+        .radar-track {
+            display: flex;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        .radar-track::-webkit-scrollbar { display: none; }
+        .radar-slide {
+            flex: 0 0 100%;
+            width: 100%;
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding-right: 2px;
+        }
+        .mentor-icon { width: 34px; height: 34px; border-radius: 11px; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+        .mentor-icon.sev-danger { background: var(--expense); }
+        .mentor-icon.sev-warn { background: var(--warning); }
+        .mentor-icon.sev-ok { background: var(--income); }
+        .mentor-icon.sev-info { background: var(--accent); }
+        .mentor-title { font-size: 12.5px; font-weight: 800; color: var(--text-primary); }
+        .mentor-text { font-size: 12px; line-height: 1.42; color: var(--text-secondary); min-width: 0; flex: 1; }
+        .radar-modal-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 11px 12px;
+            border-radius: 15px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            margin-bottom: 8px;
+        }
+        .radar-modal-item.sev-danger {
+            background: rgba(239, 68, 68, 0.08);
+            border-color: rgba(239, 68, 68, 0.25);
+        }
+        .radar-modal-item.sev-warn {
+            background: rgba(245, 158, 11, 0.09);
+            border-color: rgba(245, 158, 11, 0.28);
+        }
+        .radar-modal-item.sev-ok {
+            background: rgba(16, 185, 129, 0.1);
+            border-color: rgba(16, 185, 129, 0.26);
+        }
 
         .summary-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 12px; }
         .stat-box { padding-left: 11px; border-left: 3px solid var(--income); }
@@ -696,7 +807,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v15.1</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v15.2</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -767,12 +878,23 @@
             </div>
             <div class="accounts-scroll" id="accountsStrip"></div>
 
-            <!-- Финансовый радар -->
-            <div class="mentor-card" id="mentorCardBox">
-                <div class="mentor-icon" id="mentorIcon">🧠</div>
-                <div style="flex:1;">
-                    <div class="mentor-title">Финансовый радар</div>
-                    <div class="mentor-text" id="mentorAdviceText">Анализирую темп расходов и обязательные платежи...</div>
+            <!-- Финансовый радар (карусель с автопрокруткой, свайпом и раскрытием шторки) -->
+            <div class="mentor-card clickable" id="mentorCardBox" onclick="onRadarCardClick(event)">
+                <div class="radar-head">
+                    <div class="radar-head-left">
+                        <span class="mentor-title">Финансовый радар</span>
+                        <span id="radarCountPill" class="radar-count-pill">Проверка...</span>
+                    </div>
+                    <div class="radar-head-right">
+                        <div id="radarDots" class="radar-dots"></div>
+                        <span class="radar-open-hint">Все ›</span>
+                    </div>
+                </div>
+                <div class="radar-track" id="radarTrack" ontouchstart="onRadarTouchStart(event)" ontouchmove="onRadarTouchMove(event)" ontouchend="onRadarTouchEnd()" onscroll="onRadarTrackScroll()">
+                    <div class="radar-slide">
+                        <div class="mentor-icon sev-info">🧠</div>
+                        <div class="mentor-text">Анализирую темп расходов и обязательные платежи...</div>
+                    </div>
                 </div>
             </div>
 
@@ -1135,7 +1257,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v15.1</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v15.2</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -1871,6 +1993,20 @@
         </div>
     </div>
 
+    <!-- 15b. Финансовый радар (шторка со всеми сигналами, пульсом месяца и скрытием) -->
+    <div id="modal-radar" class="modal-backdrop" onclick="closeModalOnBg(event, 'modal-radar')">
+        <div class="bottom-sheet" style="max-height:86vh;">
+            <div class="sheet-handle"></div>
+            <div class="sheet-title">
+                <span>🧠 Финансовый радар</span>
+                <button type="button" class="btn-text" onclick="closeModal('modal-radar')">Закрыть</button>
+            </div>
+            <div id="radarPulseBox" style="margin-bottom:12px;"></div>
+            <div id="radarModalActiveList"></div>
+            <div id="radarModalDismissedWrap" style="display:none; margin-top:10px;"></div>
+        </div>
+    </div>
+
     <!-- 16. Уведомления -->
     <div id="modal-notifs" class="modal-backdrop" onclick="closeModalOnBg(event, 'modal-notifs')">
         <div class="bottom-sheet">
@@ -1934,6 +2070,7 @@
                 reserveAccountId: 'acc_3',
                 fundsSourceAccountId: 'acc_1',
                 monthlyLimitOverrides: {},
+                radarDismissed: {},
                 monthCloseMode: 'manual',
                 monthCloseDay: 1,
                 deductOverrunOnClose: true,
@@ -2052,6 +2189,9 @@
             if (!s.monthlyLimitOverrides || typeof s.monthlyLimitOverrides !== 'object') {
                 s.monthlyLimitOverrides = {};
             }
+            if (!s.radarDismissed || typeof s.radarDismissed !== 'object') {
+                s.radarDismissed = {};
+            }
             if (s.monthCloseMode !== 'auto' && s.monthCloseMode !== 'manual') s.monthCloseMode = 'manual';
             s.monthCloseDay = Math.min(31, Math.max(1, parseInt(s.monthCloseDay, 10) || 1));
             if (typeof s.deductOverrunOnClose !== 'boolean') s.deductOverrunOnClose = true;
@@ -2095,6 +2235,14 @@
         let lastAiReceiptData = null;
         let lastPdfReconcileData = null;
         let currentCloseMonthOverrun = 0;
+        let lastRadarModel = null;
+        let radarActiveIdx = 0;
+        let radarAutoTimer = null;
+        let radarResumeTimer = null;
+        let radarUserInteracting = false;
+        let radarTouchStartX = 0;
+        let radarSwipeMoved = false;
+        let radarShowHiddenInModal = false;
         let lastVoiceParsed = [];
         let lastDeletedTx = null;
         let toastTimer = null;
@@ -2675,6 +2823,500 @@
             showToast('✅ Расчет лимита обновлен');
         }
 
+        // ==================== ФИНАНСОВЫЙ РАДАР: КАРУСЕЛЬ И ШТОРКА (v15.2) ====================
+        function getRadarDismissedList(mKey) {
+            const map = state.radarDismissed && typeof state.radarDismissed === 'object' ? state.radarDismissed : {};
+            const arr = map[mKey];
+            return Array.isArray(arr) ? arr : [];
+        }
+
+        function buildFinancialRadarData(safe, monthExp, prevMonthExp, catTotals, currentDay, daysInMonth, mKey) {
+            const now = new Date();
+            const alerts = [];
+
+            // 1. Риск кассового разрыва
+            if (safe.cashGap) {
+                alerts.push({
+                    id: 'cashgap',
+                    severity: 'danger',
+                    icon: '🚨',
+                    title: 'Риск кассового разрыва',
+                    text: 'На свободных счетах ' + formatMoney(safe.liquidBalance) + ', а обязательных платежей впереди на ' + formatMoney(safe.unpaidSubs) + '.',
+                    actionType: 'rebalance',
+                    actionLabel: '⚖️ Выровнять',
+                    dismissible: true
+                });
+            }
+
+            // 2. Незакрытый прошлый месяц (при ручном режиме)
+            if (state.monthCloseMode === 'manual') {
+                const prevD = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+                const prevKey = prevD.getFullYear() + '-' + (prevD.getMonth() + 1);
+                if (!(state.closedMonthKeys || []).includes(prevKey)) {
+                    const hasPrevTx = state.transactions.some(function(t) {
+                        const d = new Date(t.date);
+                        return d.getFullYear() === prevD.getFullYear() && d.getMonth() === prevD.getMonth();
+                    });
+                    if (hasPrevTx) {
+                        const prevLeftovers = computeMonthCategoryLeftovers(prevD.getFullYear(), prevD.getMonth());
+                        const prevSum = prevLeftovers.reduce(function(sum, it) { return sum + it.leftover; }, 0);
+                        if (prevSum > 0) {
+                            const prevName = prevD.toLocaleDateString('ru-RU', { month: 'long' });
+                            alerts.push({
+                                id: 'closeprev_' + prevKey,
+                                severity: 'info',
+                                icon: '♻️',
+                                title: 'Не закрыт прошлый месяц',
+                                text: 'За ' + prevName + ' осталось ' + formatMoney(prevSum) + ' к переносу в фонды и резерв.',
+                                actionType: 'close_month',
+                                actionLabel: 'Закрыть',
+                                dismissible: true
+                            });
+                        }
+                    }
+                }
+            }
+
+            // 3. Ручные напоминания (просроченные + ближайшие 5 дней)
+            (state.subscriptions || []).forEach(function(sub) {
+                if (sub.paidMonthKey === mKey) return;
+                const dueDay = Math.min(Number(sub.day) || 1, daysInMonth);
+                const diffDays = dueDay - currentDay;
+                if (diffDays < 0) {
+                    alerts.push({
+                        id: 'sub_' + sub.id,
+                        severity: 'danger',
+                        icon: '🔔',
+                        title: 'Просрочен платёж: ' + sub.name,
+                        text: 'Срок был ' + dueDay + '-го числа • ' + formatMoney(sub.amount) + '. Отметьте оплату.',
+                        actionType: 'pay_sub',
+                        actionParam: sub.id,
+                        actionLabel: 'Оплатить',
+                        dismissible: true
+                    });
+                } else if (diffDays <= 5) {
+                    const whenTxt = diffDays === 0 ? 'Сегодня' : (diffDays === 1 ? 'Завтра' : ('Через ' + diffDays + ' дн. (' + dueDay + '-го)'));
+                    alerts.push({
+                        id: 'sub_' + sub.id,
+                        severity: 'warn',
+                        icon: '🔔',
+                        title: whenTxt + ': ' + sub.name,
+                        text: 'К оплате ' + formatMoney(sub.amount) + '. Сумма зарезервирована в лимите.',
+                        actionType: 'pay_sub',
+                        actionParam: sub.id,
+                        actionLabel: 'Оплатить',
+                        dismissible: true
+                    });
+                }
+            });
+
+            // 4. Предстоящие автосписания (ближайшие 5 дней)
+            (state.autoOps || []).forEach(function(op) {
+                if (!op.active || op.type !== 'expense' || op.lastExecutedMonthKey === mKey) return;
+                const dueDay = Math.min(Number(op.day) || 1, daysInMonth);
+                const diffDays = dueDay - currentDay;
+                if (diffDays >= 0 && diffDays <= 5) {
+                    const whenTxt = diffDays === 0 ? 'Сегодня' : (diffDays === 1 ? 'Завтра' : (dueDay + '-го числа'));
+                    alerts.push({
+                        id: 'auto_' + op.id,
+                        severity: 'info',
+                        icon: '⚡',
+                        title: 'Автосписание (' + whenTxt + ')',
+                        text: '«' + op.name + '» на ' + formatMoney(op.amount) + ' спишется автоматически.',
+                        actionType: 'run_auto',
+                        actionParam: op.id,
+                        actionLabel: 'Провести',
+                        dismissible: true
+                    });
+                }
+            });
+
+            // 5. Категории: уже превышен лимит (сначала самые крупные перерасходы)
+            const overCats = [];
+            const paceCats = [];
+            state.categories.forEach(function(catObj) {
+                const lim = getEffectiveCategoryLimit(catObj, mKey);
+                const spent = Math.round(catTotals[catObj.name] || 0);
+                if (lim <= 0 || spent <= 0) return;
+                if (spent > lim) {
+                    overCats.push({ cat: catObj, lim: lim, spent: spent, diff: spent - lim });
+                } else {
+                    const projected = Math.round((spent / currentDay) * daysInMonth);
+                    if (projected > lim) {
+                        paceCats.push({ cat: catObj, lim: lim, spent: spent, projected: projected, diff: projected - lim });
+                    }
+                }
+            });
+
+            overCats.sort(function(a, b) { return b.diff - a.diff; });
+            paceCats.sort(function(a, b) { return b.diff - a.diff; });
+
+            overCats.forEach(function(o) {
+                alerts.push({
+                    id: 'cat_over_' + o.cat.id,
+                    severity: 'danger',
+                    icon: o.cat.icon || '⚠️',
+                    title: 'Превышен лимит: ' + o.cat.name,
+                    text: 'Потрачено ' + formatMoney(o.spent) + ' из ' + formatMoney(o.lim) + ' (перерасход +' + formatMoney(o.diff) + ').',
+                    actionType: 'cat_history',
+                    actionParam: o.cat.name,
+                    actionLabel: 'Траты ›',
+                    dismissible: true
+                });
+            });
+
+            paceCats.forEach(function(p) {
+                alerts.push({
+                    id: 'cat_pace_' + p.cat.id,
+                    severity: 'warn',
+                    icon: p.cat.icon || '📈',
+                    title: 'Темп трат: ' + p.cat.name,
+                    text: 'Потрачено ' + formatMoney(p.spent) + ' из ' + formatMoney(p.lim) + '. Прогноз: ' + formatMoney(p.projected) + ' (+' + formatMoney(p.diff) + ').',
+                    actionType: 'cat_history',
+                    actionParam: p.cat.name,
+                    actionLabel: 'Траты ›',
+                    dismissible: true
+                });
+            });
+
+            const dismissedIds = new Set(getRadarDismissedList(mKey));
+            const activeAlerts = alerts.filter(function(a) { return !dismissedIds.has(a.id); });
+            const hiddenAlerts = alerts.filter(function(a) { return dismissedIds.has(a.id); });
+
+            // Пульс месяца (общий прогноз и сравнение с прошлым месяцем)
+            const totalLimitsMonth = state.categories.reduce(function(sum, c) { return sum + getEffectiveCategoryLimit(c, mKey); }, 0);
+            const totalRegularExp = Object.keys(catTotals).reduce(function(sum, k) { return sum + Number(catTotals[k] || 0); }, 0);
+            const projectedTotalExp = Math.round((monthExp / Math.max(1, currentDay)) * daysInMonth);
+            const cmpDiff = prevMonthExp > 0 ? (monthExp - prevMonthExp) : 0;
+            const cmpPct = prevMonthExp > 0 ? Math.round((Math.abs(cmpDiff) / prevMonthExp) * 100) : 0;
+
+            let cmpShort = '';
+            if (prevMonthExp > 0) {
+                cmpShort = cmpDiff > 0
+                    ? (' Траты выше прошлого месяца на ' + formatMoney(cmpDiff) + ' (+' + cmpPct + '%).')
+                    : (' Экономия ' + formatMoney(Math.abs(cmpDiff)) + ' (−' + cmpPct + '%) к прошлому месяцу!');
+            }
+
+            const okFallback = {
+                id: 'ok_status',
+                severity: 'ok',
+                icon: '✅',
+                title: 'Бюджет в норме',
+                text: 'Сегодня можно безопасно потратить ' + formatMoney(safe.dailySafe) + '.' + cmpShort,
+                dismissible: false
+            };
+
+            const slides = activeAlerts.length > 0 ? activeAlerts : [okFallback];
+
+            return {
+                mKey: mKey,
+                slides: slides,
+                activeAlerts: activeAlerts,
+                hiddenAlerts: hiddenAlerts,
+                okFallback: okFallback,
+                pulse: {
+                    dailySafe: safe.dailySafe,
+                    monthExp: monthExp,
+                    prevMonthExp: prevMonthExp,
+                    cmpDiff: cmpDiff,
+                    cmpPct: cmpPct,
+                    projectedTotalExp: projectedTotalExp,
+                    totalLimitsMonth: totalLimitsMonth,
+                    totalRegularExp: totalRegularExp
+                }
+            };
+        }
+
+        function applyRadarSlideTheme(idx) {
+            const m = lastRadarModel;
+            const box = document.getElementById('mentorCardBox');
+            if (!m || !box) return;
+            const slide = m.slides[idx] || m.slides[0];
+            box.classList.remove('danger', 'warn');
+            if (slide && slide.severity === 'danger') box.classList.add('danger');
+            else if (slide && slide.severity === 'warn') box.classList.add('warn');
+
+            const dots = document.querySelectorAll('#radarDots .radar-dot');
+            dots.forEach(function(dot, i) {
+                dot.classList.toggle('active', i === idx);
+            });
+        }
+
+        function renderRadarCard() {
+            const m = lastRadarModel;
+            const track = document.getElementById('radarTrack');
+            const dotsEl = document.getElementById('radarDots');
+            const pillEl = document.getElementById('radarCountPill');
+            if (!m || !track) return;
+
+            const slides = m.slides;
+            if (radarActiveIdx >= slides.length) radarActiveIdx = 0;
+
+            if (pillEl) {
+                if (m.activeAlerts.length === 0) {
+                    pillEl.innerText = m.hiddenAlerts.length > 0 ? ('Норма • скрыто ' + m.hiddenAlerts.length) : 'Всё в норме';
+                } else if (m.activeAlerts.length === 1) {
+                    pillEl.innerText = '1 сигнал';
+                } else {
+                    pillEl.innerText = m.activeAlerts.length + ' сигнала';
+                }
+            }
+
+            track.innerHTML = slides.map(function(sl) {
+                return '<div class="radar-slide">'
+                    + '<div class="mentor-icon sev-' + sl.severity + '">' + sl.icon + '</div>'
+                    + '<div class="mentor-text"><strong style="color:var(--text-primary);">' + escapeHtmlSimple(sl.title) + ':</strong> ' + escapeHtmlSimple(sl.text) + '</div>'
+                    + '</div>';
+            }).join('');
+
+            if (dotsEl) {
+                if (slides.length > 1) {
+                    dotsEl.innerHTML = slides.map(function(sl, i) {
+                        return '<button type="button" class="radar-dot' + (i === radarActiveIdx ? ' active' : '') + '" aria-label="Слайд ' + (i + 1) + '" onclick="jumpToRadarSlide(event, ' + i + ')"></button>';
+                    }).join('');
+                } else {
+                    dotsEl.innerHTML = '';
+                }
+            }
+
+            if (radarActiveIdx > 0 && track.clientWidth > 0) {
+                track.scrollLeft = radarActiveIdx * track.clientWidth;
+            }
+            applyRadarSlideTheme(radarActiveIdx);
+            restartRadarAutoScroll();
+        }
+
+        function stopRadarAutoScroll() {
+            if (radarAutoTimer) {
+                clearInterval(radarAutoTimer);
+                radarAutoTimer = null;
+            }
+        }
+
+        function restartRadarAutoScroll() {
+            stopRadarAutoScroll();
+            const m = lastRadarModel;
+            if (!m || !m.slides || m.slides.length <= 1) return;
+            radarAutoTimer = setInterval(function() {
+                if (radarUserInteracting || document.hidden) return;
+                const homeView = document.getElementById('view-home');
+                const radarModal = document.getElementById('modal-radar');
+                if (!homeView || !homeView.classList.contains('active')) return;
+                if (radarModal && radarModal.classList.contains('open')) return;
+                const track = document.getElementById('radarTrack');
+                if (!track || track.clientWidth <= 0) return;
+                const count = (lastRadarModel && lastRadarModel.slides) ? lastRadarModel.slides.length : 0;
+                if (count <= 1) return;
+                const nextIdx = (radarActiveIdx + 1) % count;
+                radarActiveIdx = nextIdx;
+                track.scrollTo({ left: nextIdx * track.clientWidth, behavior: 'smooth' });
+                applyRadarSlideTheme(nextIdx);
+            }, 4600);
+        }
+
+        function onRadarTouchStart(e) {
+            radarUserInteracting = true;
+            radarSwipeMoved = false;
+            if (radarResumeTimer) { clearTimeout(radarResumeTimer); radarResumeTimer = null; }
+            if (e.touches && e.touches.length === 1) {
+                radarTouchStartX = e.touches[0].clientX;
+            }
+        }
+
+        function onRadarTouchMove(e) {
+            if (e.touches && e.touches.length === 1) {
+                if (Math.abs(e.touches[0].clientX - radarTouchStartX) > 10) {
+                    radarSwipeMoved = true;
+                }
+            }
+        }
+
+        function onRadarTouchEnd() {
+            if (radarResumeTimer) clearTimeout(radarResumeTimer);
+            radarResumeTimer = setTimeout(function() {
+                radarUserInteracting = false;
+            }, 6000);
+        }
+
+        function onRadarTrackScroll() {
+            const track = document.getElementById('radarTrack');
+            if (!track || track.clientWidth <= 0 || !lastRadarModel) return;
+            const idx = Math.max(0, Math.min(lastRadarModel.slides.length - 1, Math.round(track.scrollLeft / track.clientWidth)));
+            if (idx !== radarActiveIdx) {
+                radarActiveIdx = idx;
+                applyRadarSlideTheme(idx);
+            }
+        }
+
+        function jumpToRadarSlide(e, idx) {
+            if (e) e.stopPropagation();
+            const track = document.getElementById('radarTrack');
+            if (!track || !lastRadarModel) return;
+            radarUserInteracting = true;
+            if (radarResumeTimer) clearTimeout(radarResumeTimer);
+            radarResumeTimer = setTimeout(function() { radarUserInteracting = false; }, 6000);
+            radarActiveIdx = idx;
+            track.scrollTo({ left: idx * track.clientWidth, behavior: 'smooth' });
+            applyRadarSlideTheme(idx);
+        }
+
+        function onRadarCardClick(e) {
+            if (radarSwipeMoved) {
+                radarSwipeMoved = false;
+                return;
+            }
+            if (e && e.target && e.target.classList && e.target.classList.contains('radar-dot')) return;
+            openRadarModal();
+        }
+
+        function openRadarModal() {
+            haptic();
+            radarShowHiddenInModal = false;
+            renderRadarModal();
+            openModal('modal-radar');
+        }
+
+        function renderRadarModal() {
+            const m = lastRadarModel;
+            if (!m) return;
+            const pulseEl = document.getElementById('radarPulseBox');
+            const activeEl = document.getElementById('radarModalActiveList');
+            const hiddenWrap = document.getElementById('radarModalDismissedWrap');
+
+            // 1. Пульс месяца
+            const p = m.pulse;
+            let cmpHtml = '<span style="color:var(--text-muted);">Нет данных за прошлый мес.</span>';
+            if (p.prevMonthExp > 0) {
+                if (p.cmpDiff > 0) {
+                    cmpHtml = '<strong style="color:var(--expense);">+' + formatMoney(p.cmpDiff) + ' (+' + p.cmpPct + '%)</strong>';
+                } else {
+                    cmpHtml = '<strong style="color:var(--income);">−' + formatMoney(Math.abs(p.cmpDiff)) + ' (−' + p.cmpPct + '%)</strong>';
+                }
+            }
+            const projOver = p.totalLimitsMonth > 0 && p.projectedTotalExp > p.totalLimitsMonth;
+            if (pulseEl) {
+                pulseEl.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">'
+                    + '<div style="background:var(--bg-subtle); padding:9px 11px; border-radius:13px;">'
+                    + '<div style="font-size:10.5px; color:var(--text-secondary); font-weight:700;">📊 К прошлому месяцу</div>'
+                    + '<div style="font-size:13px; margin-top:3px;">' + cmpHtml + '</div></div>'
+                    + '<div style="background:var(--bg-subtle); padding:9px 11px; border-radius:13px;">'
+                    + '<div style="font-size:10.5px; color:var(--text-secondary); font-weight:700;">🔮 Прогноз трат за мес.</div>'
+                    + '<div style="font-size:13px; font-weight:800; margin-top:3px; color:' + (projOver ? 'var(--expense)' : 'var(--text-primary)') + ';">' + formatMoney(p.projectedTotalExp) + '</div>'
+                    + (p.totalLimitsMonth > 0 ? '<div style="font-size:10px; color:var(--text-muted);">План: ' + formatMoney(p.totalLimitsMonth) + '</div>' : '')
+                    + '</div></div>';
+            }
+
+            // 2. Активные уведомления радара
+            if (activeEl) {
+                if (m.activeAlerts.length === 0) {
+                    activeEl.innerHTML = '<div class="radar-modal-item sev-ok">'
+                        + '<div class="mentor-icon sev-ok">✅</div>'
+                        + '<div style="flex:1; min-width:0;">'
+                        + '<div style="font-size:13px; font-weight:800; color:var(--text-primary);">' + escapeHtmlSimple(m.okFallback.title) + '</div>'
+                        + '<div style="font-size:12px; color:var(--text-secondary); margin-top:2px; line-height:1.4;">' + escapeHtmlSimple(m.okFallback.text) + '</div>'
+                        + '</div></div>';
+                } else {
+                    activeEl.innerHTML = '<div style="font-size:11px; font-weight:800; color:var(--text-secondary); text-transform:uppercase; margin-bottom:7px;">Активные сигналы (' + m.activeAlerts.length + ')</div>'
+                        + m.activeAlerts.map(function(al) {
+                            const encId = encodeURIComponent(al.id);
+                            const encParam = encodeURIComponent(al.actionParam || '');
+                            const actBtn = al.actionType
+                                ? '<button type="button" class="chip-btn selected" style="padding:5px 9px; font-size:11px;" onclick="executeRadarAction(\'' + al.actionType + '\', decodeURIComponent(\'' + encParam + '\'))">' + escapeHtmlSimple(al.actionLabel || 'Открыть') + '</button>'
+                                : '';
+                            return '<div class="radar-modal-item sev-' + al.severity + '">'
+                                + '<div class="mentor-icon sev-' + al.severity + '">' + al.icon + '</div>'
+                                + '<div style="flex:1; min-width:0;">'
+                                + '<div style="display:flex; align-items:flex-start; justify-content:space-between; gap:6px;">'
+                                + '<div style="font-size:12.5px; font-weight:800; color:var(--text-primary); line-height:1.3;">' + escapeHtmlSimple(al.title) + '</div>'
+                                + (al.dismissible ? '<button type="button" class="tx-act-btn" title="Скрыть в этом месяце" style="flex-shrink:0;" onclick="dismissRadarAlert(decodeURIComponent(\'' + encId + '\'))">✕</button>' : '')
+                                + '</div>'
+                                + '<div style="font-size:11.5px; color:var(--text-secondary); margin-top:3px; line-height:1.4;">' + escapeHtmlSimple(al.text) + '</div>'
+                                + (actBtn ? '<div style="margin-top:7px;">' + actBtn + '</div>' : '')
+                                + '</div></div>';
+                        }).join('');
+                }
+            }
+
+            // 3. Скрытые в этом месяце
+            if (hiddenWrap) {
+                if (m.hiddenAlerts.length === 0) {
+                    hiddenWrap.style.display = 'none';
+                    hiddenWrap.innerHTML = '';
+                } else {
+                    hiddenWrap.style.display = 'block';
+                    let hHtml = '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">'
+                        + '<button type="button" class="btn-text" style="padding:4px 0; font-size:12px; color:var(--text-secondary);" onclick="toggleRadarHiddenSection()">'
+                        + (radarShowHiddenInModal ? '▾ Скрыть убранные (' : '▸ Скрытые в этом месяце (') + m.hiddenAlerts.length + ')</button>'
+                        + '<button type="button" class="btn-text" style="padding:4px 0; font-size:11.5px;" onclick="restoreAllRadarAlerts()">↩️ Вернуть все</button></div>';
+                    if (radarShowHiddenInModal) {
+                        hHtml += '<div style="margin-top:6px;">' + m.hiddenAlerts.map(function(al) {
+                            const encId = encodeURIComponent(al.id);
+                            return '<div class="radar-modal-item" style="opacity:0.74; padding:9px 11px;">'
+                                + '<div style="font-size:16px; flex-shrink:0;">' + al.icon + '</div>'
+                                + '<div style="flex:1; min-width:0;">'
+                                + '<div style="font-size:12px; font-weight:700;">' + escapeHtmlSimple(al.title) + '</div>'
+                                + '<div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">' + escapeHtmlSimple(al.text) + '</div></div>'
+                                + '<button type="button" class="chip-btn" style="padding:5px 8px; font-size:11px; flex-shrink:0;" onclick="restoreRadarAlert(decodeURIComponent(\'' + encId + '\'))">Вернуть</button>'
+                                + '</div>';
+                        }).join('') + '</div>';
+                    }
+                    hiddenWrap.innerHTML = hHtml;
+                }
+            }
+        }
+
+        function dismissRadarAlert(alertId) {
+            const mKey = currentMonthKey();
+            if (!state.radarDismissed || typeof state.radarDismissed !== 'object') state.radarDismissed = {};
+            if (!Array.isArray(state.radarDismissed[mKey])) state.radarDismissed[mKey] = [];
+            if (state.radarDismissed[mKey].indexOf(alertId) === -1) {
+                state.radarDismissed[mKey].push(alertId);
+            }
+            radarActiveIdx = 0;
+            saveState(true);
+            showToast('👁 Уведомление скрыто до конца месяца');
+        }
+
+        function restoreRadarAlert(alertId) {
+            const mKey = currentMonthKey();
+            if (state.radarDismissed && Array.isArray(state.radarDismissed[mKey])) {
+                state.radarDismissed[mKey] = state.radarDismissed[mKey].filter(function(id) { return id !== alertId; });
+            }
+            saveState(true);
+            showToast('↩️ Уведомление возвращено в радар');
+        }
+
+        function restoreAllRadarAlerts() {
+            const mKey = currentMonthKey();
+            if (state.radarDismissed && state.radarDismissed[mKey]) {
+                state.radarDismissed[mKey] = [];
+            }
+            radarShowHiddenInModal = false;
+            saveState(true);
+            showToast('↩️ Все уведомления возвращены');
+        }
+
+        function toggleRadarHiddenSection() {
+            radarShowHiddenInModal = !radarShowHiddenInModal;
+            renderRadarModal();
+        }
+
+        function executeRadarAction(actionType, param) {
+            closeModal('modal-radar');
+            const mKey = currentMonthKey();
+            if (actionType === 'cat_history' && param) {
+                openCategoryHistory(param, mKey);
+            } else if (actionType === 'pay_sub' && param) {
+                openPaySubModal(param);
+            } else if (actionType === 'run_auto' && param) {
+                runSingleAutoOpNow(param);
+            } else if (actionType === 'close_month') {
+                openCloseMonthModal();
+            } else if (actionType === 'rebalance') {
+                openRebalanceModal();
+            }
+        }
+
         // ==================== ГЛАВНЫЙ РЕНДЕР ====================
         function renderSyncBadge() {
             const pill = document.getElementById('syncPill');
@@ -2816,49 +3458,13 @@
                     catTotals[t.category] = (catTotals[t.category] || 0) + Number(t.amount || 0);
                 });
 
-                const mentorBox = document.getElementById('mentorCardBox');
-                const mentorIcon = document.getElementById('mentorIcon');
-                const mentorEl = document.getElementById('mentorAdviceText');
                 const mKey = currentMonthKey();
-                let radarMsg = '';
-                let isDanger = false;
-
-                if (safe.cashGap) {
-                    isDanger = true;
-                    radarMsg = '🚨 <strong>Риск кассового разрыва!</strong> На свободных счетах ' + formatMoney(safe.liquidBalance) + ', а обязательных платежей впереди на ' + formatMoney(safe.unpaidSubs) + '.';
+                lastRadarModel = buildFinancialRadarData(safe, monthExp, prevMonthExp, catTotals, currentDay, daysInMonth, mKey);
+                renderRadarCard();
+                const radarModalEl = document.getElementById('modal-radar');
+                if (radarModalEl && radarModalEl.classList.contains('open')) {
+                    renderRadarModal();
                 }
-                if (!radarMsg) {
-                    state.subscriptions.forEach(function(sub) {
-                        if (sub.paidMonthKey !== mKey && sub.day >= currentDay && (sub.day - currentDay) <= 2 && !radarMsg) {
-                            radarMsg = '🔔 <strong>Скоро платёж:</strong> ' + sub.day + '-го числа «' + sub.name + '» (' + formatMoney(sub.amount) + '). Сумма зарезервирована.';
-                        }
-                    });
-                }
-                if (!radarMsg) {
-                    state.categories.forEach(function(catObj) {
-                        const lim = getEffectiveCategoryLimit(catObj, mKey);
-                        const spent = catTotals[catObj.name] || 0;
-                        const projected = Math.round((spent / currentDay) * daysInMonth);
-                        if (lim > 0 && projected > lim && spent > 0 && !radarMsg) {
-                            isDanger = true;
-                            radarMsg = '⚠️ <strong>Темп трат («' + catObj.name + '»):</strong> потрачено ' + formatMoney(spent) + '. К концу месяца набежит ' + formatMoney(projected) + ' (перерасход +' + formatMoney(projected - lim) + ').';
-                        }
-                    });
-                }
-                if (!radarMsg) {
-                    let cmpText = '';
-                    if (prevMonthExp > 0) {
-                        const diff = monthExp - prevMonthExp;
-                        cmpText = diff > 0
-                            ? ' Траты выше прошлого месяца на ' + formatMoney(diff) + '.'
-                            : ' Экономия ' + formatMoney(Math.abs(diff)) + ' к прошлому месяцу!';
-                    }
-                    radarMsg = '✅ <strong>Бюджет в норме:</strong> сегодня можно безопасно потратить <strong>' + formatMoney(safe.dailySafe) + '</strong>.' + cmpText;
-                }
-
-                mentorBox.classList.toggle('danger', isDanger);
-                mentorIcon.innerText = isDanger ? '🚨' : '🧠';
-                mentorEl.innerHTML = radarMsg;
 
                 // Топ-2 категории на главном экране
                 document.getElementById('topCategoriesBars').innerHTML = state.categories.slice(0, 2).map(function(c) {
@@ -6857,6 +7463,11 @@
             base.deletedEntityIds = Array.from(deletedEntitySet);
             base.closedMonthKeys = Array.from(new Set((base.closedMonthKeys || []).concat(localDb.closedMonthKeys || [])));
             base.monthlyLimitOverrides = Object.assign({}, base.monthlyLimitOverrides || {}, localDb.monthlyLimitOverrides || {});
+            const mergedRadarDis = Object.assign({}, base.radarDismissed || {});
+            Object.keys(localDb.radarDismissed || {}).forEach(function(mk) {
+                mergedRadarDis[mk] = Array.from(new Set((mergedRadarDis[mk] || []).concat((localDb.radarDismissed || {})[mk] || [])));
+            });
+            base.radarDismissed = mergedRadarDis;
             syncLinkedGoalsBalances(base);
             base.localUnsyncedTxIds = [];
             base.localUnsyncedDeletedTxIds = [];
