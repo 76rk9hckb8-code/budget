@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v15.4</title>
+    <title>Family Finance Pro v15.5</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -65,6 +65,15 @@
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
             -webkit-tap-highlight-color: transparent;
             -webkit-font-smoothing: antialiased;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        input, textarea, select, .chat-msg, .guide-box code, [data-selectable="true"] {
+            -webkit-user-select: text;
+            user-select: text;
+            -webkit-touch-callout: default;
         }
 
         button, a, select, input, textarea, .clickable {
@@ -78,6 +87,200 @@
             padding-bottom: calc(96px + var(--safe-bottom));
             overflow-x: hidden;
             transition: background-color 0.25s ease, color 0.25s ease;
+        }
+        body.modal-open {
+            overflow: hidden;
+        }
+        .app-header, .view-container {
+            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease;
+        }
+        body.modal-open .app-header,
+        body.modal-open .view-container {
+            transform: scale(0.965);
+            opacity: 0.86;
+        }
+
+        /* Pull-to-Refresh indicator */
+        .pull-refresh-bar {
+            height: 0;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent);
+            transition: height 0.22s ease, opacity 0.2s ease;
+            opacity: 0;
+        }
+        .pull-refresh-bar.pulling { transition: none; opacity: 1; }
+        .pull-refresh-bar.refreshing { height: 42px !important; opacity: 1; }
+
+        /* Privacy mode blur */
+        .privacy-eye-btn {
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            color: #fff;
+            border-radius: 9px;
+            padding: 2px 7px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .privacy-eye-btn:active { transform: scale(0.93); }
+        #heroTotalBalance, #heroAssetsVal, #heroDebtsVal, #safeSpendAmount,
+        .acc-bal, #monthIncome, #monthExpense, .tx-amount, .goal-amounts,
+        .day-group-total, .privacy-val {
+            transition: filter 0.22s ease;
+        }
+        body.privacy-mode #heroTotalBalance,
+        body.privacy-mode #heroAssetsVal,
+        body.privacy-mode #heroDebtsVal,
+        body.privacy-mode #safeSpendAmount,
+        body.privacy-mode .acc-bal,
+        body.privacy-mode #monthIncome,
+        body.privacy-mode #monthExpense,
+        body.privacy-mode .tx-amount,
+        body.privacy-mode .goal-amounts,
+        body.privacy-mode .day-group-total,
+        body.privacy-mode .privacy-val {
+            filter: blur(7px);
+        }
+
+        /* Account drag-and-drop reorder */
+        .accounts-scroll.acc-dragging {
+            scroll-snap-type: none;
+        }
+        .account-mini-card.drag-slot {
+            opacity: 0.28;
+            border: 1.5px dashed var(--accent);
+            transform: scale(0.96);
+        }
+        .acc-drag-ghost {
+            position: fixed;
+            z-index: 320;
+            pointer-events: none;
+            transform: scale(1.06);
+            box-shadow: 0 20px 40px -10px rgba(15, 23, 42, 0.32), 0 0 0 2px var(--accent);
+            opacity: 0.96;
+            transition: none;
+        }
+
+        /* Day groups in transactions */
+        .day-group-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 2px 5px;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.35px;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+        }
+        .day-group-header:first-child { padding-top: 2px; }
+        .day-group-total {
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: none;
+            letter-spacing: 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Native iOS Switches with fallback */
+        input.ios-switch {
+            flex-shrink: 0;
+            cursor: pointer;
+            margin: 0;
+        }
+        html.native-ios-switch input.ios-switch {
+            width: 51px;
+            height: 31px;
+            accent-color: var(--accent);
+        }
+        html:not(.native-ios-switch) input.ios-switch {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 46px;
+            height: 27px;
+            border-radius: 99px;
+            background: rgba(148, 163, 184, 0.38);
+            position: relative;
+            transition: background-color 0.22s ease;
+            border: none;
+            outline: none;
+        }
+        html:not(.native-ios-switch) input.ios-switch::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 23px;
+            height: 23px;
+            border-radius: 50%;
+            background: #FFFFFF;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        html:not(.native-ios-switch) input.ios-switch:checked {
+            background: var(--accent);
+        }
+        html:not(.native-ios-switch) input.ios-switch:checked::after {
+            transform: translateX(19px);
+        }
+
+        /* Inline calculator preview */
+        .calc-preview-pill {
+            display: none;
+            margin-top: 6px;
+            padding: 6px 10px;
+            border-radius: 10px;
+            background: rgba(20, 184, 166, 0.14);
+            color: var(--accent);
+            font-size: 12.5px;
+            font-weight: 800;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+        }
+        .calc-preview-pill.visible { display: flex; }
+
+        /* Long-press iOS context action card */
+        .tx-ctx-preview {
+            background: var(--bg-subtle);
+            border-radius: 16px;
+            padding: 12px 13px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .tx-ctx-btn {
+            width: 100%;
+            padding: 13px 14px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+            font-size: 14px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            margin-bottom: 8px;
+        }
+        .tx-ctx-btn:active { transform: scale(0.98); }
+        .tx-ctx-btn.danger {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.28);
+            color: var(--expense);
         }
 
         /* Header */
@@ -708,6 +911,7 @@
             transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
             max-height: 92vh;
             overflow-y: auto;
+            overscroll-behavior-y: contain;
         }
         .modal-backdrop.open .bottom-sheet { transform: translateY(0); }
 
@@ -729,9 +933,47 @@
         }
         .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--accent); }
 
-        .segmented-control { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg-subtle); padding: 4px; border-radius: 13px; margin-bottom: 13px; }
-        .seg-btn { padding: 8px; border: none; background: none; border-radius: 10px; font-size: 12.5px; font-weight: 700; color: var(--text-secondary); cursor: pointer; }
-        .seg-btn.active { background: var(--bg-card); color: var(--text-primary); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+        .segmented-control {
+            position: relative;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: var(--bg-subtle);
+            padding: 4px;
+            border-radius: 13px;
+            margin-bottom: 13px;
+        }
+        .segmented-control::before {
+            content: '';
+            position: absolute;
+            top: 4px;
+            bottom: 4px;
+            left: 4px;
+            width: calc(50% - 4px);
+            background: var(--bg-card);
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 1;
+            pointer-events: none;
+        }
+        .segmented-control.seg-second::before,
+        .segmented-control:has(.seg-btn:last-child.active)::before {
+            transform: translateX(100%);
+        }
+        .seg-btn {
+            position: relative;
+            z-index: 2;
+            padding: 8px;
+            border: none;
+            background: transparent;
+            border-radius: 10px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+        .seg-btn.active { background: transparent; color: var(--text-primary); box-shadow: none; }
 
         .quick-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 6px; scrollbar-width: none; }
         .quick-chips::-webkit-scrollbar { display: none; }
@@ -807,7 +1049,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v15.4</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v15.5</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -827,6 +1069,7 @@
     </header>
 
     <main class="view-container">
+        <div id="pullRefreshBar" class="pull-refresh-bar"><span id="pullRefreshText">↓ Потяните для синхронизации</span></div>
 
         <!-- ==================== TAB 1: БЮДЖЕТ ==================== -->
         <section id="view-home" class="tab-view active">
@@ -842,10 +1085,13 @@
 
             <div class="hero-card">
                 <div class="hero-label">
-                    <span>Чистый капитал</span>
+                    <span style="display:flex; align-items:center; gap:7px;">
+                        <span>Чистый капитал</span>
+                        <button type="button" id="privacyEyeBtn" class="privacy-eye-btn" onclick="togglePrivacyMode()" aria-label="Скрыть суммы">👁️</button>
+                    </span>
                     <span id="membersCountBadge" style="background:rgba(255,255,255,0.2); padding:3px 8px; border-radius:8px; font-size:10.5px; font-weight:700;">1 участник</span>
                 </div>
-                <div class="hero-balance" id="heroTotalBalance">0 ₽</div>
+                <div class="hero-balance clickable" id="heroTotalBalance" onclick="togglePrivacyMode()" title="Нажмите, чтобы скрыть или показать суммы">0 ₽</div>
                 <div class="hero-net-sub">
                     <span>💰 Активы: <strong id="heroAssetsVal">0 ₽</strong></span>
                     <span id="heroDebtsWrap" style="display:none;">💳 Долги: <strong id="heroDebtsVal">0 ₽</strong></span>
@@ -873,7 +1119,7 @@
             </div>
 
             <div class="section-header" style="margin-top: 4px;">
-                <span class="section-title">Счета и карты</span>
+                <span class="section-title">Кошелёк</span>
                 <button type="button" class="section-link" onclick="openAccountModal()">+ Счет</button>
             </div>
             <div class="accounts-scroll" id="accountsStrip"></div>
@@ -923,7 +1169,7 @@
                     <span class="section-title">Последние операции</span>
                     <button type="button" class="section-link" onclick="openHistoryTab()">Все →</button>
                 </div>
-                <div style="font-size:11px; color:var(--text-muted); margin-bottom:6px;">Свайп влево по строке или кнопки ✎ / ✕ для правки</div>
+                <div style="font-size:11px; color:var(--text-muted); margin-bottom:6px;">Удерживайте строку для повтора или свайп влево для правки</div>
                 <div id="recentTxList"></div>
             </div>
         </section>
@@ -1126,7 +1372,7 @@
 
             <div class="card">
                 <div class="section-title" style="margin-bottom:6px;">🎓 Правило 50/30/20</div>
-                <input type="number" id="calcIncomeInput" class="form-input" placeholder="Введите сумму дохода (₽)" oninput="renderQuickRule()" style="margin-bottom:8px;">
+                <input type="number" inputmode="decimal" id="calcIncomeInput" class="form-input" placeholder="Введите сумму дохода (₽)" oninput="renderQuickRule()" style="margin-bottom:8px;">
                 <div id="calcRuleOutput"></div>
             </div>
         </section>
@@ -1195,7 +1441,10 @@
 
             <!-- Участники бюджета -->
             <div class="card">
-                <div class="section-title" style="margin-bottom:8px;">👥 Участники</div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <span class="section-title">👥 Участники</span>
+                    <button type="button" class="section-link" onclick="openMemberModal(-1)">+ Добавить</button>
+                </div>
                 <div id="membersListContainer"></div>
             </div>
 
@@ -1260,7 +1509,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v15.4</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v15.5</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -1367,10 +1616,17 @@
                         <label class="form-label">Сумма (₽)</label>
                         <button type="button" class="btn-text" style="padding:0; font-size:11.5px;" onclick="togglePinPad()">⌨️ Пин-пад iOS</button>
                     </div>
-                    <input type="number" id="txAmountField" class="form-input" placeholder="0" step="any" required oninput="updateSplitPreview()" style="font-size:21px; font-weight:800;">
+                    <input type="text" inputmode="decimal" autocomplete="off" id="txAmountField" class="form-input" placeholder="0 или 450+280" required oninput="onTxAmountInput()" style="font-size:21px; font-weight:800;">
+                    <div id="txCalcPreview" class="calc-preview-pill" onclick="applyTxCalcResult()">
+                        <span id="txCalcPreviewVal">= 0 ₽</span>
+                        <span style="font-size:11px; opacity:0.85;">Подставить ↵</span>
+                    </div>
                     <div class="quick-chips" style="margin-top:7px;">
+                        <button type="button" class="chip-btn" onclick="pinPress('+')">＋</button>
+                        <button type="button" class="chip-btn" onclick="pinPress('-')">−</button>
+                        <button type="button" class="chip-btn" onclick="pinPress('*')">×</button>
+                        <button type="button" class="chip-btn" onclick="applyTxCalcResult()">＝</button>
                         <button type="button" class="chip-btn" onclick="addQuickAmount(100)">+100</button>
-                        <button type="button" class="chip-btn" onclick="addQuickAmount(300)">+300</button>
                         <button type="button" class="chip-btn" onclick="addQuickAmount(500)">+500</button>
                         <button type="button" class="chip-btn" onclick="addQuickAmount(1000)">+1 000</button>
                         <button type="button" class="chip-btn" onclick="addQuickAmount(5000)">+5 000</button>
@@ -1434,7 +1690,7 @@
                     <button type="button" class="btn-text" style="padding:0;" onclick="toggleSplitFields()">✂️ Разделить чек</button>
                     <div id="splitFieldsContainer" style="display:none; margin-top:9px; padding:11px; background:var(--bg-subtle); border-radius:12px;">
                         <label class="form-label">Сумма 2-й части (₽)</label>
-                        <input type="number" id="splitSecondAmount" class="form-input" placeholder="Например: 800" oninput="updateSplitPreview()" style="margin-bottom:8px;">
+                        <input type="number" inputmode="decimal" id="splitSecondAmount" class="form-input" placeholder="Например: 800" oninput="updateSplitPreview()" style="margin-bottom:8px;">
                         <label class="form-label">2-я Категория</label>
                         <select id="splitSecondCategory" class="form-select"></select>
                         <div id="splitPreviewText" style="font-size:12px; color:var(--accent); font-weight:700; margin-top:7px;"></div>
@@ -1464,7 +1720,7 @@
                 </div>
                 <div class="form-group" id="paydayInputGroup" style="display:none;">
                     <label class="form-label">Число зарплаты (1–31)</label>
-                    <input type="number" id="safePaydayInput" class="form-input" min="1" max="31" value="10">
+                    <input type="number" inputmode="numeric" id="safePaydayInput" class="form-input" min="1" max="31" value="10">
                 </div>
                 <button type="submit" class="btn-primary">Применить</button>
             </form>
@@ -1494,7 +1750,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Сумма (₽)</label>
-                    <input type="number" id="trAmount" class="form-input" placeholder="0" step="any" required>
+                    <input type="number" inputmode="decimal" id="trAmount" class="form-input" placeholder="0" step="any" required>
                 </div>
                 <button type="submit" class="btn-primary">Выполнить перевод</button>
             </form>
@@ -1524,7 +1780,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Баланс (₽)</label>
-                    <input type="number" id="accBalanceInput" class="form-input" step="any" required>
+                    <input type="number" inputmode="decimal" id="accBalanceInput" class="form-input" step="any" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Категория</label>
@@ -1541,7 +1797,7 @@
                 </div>
                 <label class="check-row">
                     <span>Скрыть из общего баланса</span>
-                    <input type="checkbox" id="accHiddenInput" style="width:19px; height:19px;">
+                    <input type="checkbox" switch class="ios-switch" id="accHiddenInput">
                 </label>
                 <div id="accReorderRow" style="display:none; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
                     <button type="button" class="chip-btn" style="padding:10px;" onclick="moveCurrentAccount(-1)">⬅ Сдвинуть левее</button>
@@ -1569,11 +1825,11 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Целевая сумма (₽)</label>
-                    <input type="number" id="goalTargetInput" class="form-input" required>
+                    <input type="number" inputmode="decimal" id="goalTargetInput" class="form-input" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Уже накоплено (₽)</label>
-                    <input type="number" id="goalSavedInput" class="form-input" required>
+                    <input type="number" inputmode="decimal" id="goalSavedInput" class="form-input" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Срок (необязательно)</label>
@@ -1585,7 +1841,7 @@
                 </div>
                 <label class="check-row">
                     <span>Синхронизировать с балансом счёта</span>
-                    <input type="checkbox" id="goalSyncAccountInput" onchange="onGoalSyncToggle()" style="width:19px; height:19px;">
+                    <input type="checkbox" switch class="ios-switch" id="goalSyncAccountInput" onchange="onGoalSyncToggle()">
                 </label>
                 <div id="goalSyncHint" style="display:none; font-size:11.5px; color:var(--accent); margin:-4px 0 11px; line-height:1.4;">
                     ⚡ Прогресс цели будет автоматически равен текущему балансу этого счёта (после закрытия месяца, переводов и пополнений).
@@ -1620,7 +1876,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Сумма пополнения (₽)</label>
-                    <input type="number" id="topupAmountInput" class="form-input" placeholder="5000" step="any" required>
+                    <input type="number" inputmode="decimal" id="topupAmountInput" class="form-input" placeholder="5000" step="any" required>
                 </div>
                 <button type="submit" class="btn-primary">Зачислить в цель</button>
             </form>
@@ -1643,11 +1899,11 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Сумма в месяц (₽)</label>
-                    <input type="number" id="subAmountInput" class="form-input" required>
+                    <input type="number" inputmode="decimal" id="subAmountInput" class="form-input" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label">День оплаты (1–31)</label>
-                    <input type="number" id="subDayInput" class="form-input" min="1" max="31" value="25" required>
+                    <input type="number" inputmode="numeric" id="subDayInput" class="form-input" min="1" max="31" value="25" required>
                 </div>
                 <button type="submit" class="btn-primary">Сохранить напоминание</button>
                 <button type="button" id="deleteSubBtn" class="btn-danger-outline" onclick="deleteCurrentSub()">Удалить</button>
@@ -1696,7 +1952,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Сумма (₽)</label>
-                    <input type="number" id="debtAmountInput" class="form-input" step="any" required>
+                    <input type="number" inputmode="decimal" id="debtAmountInput" class="form-input" step="any" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Комментарий</label>
@@ -1723,7 +1979,7 @@
                     <input type="text" id="newCatName" class="form-input" placeholder="Название (напр. Авто)" required>
                 </div>
                 <div class="form-group" style="margin-bottom:8px;">
-                    <input type="number" id="newCatLimit" class="form-input" placeholder="Месячный лимит (₽, напр. 15000)" value="15000">
+                    <input type="number" inputmode="decimal" id="newCatLimit" class="form-input" placeholder="Месячный лимит (₽, напр. 15000)" value="15000">
                 </div>
                 <div class="form-group" style="margin-bottom:10px;">
                     <select id="newCatRolloverMode" class="form-select" style="font-size:13.5px; padding:9px 11px;">
@@ -1749,11 +2005,11 @@
             <input type="hidden" id="rolloverCatId">
             <div class="form-group">
                 <label class="form-label">Сумма к переносу (₽)</label>
-                <input type="number" id="rolloverAmount" class="form-input" step="any">
+                <input type="number" inputmode="decimal" id="rolloverAmount" class="form-input" step="any">
             </div>
             <label class="check-row">
                 <span>Перевести на сейф</span>
-                <input type="checkbox" id="rolloverDoTransfer" checked style="width:19px; height:19px;">
+                <input type="checkbox" switch class="ios-switch" id="rolloverDoTransfer" checked>
             </label>
             <button type="button" class="btn-primary" style="margin-bottom:8px;" onclick="executeRolloverToFund()">📦 В фонд этой категории</button>
             <button type="button" class="chip-btn selected" style="width:100%; padding:12px; text-align:center; margin-bottom:10px;" onclick="executeRolloverToReserve()">🏦 В Общий резерв</button>
@@ -1795,21 +2051,21 @@
                 </div>
                 <div class="form-group" id="monthCloseDayGroup" style="display:none;">
                     <label class="form-label">Число месяца для автозакрытия (1–31)</label>
-                    <input type="number" id="monthCloseDayInput" class="form-input" min="1" max="31" value="1">
+                    <input type="number" inputmode="numeric" id="monthCloseDayInput" class="form-input" min="1" max="31" value="1">
                     <div style="font-size:11.5px; color:var(--text-secondary); margin-top:5px; line-height:1.4;">
                         Если выбрать 1–5 число — приложение автоматически закроет <strong>прошлый месяц</strong>. Если 6–31 (например, день перед зарплатой) — закроет <strong>текущий месяц</strong>. Защита от двойного списания на двух iPhone включена.
                     </div>
                 </div>
                 <div class="form-group" id="generalReserveEditGroup">
                     <label class="form-label">Баланс резерва (₽)</label>
-                    <input type="number" id="generalReserveEditInput" class="form-input" step="any" value="0">
+                    <input type="number" inputmode="decimal" id="generalReserveEditInput" class="form-input" step="any" value="0">
                 </div>
                 <div id="reserveDedicatedHint" style="display:none; font-size:11.5px; color:var(--accent); margin-bottom:10px; line-height:1.4;">
                     ⚡ Для резерва выбран отдельный счёт — сумма Общего резерва всегда равна его реальному балансу.
                 </div>
                 <label class="check-row">
                     <span>Вычитать перерасход из резерва</span>
-                    <input type="checkbox" id="deductOverrunSettingInput" checked style="width:19px; height:19px;">
+                    <input type="checkbox" switch class="ios-switch" id="deductOverrunSettingInput" checked>
                 </label>
                 <button type="submit" class="btn-primary">Сохранить настройки</button>
             </form>
@@ -1830,7 +2086,7 @@
             <div id="rebalanceContextInfo" style="background:var(--bg-subtle); padding:9px 11px; border-radius:12px; font-size:11.5px; color:var(--text-secondary); line-height:1.45; margin-bottom:10px;"></div>
             <div class="form-group">
                 <label class="form-label">Доступно до конца месяца (₽)</label>
-                <input type="number" id="rebalanceBudgetInput" class="form-input" step="any" oninput="updateRebalanceTotals()">
+                <input type="number" inputmode="decimal" id="rebalanceBudgetInput" class="form-input" step="any" oninput="updateRebalanceTotals()">
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
                 <button type="button" class="chip-btn selected" style="padding:10px 8px; font-size:12px;" onclick="applyProportionalRebalance()">📐 Пропорционально</button>
@@ -1861,13 +2117,13 @@
             </div>
             <label class="check-row">
                 <span id="closeMonthTransferLabel">Перевести остаток на Счёт-сейф</span>
-                <input type="checkbox" id="closeMonthDoTransfer" checked style="width:19px; height:19px;">
+                <input type="checkbox" switch class="ios-switch" id="closeMonthDoTransfer" checked>
             </label>
             <div id="closeMonthOverrunBox" style="display:none; padding:10px 12px; border-radius:12px; background:rgba(239,68,68,0.09); border:1px solid rgba(239,68,68,0.28); margin-bottom:10px;">
                 <div id="closeMonthOverrunDetails" style="font-size:11.5px; color:var(--text-secondary); line-height:1.45; margin-bottom:7px;"></div>
                 <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12.5px; font-weight:700; color:var(--text-primary); cursor:pointer;">
                     <span id="closeMonthDeductOverrunLabel">Вычесть перерасход из переноса в резерв</span>
-                    <input type="checkbox" id="closeMonthDeductOverrun" checked onchange="updateCloseMonthTotals()" style="width:19px; height:19px; flex-shrink:0;">
+                    <input type="checkbox" switch class="ios-switch" id="closeMonthDeductOverrun" checked onchange="updateCloseMonthTotals()">
                 </label>
             </div>
             <div id="closeMonthItemsList" style="margin-bottom:12px;"></div>
@@ -1898,11 +2154,11 @@
                 <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:8px;">
                     <div class="form-group">
                         <label class="form-label">Сумма (₽)</label>
-                        <input type="number" id="autoOpAmountInput" class="form-input" step="any" placeholder="50000" required>
+                        <input type="number" inputmode="decimal" id="autoOpAmountInput" class="form-input" step="any" placeholder="50000" required>
                     </div>
                     <div class="form-group">
                         <label class="form-label">День месяца (1–31)</label>
-                        <input type="number" id="autoOpDayInput" class="form-input" min="1" max="31" value="10" required>
+                        <input type="number" inputmode="numeric" id="autoOpDayInput" class="form-input" min="1" max="31" value="10" required>
                     </div>
                 </div>
                 <div class="form-group" id="autoOpCategoryGroup">
@@ -1915,7 +2171,7 @@
                 </div>
                 <label class="check-row">
                     <span>Активна</span>
-                    <input type="checkbox" id="autoOpActiveInput" checked style="width:19px; height:19px;">
+                    <input type="checkbox" switch class="ios-switch" id="autoOpActiveInput" checked>
                 </label>
                 <button type="submit" class="btn-primary">Сохранить автооперацию</button>
                 <button type="button" id="deleteAutoOpBtn" class="btn-danger-outline" onclick="deleteCurrentAutoOp()">Удалить автооперацию</button>
@@ -1988,7 +2244,7 @@
             </div>
             <label class="check-row" id="inviteAiKeyRow" style="display:none;">
                 <span>Передать также мой ключ Gemini ИИ</span>
-                <input type="checkbox" id="inviteIncludeAiKey" checked style="width:19px; height:19px;">
+                <input type="checkbox" switch class="ios-switch" id="inviteIncludeAiKey" checked>
             </label>
             <button type="button" class="btn-primary" style="margin-bottom:10px;" onclick="generateInviteLink()">⚡ Создать ссылку-приглашение</button>
             <div id="inviteLinkResultBox" style="display:none; background:var(--bg-subtle); padding:12px; border-radius:13px;">
@@ -2010,6 +2266,58 @@
             <div id="radarPulseBox" style="margin-bottom:12px;"></div>
             <div id="radarModalActiveList"></div>
             <div id="radarModalDismissedWrap" style="display:none; margin-top:10px;"></div>
+        </div>
+    </div>
+
+    <!-- 15c. Редактирование и удаление участника (v15.5) -->
+    <div id="modal-member" class="modal-backdrop" onclick="closeModalOnBg(event, 'modal-member')">
+        <div class="bottom-sheet">
+            <div class="sheet-handle"></div>
+            <div class="sheet-title">
+                <span id="memberModalTitle">👤 Участник</span>
+                <button type="button" class="btn-text" onclick="closeModal('modal-member')">Закрыть</button>
+            </div>
+            <form onsubmit="submitMemberEdit(event)">
+                <input type="hidden" id="editMemberIdx" value="-1">
+                <div class="form-group">
+                    <label class="form-label">Имя участника</label>
+                    <input type="text" id="memberNameInput" class="form-input" placeholder="Например: Анна" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Роль</label>
+                    <select id="memberRoleSelect" class="form-select">
+                        <option value="member">Участник</option>
+                        <option value="owner">Владелец</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-primary">Сохранить</button>
+                <button type="button" id="deleteMemberBtn" class="btn-danger-outline" onclick="deleteCurrentMember()">Удалить участника</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 15d. Контекстное меню операции (Haptic Touch, v15.5) -->
+    <div id="modal-tx-context" class="modal-backdrop" onclick="closeModalOnBg(event, 'modal-tx-context')">
+        <div class="bottom-sheet">
+            <div class="sheet-handle"></div>
+            <div class="sheet-title">
+                <span>Действия с операцией</span>
+                <button type="button" class="btn-text" onclick="closeModal('modal-tx-context')">Закрыть</button>
+            </div>
+            <input type="hidden" id="ctxTxIdField" value="">
+            <div id="ctxTxPreviewBox" class="tx-ctx-preview"></div>
+            <button type="button" class="tx-ctx-btn" onclick="repeatContextTransaction()">
+                <span>🔁 Повторить сейчас</span>
+                <span style="font-size:12px; color:var(--accent);">На сегодня</span>
+            </button>
+            <button type="button" class="tx-ctx-btn" onclick="editContextTransaction()">
+                <span>✏️ Изменить</span>
+                <span style="font-size:12px; color:var(--text-muted);">›</span>
+            </button>
+            <button type="button" class="tx-ctx-btn danger" onclick="deleteContextTransaction()">
+                <span>🗑️ Удалить</span>
+                <span style="font-size:12px;">✕</span>
+            </button>
         </div>
     </div>
 
@@ -2059,6 +2367,7 @@
                 isDemo: true,
                 onboarded: false,
                 themeMode: 'auto',
+                privacyMode: false,
                 githubToken: '',
                 gistId: '',
                 geminiApiKey: '',
@@ -2071,6 +2380,7 @@
                 localUnsyncedTxIds: [],
                 localUnsyncedDeletedTxIds: [],
                 deletedEntityIds: [],
+                deletedMemberNames: [],
                 generalReserve: 0,
                 fundsAccountId: 'acc_3',
                 reserveAccountId: 'acc_3',
@@ -2157,6 +2467,8 @@
             if (!Array.isArray(s.localUnsyncedTxIds)) s.localUnsyncedTxIds = [];
             if (!Array.isArray(s.localUnsyncedDeletedTxIds)) s.localUnsyncedDeletedTxIds = [];
             if (!Array.isArray(s.deletedEntityIds)) s.deletedEntityIds = [];
+            if (!Array.isArray(s.deletedMemberNames)) s.deletedMemberNames = [];
+            s.privacyMode = Boolean(s.privacyMode);
             if (typeof s.lastSyncId !== 'string') s.lastSyncId = '';
             if (typeof s.githubToken !== 'string') s.githubToken = '';
             if (typeof s.gistId !== 'string') s.gistId = '';
@@ -2249,6 +2561,11 @@
         let radarTouchStartX = 0;
         let radarSwipeMoved = false;
         let radarShowHiddenInModal = false;
+        let accDragJustFinished = false;
+        let isDraggingAccount = false;
+        let txLongPressTimer = null;
+        let txLongPressTriggered = false;
+        let txTouchStartY = 0;
         let lastVoiceParsed = [];
         let lastDeletedTx = null;
         let toastTimer = null;
@@ -2553,18 +2870,64 @@
             document.getElementById('an-seg-history').classList.toggle('active', sub === 'history');
             document.getElementById('analytics-sub-charts').style.display = sub === 'charts' ? 'block' : 'none';
             document.getElementById('analytics-sub-history').style.display = sub === 'history' ? 'block' : 'none';
+            syncSegmentedThumbs();
             if (sub === 'history') renderHistoryList();
             else renderAnalyticsView();
         }
 
+        function updateBodyModalOpenState() {
+            const anyOpen = Boolean(document.querySelector('.modal-backdrop.open'));
+            document.body.classList.toggle('modal-open', anyOpen);
+        }
+
+        function syncSegmentedThumbs() {
+            document.querySelectorAll('.segmented-control').forEach(function(ctrl) {
+                const btns = ctrl.querySelectorAll('.seg-btn');
+                if (btns.length >= 2) {
+                    ctrl.classList.toggle('seg-second', btns[1].classList.contains('active'));
+                }
+            });
+        }
+
+        function applyPrivacyMode() {
+            const on = Boolean(state.privacyMode);
+            document.body.classList.toggle('privacy-mode', on);
+            const eye = document.getElementById('privacyEyeBtn');
+            if (eye) eye.innerText = on ? '🙈' : '👁️';
+        }
+
+        function togglePrivacyMode() {
+            state.privacyMode = !state.privacyMode;
+            applyPrivacyMode();
+            saveState(false);
+            showToast(state.privacyMode ? '🙈 Суммы скрыты' : '👁️ Суммы показаны');
+        }
+
         function openModal(id) {
             const el = document.getElementById(id);
-            if (el) el.classList.add('open');
+            if (el) {
+                const sheet = el.querySelector('.bottom-sheet');
+                if (sheet) {
+                    sheet.style.transition = '';
+                    sheet.style.transform = '';
+                }
+                el.classList.add('open');
+                updateBodyModalOpenState();
+                syncSegmentedThumbs();
+            }
         }
 
         function closeModal(id) {
             const el = document.getElementById(id);
-            if (el) el.classList.remove('open');
+            if (el) {
+                el.classList.remove('open');
+                const sheet = el.querySelector('.bottom-sheet');
+                if (sheet) {
+                    sheet.style.transition = '';
+                    sheet.style.transform = '';
+                }
+                updateBodyModalOpenState();
+            }
         }
 
         function closeModalOnBg(e, id) {
@@ -3380,6 +3743,7 @@
             try {
                 syncLinkedGoalsBalances(state);
                 applyTheme();
+                applyPrivacyMode();
                 renderSyncBadge();
 
                 const demoBanner = document.getElementById('demoResetBanner');
@@ -3452,7 +3816,7 @@
                     const cls = (acc.isDebt ? ' debt-card' : '') + (acc.hiddenFromTotal ? ' hidden-acc' : '');
                     const balPrefix = isNeg ? '−' : '';
                     const tag = acc.isDebt ? 'Кредит / Долг' : (acc.hiddenFromTotal ? 'Скрыт из итога' : (balNum === 0 ? 'Без списания' : 'Активный'));
-                    return '<div class="account-mini-card clickable' + cls + '" onclick="openAccountModal(\'' + acc.id + '\')">'
+                    return '<div class="account-mini-card clickable' + cls + '" data-acc-id="' + acc.id + '" onclick="onAccountCardClick(\'' + acc.id + '\')">'
                         + '<div class="acc-icon" style="background:' + (acc.color || '#E0F2FE') + ';">' + (acc.icon || '💳') + '</div>'
                         + '<div class="acc-name">' + acc.name + '</div>'
                         + '<div class="acc-bal' + (isNeg ? ' debt' : '') + '">' + balPrefix + formatMoney(Math.abs(balNum)) + '</div>'
@@ -3511,8 +3875,8 @@
                         + '</div>';
                 }).join('');
 
-                // 4. Последние операции
-                document.getElementById('recentTxList').innerHTML = state.transactions.slice(0, 6).map(renderTxRow).join('') || '<p style="font-size:13px; color:var(--text-muted);">Операций пока нет — нажмите «🎙️ Голосом» или «Внести»</p>';
+                // 4. Последние операции (с группировкой по дням)
+                document.getElementById('recentTxList').innerHTML = renderGroupedTxList(state.transactions.slice(0, 8)) || '<p style="font-size:13px; color:var(--text-muted);">Операций пока нет — нажмите «🎙️ Голосом» или «Внести»</p>';
 
                 // 5. Цели (с дедлайнами, автосинхронизацией с балансом счёта и расчётом взноса)
                 document.getElementById('goalsListContainer').innerHTML = state.goals.map(function(g) {
@@ -3599,16 +3963,22 @@
                         + '</div></div>';
                 }).join('') || '<p style="font-size:13px; color:var(--text-muted);">Личных долгов нет</p>';
 
-                // 8. Участники в настройках
-                document.getElementById('membersListContainer').innerHTML = state.members.map(function(m) {
+                // 8. Участники в настройках (с редактированием и удалением)
+                document.getElementById('membersListContainer').innerHTML = state.members.map(function(m, idx) {
                     const init = (m.name || 'У').slice(0, 1).toUpperCase();
+                    const isMe = state.currentUser && String(m.name || '').trim().toLowerCase() === String(state.currentUser.name || '').trim().toLowerCase();
+                    const canDelete = state.members.length > 1;
                     return '<div class="tx-item" style="border-bottom:1px solid var(--border);">'
-                        + '<div class="tx-left">'
+                        + '<div class="tx-left clickable" onclick="openMemberModal(' + idx + ')">'
                         + '<div class="avatar-circle" style="width:32px; height:32px; font-size:12px;">' + (m.avatarUrl ? '<img src="' + m.avatarUrl + '">' : init) + '</div>'
-                        + '<div><div class="tx-title">' + (m.name || 'Участник') + '</div>'
-                        + '<div class="tx-meta">' + (m.email || (m.role === 'owner' ? 'Создатель бюджета' : 'Общий доступ (GitHub Gist)')) + '</div></div></div>'
-                        + '<span class="tx-tag">' + (m.role === 'owner' ? 'Владелец' : 'Участник') + '</span></div>';
-                }).join('');
+                        + '<div style="min-width:0;"><div class="tx-title">' + escapeHtmlSimple(m.name || 'Участник') + (isMe ? ' <span class="tx-tag hash">Вы</span>' : '') + '</div>'
+                        + '<div class="tx-meta"><span class="tx-tag">' + (m.role === 'owner' ? 'Владелец' : 'Участник') + '</span>'
+                        + (m.email ? '<span>' + escapeHtmlSimple(m.email) + '</span>' : '') + '</div></div></div>'
+                        + '<div class="tx-right">'
+                        + '<button type="button" class="tx-act-btn" title="Изменить" onclick="openMemberModal(' + idx + ')">✎</button>'
+                        + (canDelete ? '<button type="button" class="tx-act-btn del" title="Удалить" onclick="quickDeleteMember(' + idx + ')">✕</button>' : '')
+                        + '</div></div>';
+                }).join('') || '<p style="font-size:12.5px; color:var(--text-muted);">Нет участников</p>';
 
                 // 9. Аналитика, история и контролы сверки PDF
                 renderAnalyticsView();
@@ -3625,6 +3995,49 @@
             return c ? c.icon : '🛍️';
         }
 
+        function formatDayGroupLabel(ymdKey) {
+            const now = new Date();
+            const todayKey = toLocalDateInputValue(now);
+            const yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+            const yestKey = toLocalDateInputValue(yest);
+            if (ymdKey === todayKey) return 'Сегодня';
+            if (ymdKey === yestKey) return 'Вчера';
+            const parts = String(ymdKey).split('-');
+            if (parts.length !== 3) return ymdKey;
+            const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+            const opts = { day: 'numeric', month: 'long' };
+            if (d.getFullYear() !== now.getFullYear()) opts.year = 'numeric';
+            return d.toLocaleDateString('ru-RU', opts);
+        }
+
+        function renderGroupedTxList(txs) {
+            if (!Array.isArray(txs) || txs.length === 0) return '';
+            const groups = [];
+            const map = {};
+            txs.forEach(function(tx) {
+                const key = toLocalDateInputValue(new Date(tx.date));
+                if (!map[key]) {
+                    map[key] = { key: key, items: [], expSum: 0, incSum: 0 };
+                    groups.push(map[key]);
+                }
+                map[key].items.push(tx);
+                if (tx.type === 'income') {
+                    map[key].incSum += Number(tx.amount || 0);
+                } else if (String(tx.category || '').indexOf('Перевод') === -1) {
+                    map[key].expSum += Number(tx.amount || 0);
+                }
+            });
+            return groups.map(function(g) {
+                let totalStr = '';
+                if (g.expSum > 0) totalStr = '−' + formatMoney(g.expSum);
+                else if (g.incSum > 0) totalStr = '+' + formatMoney(g.incSum);
+                return '<div class="day-group-header"><span>' + formatDayGroupLabel(g.key) + '</span>'
+                    + (totalStr ? '<span class="day-group-total">' + totalStr + '</span>' : '')
+                    + '</div>'
+                    + g.items.map(renderTxRow).join('');
+            }).join('');
+        }
+
         function renderTxRow(tx) {
             const acc = state.accounts.find(function(a) { return a.id === tx.accountId; });
             const isInc = tx.type === 'income';
@@ -3632,12 +4045,13 @@
             const tagsHtml = (tx.tags || []).map(function(tg) {
                 return '<span class="tx-tag hash" onclick="openHistoryTab(\'' + tg + '\')">' + tg + '</span>';
             }).join('');
+            const encTxId = encodeURIComponent(String(tx.id));
             return '<div class="tx-swipe-wrap">'
                 + '<div class="tx-swipe-actions">'
-                + '<button type="button" class="swipe-btn edit" onclick="editTransaction(\'' + tx.id + '\')">Изм.</button>'
-                + '<button type="button" class="swipe-btn del" onclick="deleteTransaction(\'' + tx.id + '\')">Удал.</button>'
+                + '<button type="button" class="swipe-btn edit" onclick="editTransaction(decodeURIComponent(\'' + encTxId + '\'))">Изм.</button>'
+                + '<button type="button" class="swipe-btn del" onclick="deleteTransaction(decodeURIComponent(\'' + encTxId + '\'))">Удал.</button>'
                 + '</div>'
-                + '<div class="tx-item" ontouchstart="txTouchStart(event)" ontouchmove="txTouchMove(event, this)">'
+                + '<div class="tx-item" ontouchstart="txTouchStart(event, this, decodeURIComponent(\'' + encTxId + '\'))" ontouchmove="txTouchMove(event, this)" ontouchend="txTouchEnd()" ontouchcancel="txTouchEnd()" oncontextmenu="openTxContextMenu(decodeURIComponent(\'' + encTxId + '\'), event)">'
                 + '<div class="tx-left">'
                 + '<div class="tx-icon">' + (isInc ? '💰' : getCategoryIcon(tx.category)) + '</div>'
                 + '<div style="min-width:0;">'
@@ -4093,7 +4507,7 @@
                 }
             }
 
-            document.getElementById('fullTxList').innerHTML = filtered.map(renderTxRow).join('') || '<p style="font-size:13px; color:var(--text-muted);">По выбранным фильтрам операций не найдено</p>';
+            document.getElementById('fullTxList').innerHTML = renderGroupedTxList(filtered) || '<p style="font-size:13px; color:var(--text-muted);">По выбранным фильтрам операций не найдено</p>';
         }
 
         // ==================== КОНСТРУКТОР КАТЕГОРИЙ, ФОНДЫ, ЗАКРЫТИЕ МЕСЯЦА И АВТООПЕРАЦИИ (v11) ====================
@@ -4907,6 +5321,7 @@
             document.getElementById('autoOpTypeField').value = type;
             document.getElementById('ao-seg-exp').classList.toggle('active', type === 'expense');
             document.getElementById('ao-seg-inc').classList.toggle('active', type === 'income');
+            syncSegmentedThumbs();
             document.getElementById('autoOpCategoryGroup').style.display = type === 'expense' ? 'block' : 'none';
         }
 
@@ -5242,18 +5657,95 @@
 
         // ==================== СВАЙПЫ, ОПЕРАЦИИ, ПИН-ПАД, АВТОПОДСТАНОВКА И UNDO ====================
         let touchStartX = 0;
-        function txTouchStart(e) {
-            if (e.touches && e.touches.length === 1) touchStartX = e.touches[0].clientX;
+        function txTouchStart(e, el, txId) {
+            if (!e.touches || e.touches.length !== 1) return;
+            touchStartX = e.touches[0].clientX;
+            txTouchStartY = e.touches[0].clientY;
+            txLongPressTriggered = false;
+            if (txLongPressTimer) clearTimeout(txLongPressTimer);
+            if (txId) {
+                const targetTag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+                if (targetTag === 'BUTTON') return;
+                txLongPressTimer = setTimeout(function() {
+                    txLongPressTriggered = true;
+                    openTxContextMenu(txId);
+                }, 430);
+            }
         }
         function txTouchMove(e, el) {
             if (!e.touches || e.touches.length !== 1) return;
             const diffX = touchStartX - e.touches[0].clientX;
+            const diffY = Math.abs(e.touches[0].clientY - txTouchStartY);
+            if (Math.abs(diffX) > 10 || diffY > 10) {
+                if (txLongPressTimer) { clearTimeout(txLongPressTimer); txLongPressTimer = null; }
+            }
+            if (diffY > 25) return;
             if (diffX > 45) {
                 document.querySelectorAll('.tx-item.swiped').forEach(function(item) { item.classList.remove('swiped'); });
                 el.classList.add('swiped');
             } else if (diffX < -30) {
                 el.classList.remove('swiped');
             }
+        }
+        function txTouchEnd() {
+            if (txLongPressTimer) { clearTimeout(txLongPressTimer); txLongPressTimer = null; }
+        }
+
+        function openTxContextMenu(txId, ev) {
+            if (ev && ev.preventDefault) ev.preventDefault();
+            const tx = state.transactions.find(function(t) { return String(t.id) === String(txId); });
+            if (!tx) return;
+            haptic();
+            document.getElementById('ctxTxIdField').value = tx.id;
+            const acc = state.accounts.find(function(a) { return a.id === tx.accountId; });
+            const isInc = tx.type === 'income';
+            document.getElementById('ctxTxPreviewBox').innerHTML =
+                '<div style="display:flex; align-items:center; gap:10px; min-width:0;">'
+                + '<div class="tx-icon">' + (isInc ? '💰' : getCategoryIcon(tx.category)) + '</div>'
+                + '<div style="min-width:0;"><div style="font-size:13.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escapeHtmlSimple(tx.note || tx.category) + '</div>'
+                + '<div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">' + escapeHtmlSimple(tx.category) + ' • ' + escapeHtmlSimple(acc ? acc.name : 'Счёт') + '</div></div></div>'
+                + '<div class="tx-amount ' + (isInc ? 'inc' : 'exp') + '" style="flex-shrink:0;">' + (isInc ? '+' : '-') + formatMoney(tx.amount) + '</div>';
+            openModal('modal-tx-context');
+        }
+
+        function repeatContextTransaction() {
+            const txId = document.getElementById('ctxTxIdField').value;
+            const tx = state.transactions.find(function(t) { return String(t.id) === String(txId); });
+            closeModal('modal-tx-context');
+            if (!tx) return;
+            const acc = state.accounts.find(function(a) { return a.id === tx.accountId; }) || state.accounts[0];
+            if (!acc) return;
+            const amt = Number(tx.amount) || 0;
+            if (amt <= 0) return;
+            const wasSkipped = applyTxBalanceEffect(acc, tx.type, amt, false);
+            const newId = 'tx_rep_' + Date.now();
+            state.localUnsyncedTxIds.push(newId);
+            state.transactions.unshift({
+                id: newId,
+                type: tx.type,
+                amount: amt,
+                category: tx.category,
+                accountId: acc.id,
+                balanceSkipped: wasSkipped || undefined,
+                note: tx.note || '',
+                tags: Array.isArray(tx.tags) ? tx.tags.slice() : [],
+                author: (state.currentUser && state.currentUser.name) || 'Владелец',
+                date: new Date().toISOString()
+            });
+            saveState(true);
+            showToast('🔁 Операция повторена (' + formatMoney(amt) + ')');
+        }
+
+        function editContextTransaction() {
+            const txId = document.getElementById('ctxTxIdField').value;
+            closeModal('modal-tx-context');
+            if (txId) editTransaction(txId);
+        }
+
+        function deleteContextTransaction() {
+            const txId = document.getElementById('ctxTxIdField').value;
+            closeModal('modal-tx-context');
+            if (txId) deleteTransaction(txId);
         }
 
         function populateAccountSelects() {
@@ -5299,6 +5791,7 @@
             }
             setTxType(type);
             document.getElementById('txAmountField').value = '';
+            onTxAmountInput();
             document.getElementById('txNoteField').value = '';
             const dateEl = document.getElementById('txDateField');
             if (dateEl) dateEl.value = toLocalDateInputValue(new Date());
@@ -5318,6 +5811,7 @@
             document.getElementById('txModalHeaderTitle').innerText = 'Изменить операцию';
             setTxType(tx.type);
             document.getElementById('txAmountField').value = tx.amount;
+            onTxAmountInput();
             document.getElementById('txAccountField').value = tx.accountId;
             document.getElementById('txCategoryField').value = tx.category;
             document.getElementById('txNoteField').value = tx.note || '';
@@ -5332,6 +5826,7 @@
             document.getElementById('txTypeField').value = type;
             document.getElementById('seg-exp').classList.toggle('active', type === 'expense');
             document.getElementById('seg-inc').classList.toggle('active', type === 'income');
+            syncSegmentedThumbs();
             const isEdit = Boolean(document.getElementById('editTxIdField').value);
             document.getElementById('splitReceiptToggleBox').style.display = (type === 'expense' && !isEdit) ? 'block' : 'none';
             if (type === 'income') document.getElementById('txCategoryField').value = 'Зарплата / Доход';
@@ -5450,19 +5945,126 @@
             pad.style.display = pad.style.display === 'none' ? 'grid' : 'none';
         }
 
+        function evaluateAmountExpr(rawStr) {
+            let expr = String(rawStr || '').replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/\s+/g, '');
+            expr = expr.replace(/[^0-9.+\-*/()]/g, '');
+            expr = expr.replace(/[+\-*/]+$/, '');
+            if (!expr) return 0;
+            const tokens = [];
+            let i = 0;
+            while (i < expr.length) {
+                const ch = expr[i];
+                if ((ch >= '0' && ch <= '9') || ch === '.') {
+                    let numStr = '';
+                    let dotSeen = false;
+                    while (i < expr.length && ((expr[i] >= '0' && expr[i] <= '9') || expr[i] === '.')) {
+                        if (expr[i] === '.') {
+                            if (dotSeen) break;
+                            dotSeen = true;
+                        }
+                        numStr += expr[i];
+                        i++;
+                    }
+                    tokens.push({ t: 'num', v: parseFloat(numStr) || 0 });
+                } else if ('+-*/()'.indexOf(ch) !== -1) {
+                    tokens.push({ t: 'op', v: ch });
+                    i++;
+                } else {
+                    i++;
+                }
+            }
+            if (tokens.length === 0) return 0;
+            let pos = 0;
+            function parseExpr() {
+                let left = parseTerm();
+                while (pos < tokens.length && tokens[pos].t === 'op' && (tokens[pos].v === '+' || tokens[pos].v === '-')) {
+                    const op = tokens[pos++].v;
+                    const right = parseTerm();
+                    left = op === '+' ? (left + right) : (left - right);
+                }
+                return left;
+            }
+            function parseTerm() {
+                let left = parseFactor();
+                while (pos < tokens.length && tokens[pos].t === 'op' && (tokens[pos].v === '*' || tokens[pos].v === '/')) {
+                    const op = tokens[pos++].v;
+                    const right = parseFactor();
+                    if (op === '*') left = left * right;
+                    else left = right !== 0 ? (left / right) : left;
+                }
+                return left;
+            }
+            function parseFactor() {
+                if (pos >= tokens.length) return 0;
+                if (tokens[pos].t === 'op' && (tokens[pos].v === '+' || tokens[pos].v === '-')) {
+                    const sign = tokens[pos++].v === '-' ? -1 : 1;
+                    return sign * parseFactor();
+                }
+                if (tokens[pos].t === 'op' && tokens[pos].v === '(') {
+                    pos++;
+                    const val = parseExpr();
+                    if (pos < tokens.length && tokens[pos].t === 'op' && tokens[pos].v === ')') pos++;
+                    return val;
+                }
+                if (tokens[pos].t === 'num') return tokens[pos++].v;
+                return 0;
+            }
+            const res = parseExpr();
+            if (!isFinite(res) || isNaN(res)) return 0;
+            return Math.round(res * 100) / 100;
+        }
+
+        function onTxAmountInput() {
+            const inp = document.getElementById('txAmountField');
+            const prevBox = document.getElementById('txCalcPreview');
+            const prevVal = document.getElementById('txCalcPreviewVal');
+            const raw = inp ? String(inp.value || '') : '';
+            const hasOp = /[+\-*×/÷−]/.test(raw.slice(1));
+            if (prevBox && prevVal) {
+                if (hasOp) {
+                    const res = evaluateAmountExpr(raw);
+                    prevVal.innerText = '= ' + formatMoney(res);
+                    prevBox.classList.add('visible');
+                } else {
+                    prevBox.classList.remove('visible');
+                }
+            }
+            updateSplitPreview();
+        }
+
+        function applyTxCalcResult() {
+            const inp = document.getElementById('txAmountField');
+            if (!inp) return;
+            const res = evaluateAmountExpr(inp.value);
+            if (res > 0) {
+                haptic();
+                inp.value = String(res);
+                onTxAmountInput();
+            }
+        }
+
         function pinPress(key) {
             haptic();
             const inp = document.getElementById('txAmountField');
             const val = String(inp.value || '');
-            inp.value = key === 'back' ? val.slice(0, -1) : (val + key);
-            updateSplitPreview();
+            if (key === 'back') {
+                inp.value = val.slice(0, -1);
+            } else if ('+-*/'.indexOf(key) !== -1) {
+                if (!val) return;
+                if (/[+\-*/]$/.test(val)) inp.value = val.slice(0, -1) + key;
+                else inp.value = val + key;
+            } else {
+                inp.value = val + key;
+            }
+            onTxAmountInput();
         }
 
         function addQuickAmount(val) {
             haptic();
             const inp = document.getElementById('txAmountField');
-            inp.value = (parseFloat(inp.value) || 0) + val;
-            updateSplitPreview();
+            const cur = evaluateAmountExpr(inp.value);
+            inp.value = String(Math.round((cur + val) * 100) / 100);
+            onTxAmountInput();
         }
 
         function toggleSplitFields() {
@@ -5472,7 +6074,7 @@
         }
 
         function updateSplitPreview() {
-            const total = parseFloat(document.getElementById('txAmountField').value) || 0;
+            const total = evaluateAmountExpr(document.getElementById('txAmountField').value);
             const part2 = parseFloat(document.getElementById('splitSecondAmount').value) || 0;
             const el = document.getElementById('splitPreviewText');
             if (total > 0 && part2 > 0 && part2 < total) {
@@ -5492,7 +6094,7 @@
             e.preventDefault();
             const editId = document.getElementById('editTxIdField').value;
             const type = document.getElementById('txTypeField').value;
-            const totalAmount = parseFloat(document.getElementById('txAmountField').value);
+            const totalAmount = evaluateAmountExpr(document.getElementById('txAmountField').value);
             const accountId = document.getElementById('txAccountField').value;
             const category = document.getElementById('txCategoryField').value;
             const note = document.getElementById('txNoteField').value.trim();
@@ -7286,6 +7888,7 @@
             document.getElementById('topupModeField').value = mode;
             document.getElementById('topup-seg-none').classList.toggle('active', mode === 'none');
             document.getElementById('topup-seg-transfer').classList.toggle('active', mode === 'transfer');
+            syncSegmentedThumbs();
             document.getElementById('topupFromAccountGroup').style.display = mode === 'transfer' ? 'block' : 'none';
             const gId = document.getElementById('topupGoalId').value;
             const g = state.goals.find(function(x) { return x.id === gId; });
@@ -7452,23 +8055,33 @@
         function applyLocalDevicePrefs(targetDb, localDb) {
             targetDb.currentUser = localDb.currentUser;
             targetDb.themeMode = localDb.themeMode;
+            targetDb.privacyMode = Boolean(localDb.privacyMode);
             targetDb.githubToken = localDb.githubToken;
             targetDb.gistId = localDb.gistId;
             targetDb.geminiApiKey = localDb.geminiApiKey;
             targetDb.geminiModel = localDb.geminiModel;
             targetDb.onboarded = true;
             if (!Array.isArray(targetDb.members)) targetDb.members = [];
+            if (!Array.isArray(targetDb.deletedMemberNames)) targetDb.deletedMemberNames = [];
+            const delNames = new Set(targetDb.deletedMemberNames.map(function(x) { return String(x || '').trim().toLowerCase(); }));
+            targetDb.members = targetDb.members.filter(function(m) {
+                return !delNames.has(String(m.name || '').trim().toLowerCase());
+            });
             const u = localDb.currentUser;
             if (u && u.name) {
+                const uNorm = String(u.name).trim().toLowerCase();
                 const exists = targetDb.members.find(function(m) {
-                    return m.name === u.name || (u.email && m.email === u.email);
+                    return String(m.name || '').trim().toLowerCase() === uNorm || (u.email && m.email === u.email);
                 });
-                if (!exists) {
+                if (!exists && !delNames.has(uNorm)) {
                     targetDb.members.push({ name: u.name, email: u.email || '', avatarUrl: u.avatarUrl || '', role: u.role || 'member' });
-                } else {
+                } else if (exists) {
                     exists.name = u.name;
                     if (u.avatarUrl) exists.avatarUrl = u.avatarUrl;
                 }
+            }
+            if (targetDb.members.length === 0 && u && u.name) {
+                targetDb.members.push({ name: u.name, email: u.email || '', avatarUrl: u.avatarUrl || '', role: u.role || 'owner' });
             }
             return targetDb;
         }
@@ -7552,6 +8165,9 @@
                 .sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
             base.deletedTxIds = Array.from(deletedTxSet);
             base.deletedEntityIds = Array.from(deletedEntitySet);
+            const delMemSet = new Set((base.deletedMemberNames || []).concat(localDb.deletedMemberNames || []).map(function(x) { return String(x || '').trim().toLowerCase(); }).filter(Boolean));
+            base.deletedMemberNames = Array.from(delMemSet);
+            base.members = (base.members || []).filter(function(m) { return !delMemSet.has(String(m.name || '').trim().toLowerCase()); });
             base.closedMonthKeys = Array.from(new Set((base.closedMonthKeys || []).concat(localDb.closedMonthKeys || [])));
             base.monthlyLimitOverrides = Object.assign({}, base.monthlyLimitOverrides || {}, localDb.monthlyLimitOverrides || {});
             const mergedRadarDis = Object.assign({}, base.radarDismissed || {});
@@ -7571,6 +8187,7 @@
             // Личные настройки и ключи НИКОГДА не сохраняются в облачный файл Gist
             delete copy.currentUser;
             delete copy.themeMode;
+            delete copy.privacyMode;
             delete copy.githubToken;
             delete copy.gistId;
             delete copy.geminiApiKey;
@@ -7974,8 +8591,404 @@
             }).catch(function() {});
         }
 
+        // ==================== УПРАВЛЕНИЕ УЧАСТНИКАМИ (v15.5) ====================
+        function openMemberModal(idx) {
+            const m = (idx >= 0 && state.members[idx]) ? state.members[idx] : null;
+            document.getElementById('editMemberIdx').value = m ? String(idx) : '-1';
+            document.getElementById('memberModalTitle').innerText = m ? '👤 Изменить участника' : '👤 Новый участник';
+            document.getElementById('memberNameInput').value = m ? (m.name || '') : '';
+            document.getElementById('memberRoleSelect').value = m ? (m.role || 'member') : 'member';
+            document.getElementById('deleteMemberBtn').style.display = (m && state.members.length > 1) ? 'block' : 'none';
+            openModal('modal-member');
+        }
+
+        function submitMemberEdit(e) {
+            e.preventDefault();
+            const idx = parseInt(document.getElementById('editMemberIdx').value, 10);
+            const name = document.getElementById('memberNameInput').value.trim();
+            const role = document.getElementById('memberRoleSelect').value || 'member';
+            if (!name) return;
+            const normNew = name.toLowerCase();
+            if (!Array.isArray(state.deletedMemberNames)) state.deletedMemberNames = [];
+            state.deletedMemberNames = state.deletedMemberNames.filter(function(x) { return String(x || '').toLowerCase() !== normNew; });
+
+            if (idx >= 0 && state.members[idx]) {
+                const oldName = state.members[idx].name;
+                state.members[idx].name = name;
+                state.members[idx].role = role;
+                if (state.currentUser && String(state.currentUser.name || '').trim().toLowerCase() === String(oldName || '').trim().toLowerCase()) {
+                    state.currentUser.name = name;
+                    state.currentUser.role = role;
+                }
+                showToast('✅ Участник обновлён');
+            } else {
+                const exists = state.members.some(function(m) { return String(m.name || '').trim().toLowerCase() === normNew; });
+                if (exists) {
+                    showToast('⚠️ Участник с таким именем уже есть');
+                    return;
+                }
+                state.members.push({ name: name, email: '', avatarUrl: '', role: role });
+                showToast('✅ Участник добавлен');
+            }
+            saveState(true);
+            closeModal('modal-member');
+        }
+
+        function removeMemberByIndex(idx) {
+            if (state.members.length <= 1 || !state.members[idx]) {
+                showToast('⚠️ Должен остаться хотя бы один участник');
+                return;
+            }
+            const removed = state.members[idx];
+            const isMe = state.currentUser && String(removed.name || '').trim().toLowerCase() === String(state.currentUser.name || '').trim().toLowerCase();
+            state.members.splice(idx, 1);
+            if (!Array.isArray(state.deletedMemberNames)) state.deletedMemberNames = [];
+            const normRem = String(removed.name || '').trim().toLowerCase();
+            if (normRem && !isMe && state.deletedMemberNames.indexOf(normRem) === -1) {
+                state.deletedMemberNames.push(normRem);
+            }
+            if (isMe && state.members[0]) {
+                state.currentUser.name = state.members[0].name;
+                state.currentUser.role = state.members[0].role || 'owner';
+            }
+            saveState(true);
+            showToast('🗑️ Участник «' + (removed.name || '') + '» удалён');
+        }
+
+        function quickDeleteMember(idx) {
+            removeMemberByIndex(idx);
+        }
+
+        function deleteCurrentMember() {
+            const idx = parseInt(document.getElementById('editMemberIdx').value, 10);
+            closeModal('modal-member');
+            if (idx >= 0) removeMemberByIndex(idx);
+        }
+
+        // ==================== ПЕРЕТАСКИВАНИЕ СЧЕТОВ ПО ЗАЖАТИЮ (v15.5) ====================
+        function onAccountCardClick(accId) {
+            if (accDragJustFinished || isDraggingAccount) return;
+            openAccountModal(accId);
+        }
+
+        function initAccountDragReorder() {
+            const strip = document.getElementById('accountsStrip');
+            if (!strip) return;
+            let holdTimer = null;
+            let dragCard = null;
+            let dragAccId = null;
+            let ghost = null;
+            let startX = 0;
+            let startY = 0;
+            let offsetX = 0;
+            let offsetY = 0;
+            let initialOrderStr = '';
+            let autoScrollRaf = null;
+            let lastClientX = 0;
+
+            function stopAutoScroll() {
+                if (autoScrollRaf) { cancelAnimationFrame(autoScrollRaf); autoScrollRaf = null; }
+            }
+
+            function runEdgeAutoScroll() {
+                if (!isDraggingAccount) return;
+                const vw = window.innerWidth || 390;
+                if (lastClientX < 46) strip.scrollLeft -= 7;
+                else if (lastClientX > vw - 46) strip.scrollLeft += 7;
+                autoScrollRaf = requestAnimationFrame(runEdgeAutoScroll);
+            }
+
+            function reorderByPointerX(clientX) {
+                if (!dragCard) return;
+                const cards = Array.from(strip.querySelectorAll('.account-mini-card'));
+                for (let i = 0; i < cards.length; i++) {
+                    const other = cards[i];
+                    if (other === dragCard) continue;
+                    const r = other.getBoundingClientRect();
+                    const mid = r.left + r.width / 2;
+                    const dragIdx = cards.indexOf(dragCard);
+                    if (dragIdx < i && clientX > mid) {
+                        strip.insertBefore(dragCard, other.nextSibling);
+                        haptic();
+                        break;
+                    } else if (dragIdx > i && clientX < mid) {
+                        strip.insertBefore(dragCard, other);
+                        haptic();
+                        break;
+                    }
+                }
+            }
+
+            function finishDrag() {
+                if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+                stopAutoScroll();
+                if (!isDraggingAccount) return;
+                isDraggingAccount = false;
+                accDragJustFinished = true;
+                setTimeout(function() { accDragJustFinished = false; }, 280);
+
+                if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+                ghost = null;
+                if (dragCard) dragCard.classList.remove('drag-slot');
+                strip.classList.remove('acc-dragging');
+
+                const newOrderIds = Array.from(strip.querySelectorAll('.account-mini-card')).map(function(el) {
+                    return el.getAttribute('data-acc-id');
+                });
+                const newOrderStr = newOrderIds.join(',');
+                dragCard = null;
+                dragAccId = null;
+
+                if (newOrderStr && newOrderStr !== initialOrderStr) {
+                    const reordered = [];
+                    newOrderIds.forEach(function(id) {
+                        const found = state.accounts.find(function(a) { return a.id === id; });
+                        if (found) reordered.push(found);
+                    });
+                    state.accounts.forEach(function(a) {
+                        if (!reordered.some(function(x) { return x.id === a.id; })) reordered.push(a);
+                    });
+                    state.accounts = reordered;
+                    saveState(true);
+                    showToast('✅ Порядок счетов обновлён');
+                }
+            }
+
+            strip.addEventListener('touchstart', function(e) {
+                if (!e.touches || e.touches.length !== 1 || state.accounts.length < 2) return;
+                const card = e.target.closest('.account-mini-card');
+                if (!card) return;
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+                lastClientX = startX;
+                if (holdTimer) clearTimeout(holdTimer);
+                holdTimer = setTimeout(function() {
+                    const rect = card.getBoundingClientRect();
+                    dragCard = card;
+                    dragAccId = card.getAttribute('data-acc-id');
+                    initialOrderStr = state.accounts.map(function(a) { return a.id; }).join(',');
+                    offsetX = startX - rect.left;
+                    offsetY = startY - rect.top;
+                    isDraggingAccount = true;
+                    haptic();
+
+                    ghost = card.cloneNode(true);
+                    ghost.classList.add('acc-drag-ghost');
+                    ghost.style.width = rect.width + 'px';
+                    ghost.style.height = rect.height + 'px';
+                    ghost.style.left = rect.left + 'px';
+                    ghost.style.top = rect.top + 'px';
+                    document.body.appendChild(ghost);
+
+                    card.classList.add('drag-slot');
+                    strip.classList.add('acc-dragging');
+                    runEdgeAutoScroll();
+                }, 350);
+            }, { passive: true });
+
+            strip.addEventListener('touchmove', function(e) {
+                if (!e.touches || e.touches.length !== 1) return;
+                const cx = e.touches[0].clientX;
+                const cy = e.touches[0].clientY;
+                lastClientX = cx;
+                if (!isDraggingAccount) {
+                    if (Math.abs(cx - startX) > 10 || Math.abs(cy - startY) > 10) {
+                        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+                    }
+                    return;
+                }
+                e.preventDefault();
+                if (ghost) {
+                    ghost.style.left = (cx - offsetX) + 'px';
+                    ghost.style.top = (cy - offsetY) + 'px';
+                }
+                reorderByPointerX(cx);
+            }, { passive: false });
+
+            strip.addEventListener('touchend', finishDrag, { passive: true });
+            strip.addEventListener('touchcancel', finishDrag, { passive: true });
+        }
+
+        // ==================== СВАЙП ВНИЗ ДЛЯ ЗАКРЫТИЯ ШТОРОК (iOS) ====================
+        function initBottomSheetSwipeDismiss() {
+            document.querySelectorAll('.modal-backdrop').forEach(function(backdrop) {
+                if (backdrop.id === 'modal-onboarding') return;
+                const sheet = backdrop.querySelector('.bottom-sheet');
+                if (!sheet) return;
+                let sY = 0;
+                let sX = 0;
+                let sTime = 0;
+                let dragging = false;
+                let allowDrag = false;
+                let curDy = 0;
+
+                sheet.addEventListener('touchstart', function(e) {
+                    if (!e.touches || e.touches.length !== 1 || !backdrop.classList.contains('open')) return;
+                    const t = e.target;
+                    const tag = t && t.tagName ? t.tagName.toUpperCase() : '';
+                    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+                    const onHeader = Boolean(t.closest('.sheet-handle') || t.closest('.sheet-title'));
+                    allowDrag = onHeader || sheet.scrollTop <= 1;
+                    if (!allowDrag) return;
+                    sY = e.touches[0].clientY;
+                    sX = e.touches[0].clientX;
+                    sTime = Date.now();
+                    dragging = false;
+                    curDy = 0;
+                }, { passive: true });
+
+                sheet.addEventListener('touchmove', function(e) {
+                    if (!allowDrag || !e.touches || e.touches.length !== 1) return;
+                    const dy = e.touches[0].clientY - sY;
+                    const dx = Math.abs(e.touches[0].clientX - sX);
+                    if (!dragging) {
+                        if (dy > 8 && dy > dx && sheet.scrollTop <= 1) {
+                            dragging = true;
+                            sheet.style.transition = 'none';
+                        } else if (dy < -6 || dx > 14) {
+                            allowDrag = false;
+                            return;
+                        } else {
+                            return;
+                        }
+                    }
+                    if (dy > 0) {
+                        e.preventDefault();
+                        curDy = dy;
+                        sheet.style.transform = 'translateY(' + dy + 'px)';
+                    }
+                }, { passive: false });
+
+                function endSheetSwipe() {
+                    if (!dragging) { allowDrag = false; return; }
+                    dragging = false;
+                    allowDrag = false;
+                    const dt = Math.max(1, Date.now() - sTime);
+                    const velocity = curDy / dt;
+                    sheet.style.transition = '';
+                    if (curDy > 105 || (velocity > 0.55 && curDy > 42)) {
+                        sheet.style.transform = '';
+                        closeModal(backdrop.id);
+                    } else {
+                        sheet.style.transform = '';
+                    }
+                    curDy = 0;
+                }
+
+                sheet.addEventListener('touchend', endSheetSwipe, { passive: true });
+                sheet.addEventListener('touchcancel', endSheetSwipe, { passive: true });
+            });
+        }
+
+        // ==================== PULL-TO-REFRESH НА ГЛАВНОМ ЭКРАНЕ ====================
+        function initPullToRefresh() {
+            const bar = document.getElementById('pullRefreshBar');
+            const txt = document.getElementById('pullRefreshText');
+            if (!bar || !txt) return;
+            let pStartY = 0;
+            let pStartX = 0;
+            let pulling = false;
+            let ready = false;
+            let refreshing = false;
+
+            function donePull() {
+                setTimeout(function() {
+                    bar.classList.remove('refreshing');
+                    bar.style.height = '0px';
+                    txt.innerText = '↓ Потяните для синхронизации';
+                    refreshing = false;
+                }, 450);
+            }
+
+            document.addEventListener('touchstart', function(e) {
+                if (refreshing || isDraggingAccount || document.body.classList.contains('modal-open')) return;
+                const homeView = document.getElementById('view-home');
+                if (!homeView || !homeView.classList.contains('active')) return;
+                if (window.scrollY > 2) return;
+                if (!e.touches || e.touches.length !== 1) return;
+                if (e.target && (e.target.closest('.accounts-scroll') || e.target.closest('.radar-track'))) return;
+                pStartY = e.touches[0].clientY;
+                pStartX = e.touches[0].clientX;
+                pulling = false;
+                ready = false;
+            }, { passive: true });
+
+            document.addEventListener('touchmove', function(e) {
+                if (refreshing || isDraggingAccount || pStartY === 0 || !e.touches || e.touches.length !== 1) return;
+                if (window.scrollY > 2) { pStartY = 0; return; }
+                const dy = e.touches[0].clientY - pStartY;
+                const dx = Math.abs(e.touches[0].clientX - pStartX);
+                if (!pulling) {
+                    if (dy > 14 && dy > dx * 1.4) {
+                        pulling = true;
+                        bar.classList.add('pulling');
+                    } else if (dy < -5 || dx > 16) {
+                        pStartY = 0;
+                        return;
+                    } else {
+                        return;
+                    }
+                }
+                const pullH = Math.min(64, Math.round(dy * 0.45));
+                bar.style.height = pullH + 'px';
+                const nowReady = pullH >= 50;
+                if (nowReady !== ready) {
+                    ready = nowReady;
+                    if (ready) haptic();
+                    txt.innerText = ready ? '↑ Отпустите для обновления' : '↓ Потяните для синхронизации';
+                }
+            }, { passive: true });
+
+            function finishPull() {
+                pStartY = 0;
+                if (!pulling) return;
+                pulling = false;
+                bar.classList.remove('pulling');
+                if (ready) {
+                    refreshing = true;
+                    bar.classList.add('refreshing');
+                    txt.innerText = '⏳ Синхронизация...';
+                    if (hasCloudConfig() && navigator.onLine) {
+                        Promise.resolve(smartSyncWithCloud({ silent: false })).then(donePull, donePull);
+                    } else {
+                        renderAll();
+                        showToast('✅ Данные обновлены');
+                        donePull();
+                    }
+                } else {
+                    bar.style.height = '0px';
+                }
+                ready = false;
+            }
+
+            document.addEventListener('touchend', finishPull, { passive: true });
+            document.addEventListener('touchcancel', finishPull, { passive: true });
+        }
+
+        // Определение нативной поддержки iOS Safari <input type="checkbox" switch> (iOS 17.4+ с Taptic Engine)
+        function detectNativeIosSwitchSupport() {
+            try {
+                const ua = navigator.userAgent || '';
+                const isIos = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                if (!isIos) return;
+                const m = ua.match(/OS (\d+)_(\d+)/);
+                if (m) {
+                    const major = parseInt(m[1], 10);
+                    const minor = parseInt(m[2], 10);
+                    if (major > 17 || (major === 17 && minor >= 4)) {
+                        document.documentElement.classList.add('native-ios-switch');
+                    }
+                }
+            } catch (e) {}
+        }
+
         // Запуск приложения, автоподтягивание данных из GitHub Gist и запуск автоопераций/автозакрытия
+        detectNativeIosSwitchSupport();
+        initAccountDragReorder();
+        initBottomSheetSwipeDismiss();
+        initPullToRefresh();
         renderAll();
+        syncSegmentedThumbs();
         checkInviteUrlOrOnboarding();
         if (!pendingInviteParams && navigator.onLine && hasCloudConfig() && state.gistId) {
             setTimeout(function() {
