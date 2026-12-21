@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v16</title>
+    <title>Family Finance Pro v16.1</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -1049,7 +1049,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v16</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v16.1</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1509,7 +1509,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v16</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v16.1</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -5574,18 +5574,68 @@
             return items;
         }
 
+        function buildAccountOptionsHtml(selectedId) {
+            return (state.accounts || []).map(function(a) {
+                const balNum = Number(a.balance || 0);
+                const isNeg = a.isDebt ? (balNum > 0) : (balNum < 0);
+                const pref = isNeg ? '−' : '';
+                const sel = String(a.id) === String(selectedId) ? ' selected' : '';
+                return '<option value="' + escapeHtmlSimple(a.id) + '"' + sel + '>' + (a.icon || '💳') + ' ' + escapeHtmlSimple(a.name) + ' (' + pref + formatMoney(Math.abs(balNum)) + ')</option>';
+            }).join('');
+        }
+
+        function detectAccountIdFromPhrase(rawText, aiAccountName) {
+            const accs = state.accounts || [];
+            if (accs.length === 0) return '';
+            if (aiAccountName) {
+                const aiLow = String(aiAccountName).trim().toLowerCase();
+                if (aiLow) {
+                    const exact = accs.find(function(a) { return String(a.name || '').trim().toLowerCase() === aiLow; });
+                    if (exact) return exact.id;
+                    const partial = accs.find(function(a) {
+                        const nm = String(a.name || '').trim().toLowerCase();
+                        return nm && (nm.indexOf(aiLow) !== -1 || aiLow.indexOf(nm) !== -1);
+                    });
+                    if (partial) return partial.id;
+                }
+            }
+            const low = String(rawText || '').toLowerCase();
+            if (low) {
+                const sortedByLen = accs.slice().sort(function(a, b) {
+                    return String(b.name || '').length - String(a.name || '').length;
+                });
+                for (let i = 0; i < sortedByLen.length; i++) {
+                    const nm = String(sortedByLen[i].name || '').trim().toLowerCase();
+                    if (nm.length >= 3 && low.indexOf(nm) !== -1) {
+                        return sortedByLen[i].id;
+                    }
+                }
+                if (/наличн|наличк|кэш|кеш/.test(low)) {
+                    const cashAcc = accs.find(function(a) { return String(a.icon || '').trim() === '💵' || /налич/i.test(String(a.name || '')); });
+                    if (cashAcc) return cashAcc.id;
+                }
+            }
+            if (state.lastAccountId && accs.some(function(a) { return a.id === state.lastAccountId; })) {
+                return state.lastAccountId;
+            }
+            return accs[0].id;
+        }
+
         async function parseVoicePhrase() {
             const text = document.getElementById('voiceTranscriptInput').value.trim();
             const out = document.getElementById('voiceParsedPreview');
             if (!text) { showToast('⚠️ Продиктуйте или введите фразу'); return; }
 
             let parsed = [];
+            let aiAccountName = '';
             if (navigator.onLine && state.geminiApiKey) {
                 out.innerHTML = '<div style="font-size:12.5px; color:var(--text-secondary);">🤖 Gemini ИИ разбирает фразу...</div>';
                 try {
                     const catList = state.categories.map(function(c) { return c.name; }).join(', ');
-                    const prompt = 'Разбери голосовую фразу учёта финансов на русском. В фразе может быть 1 или несколько операций, доход или ежемесячное напоминание. Верни строго JSON: {"items":[{"kind":"expense|income|reminder","amount":500,"category":"выбери из: ' + catList + ', Зарплата / Доход","note":"короткий комментарий","day":20}]}. Фраза: ' + text;
+                    const accList = state.accounts.map(function(a) { return a.name; }).join(', ');
+                    const prompt = 'Разбери голосовую фразу учёта финансов на русском. В фразе может быть 1 или несколько операций, доход или ежемесячное напоминание. Если пользователь упомянул конкретный счёт/карту/наличные, укажи его в accountName из списка: ' + accList + ' (иначе пустую строку). Верни строго JSON: {"accountName":"","items":[{"kind":"expense|income|reminder","amount":500,"category":"выбери из: ' + catList + ', Зарплата / Доход","note":"короткий комментарий","day":20}]}. Фраза: ' + text;
                     const ai = await callGeminiJson([{ text: prompt }]);
+                    if (ai && typeof ai.accountName === 'string') aiAccountName = ai.accountName;
                     if (ai && Array.isArray(ai.items) && ai.items.length > 0) parsed = ai.items;
                 } catch (e) {}
             }
@@ -5600,22 +5650,51 @@
                 return;
             }
 
+            const hasExpense = parsed.some(function(it) { return it.kind === 'expense'; });
+            const hasIncome = parsed.some(function(it) { return it.kind === 'income'; });
+            const needsAccount = hasExpense || hasIncome;
+            const accLabel = (hasExpense && hasIncome)
+                ? 'Счёт списания / пополнения'
+                : (hasIncome ? 'Счёт пополнения' : 'Счёт списания');
+            const defaultAccId = detectAccountIdFromPhrase(text, aiAccountName);
+
+            const accSelectHtml = needsAccount
+                ? '<div style="margin-top:10px;">'
+                    + '<label class="form-label" style="margin-bottom:4px;">' + accLabel + '</label>'
+                    + '<select id="voiceAccountSelect" class="form-select" style="padding:9px 11px; font-size:13.5px; background:var(--bg-card);">'
+                    + buildAccountOptionsHtml(defaultAccId)
+                    + '</select></div>'
+                : '';
+
             out.innerHTML = '<div style="background:var(--bg-subtle); border-radius:14px; padding:12px;">'
                 + '<div style="font-size:12px; font-weight:800; margin-bottom:8px;">Распознано (' + parsed.length + '):</div>'
                 + parsed.map(function(it) {
-                    const badge = it.kind === 'income' ? '💰 Доход' : (it.kind === 'reminder' ? ('🔔 Напоминание ' + (it.day || 20) + '-го') : ('🛍️ ' + it.category));
-                    return '<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border); font-size:12.5px;">'
-                        + '<div><strong>' + (it.note || it.category) + '</strong><div style="font-size:11px; color:var(--text-secondary);">' + badge + '</div></div>'
-                        + '<strong>' + formatMoney(it.amount) + '</strong></div>';
+                    const isInc = it.kind === 'income';
+                    const isRem = it.kind === 'reminder';
+                    const badge = isInc ? '💰 Доход' : (isRem ? ('🔔 Напоминание ' + (it.day || 20) + '-го') : (getCategoryIcon(it.category) + ' ' + escapeHtmlSimple(it.category)));
+                    const amtHtml = isInc
+                        ? '<strong style="color:var(--income);">+' + formatMoney(it.amount) + '</strong>'
+                        : '<strong>' + formatMoney(it.amount) + '</strong>';
+                    return '<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border); font-size:12.5px; gap:8px;">'
+                        + '<div style="min-width:0;"><strong>' + escapeHtmlSimple(it.note || it.category) + '</strong><div style="font-size:11px; color:var(--text-secondary);">' + badge + '</div></div>'
+                        + '<div style="flex-shrink:0;">' + amtHtml + '</div></div>';
                 }).join('')
+                + accSelectHtml
                 + '<button type="button" class="btn-primary" style="margin-top:10px; padding:11px;" onclick="saveParsedVoiceItems()">✅ Сохранить всё в 1 клик</button>'
                 + '</div>';
         }
 
         function saveParsedVoiceItems() {
             if (!lastVoiceParsed || lastVoiceParsed.length === 0) return;
-            const acc = state.accounts.find(function(a) { return a.id === state.lastAccountId; }) || state.accounts[0];
+            const voiceAccEl = document.getElementById('voiceAccountSelect');
+            const chosenAccId = voiceAccEl ? voiceAccEl.value : state.lastAccountId;
+            const acc = state.accounts.find(function(a) { return a.id === chosenAccId; })
+                || state.accounts.find(function(a) { return a.id === state.lastAccountId; })
+                || state.accounts[0];
             if (!acc) return;
+
+            let savedTxCount = 0;
+            let savedRemCount = 0;
 
             lastVoiceParsed.forEach(function(it, idx) {
                 const amt = Number(it.amount) || 0;
@@ -5628,6 +5707,7 @@
                         day: Number(it.day) || 20,
                         paidMonthKey: ''
                     });
+                    savedRemCount++;
                 } else {
                     const isInc = it.kind === 'income';
                     const wasSkipped = applyTxBalanceEffect(acc, isInc ? 'income' : 'expense', amt, false);
@@ -5649,14 +5729,23 @@
                         author: (state.currentUser && state.currentUser.name) || 'Владелец',
                         date: new Date().toISOString()
                     });
+                    savedTxCount++;
                 }
             });
 
-            const cnt = lastVoiceParsed.length;
+            if (savedTxCount > 0) {
+                state.lastAccountId = acc.id;
+            }
+
+            const cnt = savedTxCount + savedRemCount;
             lastVoiceParsed = [];
             saveState(true);
             closeVoiceModal();
-            showToast('🎙️ Добавлено записей: ' + cnt);
+            if (savedTxCount > 0) {
+                showToast('🎙️ Сохранено (' + cnt + ') • ' + acc.name);
+            } else {
+                showToast('🔔 Добавлено напоминаний: ' + savedRemCount);
+            }
         }
 
         // ==================== СВАЙПЫ, ОПЕРАЦИИ, ПИН-ПАД, АВТОПОДСТАНОВКА И UNDO ====================
@@ -6638,10 +6727,16 @@
                             + '<strong>' + formatMoney(it.price) + '</strong></div>';
                     }).join('');
 
+                    const recDefAccId = (state.lastAccountId && state.accounts.some(function(a) { return a.id === state.lastAccountId; })) ? state.lastAccountId : (state.accounts[0] ? state.accounts[0].id : '');
                     out.innerHTML = '<div style="padding:13px; background:rgba(16,185,129,0.1); border:1px solid var(--income); border-radius:15px;">'
                         + '<div style="display:flex; justify-content:space-between; margin-bottom:5px;"><span style="font-weight:800; color:var(--income);">🤖 ИИ разобрал чек</span><strong>' + formatMoney(finalTotal) + '</strong></div>'
-                        + '<div style="font-size:12.5px; font-weight:700; margin-bottom:6px;">🏪 ' + lastAiReceiptData.merchant + ' • ' + lastAiReceiptData.mainCategory + '</div>'
+                        + '<div style="font-size:12.5px; font-weight:700; margin-bottom:6px;">🏪 ' + escapeHtmlSimple(lastAiReceiptData.merchant) + ' • ' + escapeHtmlSimple(lastAiReceiptData.mainCategory) + '</div>'
                         + (itemsHtml ? '<div style="background:var(--bg-card); border-radius:10px; padding:7px 9px; margin-bottom:9px;">' + itemsHtml + '</div>' : '')
+                        + '<div style="margin-bottom:9px;">'
+                        + '<label class="form-label" style="margin-bottom:4px;">Счёт списания</label>'
+                        + '<select id="receiptAccountSelect" class="form-select" style="padding:8px 10px; font-size:13px; background:var(--bg-card);">'
+                        + buildAccountOptionsHtml(recDefAccId)
+                        + '</select></div>'
                         + '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">'
                         + '<button type="button" class="btn-primary" style="padding:9px; font-size:12.5px;" onclick="applyAiReceiptToModal()">✎ Проверить</button>'
                         + '<button type="button" class="chip-btn selected" style="padding:9px; font-size:12.5px;" onclick="quickSaveAiReceipt()">⚡ Сохранить</button>'
@@ -6675,7 +6770,12 @@
 
         function applyAiReceiptToModal() {
             if (!lastAiReceiptData) return;
+            const recAccEl = document.getElementById('receiptAccountSelect');
+            const chosenAccId = recAccEl ? recAccEl.value : '';
             openTxModal('expense');
+            if (chosenAccId && state.accounts.some(function(a) { return a.id === chosenAccId; })) {
+                document.getElementById('txAccountField').value = chosenAccId;
+            }
             if (lastAiReceiptData.total > 0) { document.getElementById('txAmountField').value = lastAiReceiptData.total; onTxAmountInput(); }
             document.getElementById('txCategoryField').value = lastAiReceiptData.mainCategory;
             document.getElementById('txNoteField').value = lastAiReceiptData.merchant;
@@ -6689,11 +6789,18 @@
 
         function quickSaveAiReceipt() {
             if (!lastAiReceiptData || lastAiReceiptData.total <= 0) return;
-            const acc = state.accounts.find(function(a) { return a.id === state.lastAccountId; }) || state.accounts[0];
+            const recAccEl = document.getElementById('receiptAccountSelect');
+            const chosenAccId = recAccEl ? recAccEl.value : state.lastAccountId;
+            const acc = state.accounts.find(function(a) { return a.id === chosenAccId; })
+                || state.accounts.find(function(a) { return a.id === state.lastAccountId; })
+                || state.accounts[0];
             if (!acc) return;
+            state.lastAccountId = acc.id;
             const wasSkipped = applyTxBalanceEffect(acc, 'expense', lastAiReceiptData.total, false);
+            const rTxId = 'tx_' + Date.now();
+            state.localUnsyncedTxIds.push(rTxId);
             state.transactions.unshift({
-                id: 'tx_' + Date.now(), type: 'expense', amount: lastAiReceiptData.total,
+                id: rTxId, type: 'expense', amount: lastAiReceiptData.total,
                 category: lastAiReceiptData.mainCategory, accountId: acc.id, balanceSkipped: wasSkipped || undefined,
                 note: lastAiReceiptData.merchant,
                 tags: [], author: (state.currentUser && state.currentUser.name) || 'Владелец', date: new Date().toISOString()
