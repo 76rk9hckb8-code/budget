@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v15.2</title>
+    <title>Family Finance Pro v15.4</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -807,7 +807,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v15.2</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v15.4</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -842,7 +842,7 @@
 
             <div class="hero-card">
                 <div class="hero-label">
-                    <span>Чистый капитал (Net Worth)</span>
+                    <span>Чистый капитал</span>
                     <span id="membersCountBadge" style="background:rgba(255,255,255,0.2); padding:3px 8px; border-radius:8px; font-size:10.5px; font-weight:700;">1 участник</span>
                 </div>
                 <div class="hero-balance" id="heroTotalBalance">0 ₽</div>
@@ -864,7 +864,7 @@
                         <span>🎙️</span> Голосом
                     </button>
                     <button type="button" class="hero-btn" onclick="openTxModal('expense')">
-                        <span>＋</span> Трата
+                        Внести
                     </button>
                     <button type="button" class="hero-btn" onclick="openTransferModal()">
                         <span>⇄</span> Перевод
@@ -873,7 +873,7 @@
             </div>
 
             <div class="section-header" style="margin-top: 4px;">
-                <span class="section-title">Счета, карты и кредитки</span>
+                <span class="section-title">Счета и карты</span>
                 <button type="button" class="section-link" onclick="openAccountModal()">+ Счет</button>
             </div>
             <div class="accounts-scroll" id="accountsStrip"></div>
@@ -901,7 +901,7 @@
             <!-- Поток денег за месяц -->
             <div class="card">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span class="section-title">Поток денег за месяц</span>
+                    <span class="section-title">Итоги месяца</span>
                     <span id="savingsRateBadge" style="font-size:11px; font-weight:700; color:var(--accent); background:var(--bg-subtle); padding:4px 8px; border-radius:8px;">Сбережения: 0%</span>
                 </div>
                 <div class="summary-stats">
@@ -931,19 +931,19 @@
         <!-- ==================== TAB 2: ЦЕЛИ И ДАТЫ ==================== -->
         <section id="view-goals" class="tab-view">
             <div class="section-header" style="margin-top:4px;">
-                <span class="section-title">⚡ Автооперации (ЗП, Ипотека, ЖКХ)</span>
+                <span class="section-title">⚡ Автооперации</span>
                 <button type="button" class="section-link" onclick="openAutoOpModal()">+ Автооперация</button>
             </div>
             <div class="card" id="autoOpsList"></div>
 
             <div class="section-header">
-                <span class="section-title">🎯 Цели и Подушка безопасности</span>
+                <span class="section-title">🎯 Цели</span>
                 <button type="button" class="section-link" onclick="openGoalModal()">+ Цель</button>
             </div>
             <div id="goalsListContainer"></div>
 
             <div class="section-header">
-                <span class="section-title">🔔 Напоминания (ручная оплата)</span>
+                <span class="section-title">🔔 Напоминания</span>
                 <button type="button" class="section-link" onclick="openSubModal()">+ Напоминание</button>
             </div>
             <div class="card" id="subscriptionsList"></div>
@@ -975,23 +975,26 @@
 
                 <!-- 2. Лимиты месяца и правила переноса -->
                 <div class="section-header">
-                    <span class="section-title">Лимиты месяца и правила переноса</span>
+                    <span class="section-title">Лимиты месяца</span>
                     <div style="display:flex; gap:6px; align-items:center;">
                         <button type="button" class="section-link" onclick="openRebalanceModal()">⚖️ Выровнять</button>
                         <button type="button" class="section-link" onclick="openCategoriesModal()">⚙ Категории</button>
                     </div>
                 </div>
-                <div class="card" id="categoryLimitsList"></div>
+                <div class="card" id="categoryLimitsCard">
+                    <div id="limitsSummaryBox" style="margin-bottom:12px;"></div>
+                    <div id="categoryLimitsList"></div>
+                </div>
 
                 <!-- 3. Фонды категорий и Общий резерв -->
                 <div class="section-header">
-                    <span class="section-title">🏦 Фонды категорий и Резерв</span>
+                    <span class="section-title">🏦 Фонды и резерв</span>
                     <button type="button" class="section-link" onclick="openFundsSettingsModal()">⚙ Настройка</button>
                 </div>
                 <div class="card" id="categoryFundsCard">
                     <div id="fundsSummaryBox"></div>
                     <div id="fundsListContainer" style="margin-top:10px;"></div>
-                    <button type="button" class="btn-primary" style="padding:11px; font-size:13px; margin-top:12px;" onclick="openCloseMonthModal()">♻️ Закрыть месяц и перенести остатки</button>
+                    <button type="button" class="btn-primary" style="padding:11px; font-size:13px; margin-top:12px;" onclick="openCloseMonthModal()">♻️ Закрыть месяц</button>
                 </div>
 
                 <!-- 4. Запас прочности -->
@@ -1070,7 +1073,7 @@
 
             <!-- ИИ-сканер чеков -->
             <div class="card">
-                <div class="section-title" style="margin-bottom:6px;">🧾 ИИ-сканер чеков и QR-кодов</div>
+                <div class="section-title" style="margin-bottom:6px;">🧾 Сканер чеков и QR</div>
                 <p style="font-size:12px; color:var(--text-secondary); margin-bottom:11px;">
                     Сфотографируйте чек — ИИ распознает магазин, позиции, сумму и сам предложит разбить смешанный чек.
                 </p>
@@ -1091,7 +1094,7 @@
 
             <!-- Умная сверка месячной выписки PDF с 2-этапной перепроверкой (v14) -->
             <div class="card">
-                <div class="section-title" style="margin-bottom:5px;">📄 Умная сверка выписки за месяц (PDF)</div>
+                <div class="section-title" style="margin-bottom:5px;">📄 Сверка PDF-выписки</div>
                 <p style="font-size:12px; color:var(--text-secondary); line-height:1.42; margin-bottom:11px;">
                     Загрузите PDF за месяц — ИИ извлечёт 100% строк по частям, перепроверит пропуски, сверит 1-к-1 с бюджетом и сам предложит скорректировать даты совпавших трат.
                 </p>
@@ -1108,7 +1111,7 @@
                 </div>
 
                 <div class="form-group" style="margin-bottom:10px;">
-                    <label class="form-label" style="margin-bottom:4px;">Признаки «своих» переводов (цифры телефонов, кошельки)</label>
+                    <label class="form-label" style="margin-bottom:4px;">Свои переводы (исключения)</label>
                     <input type="text" id="pdfOwnHintsInput" class="form-input" style="padding:8px 11px; font-size:12.5px;" placeholder="Напр.: 4512, 8890, Ozon Банк, WB, Яндекс Пэй" onchange="saveOwnTransferHints()">
                 </div>
 
@@ -1122,7 +1125,7 @@
             </div>
 
             <div class="card">
-                <div class="section-title" style="margin-bottom:6px;">🎓 Калькулятор правила 50/30/20</div>
+                <div class="section-title" style="margin-bottom:6px;">🎓 Правило 50/30/20</div>
                 <input type="number" id="calcIncomeInput" class="form-input" placeholder="Введите сумму дохода (₽)" oninput="renderQuickRule()" style="margin-bottom:8px;">
                 <div id="calcRuleOutput"></div>
             </div>
@@ -1147,7 +1150,7 @@
 
                 <div class="form-group">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <label class="form-label">GitHub Token (вечный ключ Gist)</label>
+                        <label class="form-label">GitHub Token</label>
                         <button type="button" class="btn-text" style="padding:0; font-size:11.5px;" onclick="toggleGuide('githubGistGuideSettings')">📖 Инструкция (2 мин)</button>
                     </div>
                     <input type="password" id="githubTokenInput" class="form-input" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
@@ -1165,7 +1168,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label">ID общей базы Gist (создаётся сам)</label>
+                    <label class="form-label">ID базы (Gist)</label>
                     <input type="text" id="gistIdInput" class="form-input" placeholder="Заполнится автоматически после подключения" style="font-size:13px;">
                 </div>
 
@@ -1179,7 +1182,7 @@
 
             <!-- Присоединиться по ссылке-приглашению -->
             <div class="card">
-                <div class="section-title" style="margin-bottom:6px;">🤝 Присоединиться по ссылке-приглашению</div>
+                <div class="section-title" style="margin-bottom:6px;">🤝 Вход по приглашению</div>
                 <p style="font-size:12px; color:var(--text-secondary); line-height:1.45; margin-bottom:10px;">
                     Если вас пригласили в общий бюджет, вставьте ссылку здесь — аккаунт GitHub не нужен, автосинхронизация заработает сразу и навсегда.
                 </p>
@@ -1192,7 +1195,7 @@
 
             <!-- Участники бюджета -->
             <div class="card">
-                <div class="section-title" style="margin-bottom:8px;">👥 Участники этого бюджета</div>
+                <div class="section-title" style="margin-bottom:8px;">👥 Участники</div>
                 <div id="membersListContainer"></div>
             </div>
 
@@ -1207,7 +1210,7 @@
 
             <!-- Экспорт / Импорт / Кэш / Сброс -->
             <div class="card">
-                <div class="section-title" style="margin-bottom:8px;">💾 Данные, CSV и резервные копии</div>
+                <div class="section-title" style="margin-bottom:8px;">💾 Копии и экспорт</div>
                 <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:7px; margin-bottom:10px;">
                     <button type="button" class="chip-btn" style="padding:10px 6px; text-align:center;" onclick="exportDatabaseFile()">📤 JSON</button>
                     <label class="chip-btn" style="padding:10px 6px; text-align:center; cursor:pointer;">
@@ -1217,8 +1220,8 @@
                     <button type="button" class="chip-btn" style="padding:10px 6px; text-align:center;" onclick="exportCsvFile()">📊 CSV</button>
                 </div>
                 <button type="button" class="chip-btn" style="width:100%; padding:11px; text-align:center; margin-bottom:8px;" onclick="openOnboardingModal()">👋 Показать экран входа</button>
-                <button type="button" class="btn-danger-outline" onclick="clearPwaCache()">🧹 Обновить кэш приложения (PWA)</button>
-                <button type="button" class="btn-danger-outline" onclick="openResetModal()">🗑️ Сбросить все данные (начать с нуля)</button>
+                <button type="button" class="btn-danger-outline" onclick="clearPwaCache()">🧹 Обновить приложение</button>
+                <button type="button" class="btn-danger-outline" onclick="openResetModal()">🗑️ Сбросить все данные</button>
             </div>
         </section>
 
@@ -1257,7 +1260,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v15.2</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v15.4</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -1268,7 +1271,7 @@
                 </div>
                 <div class="form-group">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <label class="form-label">GitHub Token (для вечной синхр.)</label>
+                        <label class="form-label">GitHub Token</label>
                         <button type="button" class="btn-text" style="padding:0; font-size:11.5px;" onclick="toggleGuide('onbGithubGuide')">📖 Как получить?</button>
                     </div>
                     <input type="password" id="onbGithubTokenInput" class="form-input" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
@@ -1353,7 +1356,7 @@
             </div>
             <div class="segmented-control">
                 <button type="button" class="seg-btn active" id="seg-exp" onclick="setTxType('expense')">Расход</button>
-                <button type="button" class="seg-btn" id="seg-inc" onclick="setTxType('income')">Доход / Зарплата</button>
+                <button type="button" class="seg-btn" id="seg-inc" onclick="setTxType('income')">Доход</button>
             </div>
             <form onsubmit="submitTransaction(event)">
                 <input type="hidden" id="editTxIdField" value="">
@@ -1389,7 +1392,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label">Комментарий (автоподбор категории)</label>
+                    <label class="form-label">Комментарий</label>
                     <input type="text" id="txNoteField" class="form-input" placeholder="Например: ВкусВилл" oninput="autoSuggestCategoryFromNote()">
                 </div>
 
@@ -1403,32 +1406,32 @@
                 </div>
 
                 <div class="form-group" id="txFundSourceGroup" style="display:none;">
-                    <label class="form-label">🏦 Источник бюджета (крупная покупка из накоплений)</label>
+                    <label class="form-label">🏦 Оплатить из</label>
                     <select id="txFundSourceSelect" class="form-select" onchange="onTxFundSourceChange()"></select>
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label">Счет / Карта</label>
+                    <label class="form-label">Счёт</label>
                     <select id="txAccountField" class="form-select" onchange="updateTxGoalSelect()"></select>
                 </div>
 
                 <div class="form-group" id="txGoalCreditGroup" style="display:none;">
-                    <label class="form-label">🎯 Зачесть доход в цель (конверт на этом счёте)</label>
+                    <label class="form-label">🎯 Зачесть в цель</label>
                     <select id="txGoalCreditSelect" class="form-select"></select>
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label">Дата операции (можно задним числом)</label>
+                    <label class="form-label">Дата</label>
                     <input type="date" id="txDateField" class="form-input">
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label">Теги (через пробел, необязательно)</label>
+                    <label class="form-label">Теги</label>
                     <input type="text" id="txTagsField" class="form-input" placeholder="#отпуск #дача #подарки">
                 </div>
 
                 <div class="form-group" id="splitReceiptToggleBox">
-                    <button type="button" class="btn-text" style="padding:0;" onclick="toggleSplitFields()">✂️ Разделить чек на 2 категории</button>
+                    <button type="button" class="btn-text" style="padding:0;" onclick="toggleSplitFields()">✂️ Разделить чек</button>
                     <div id="splitFieldsContainer" style="display:none; margin-top:9px; padding:11px; background:var(--bg-subtle); border-radius:12px;">
                         <label class="form-label">Сумма 2-й части (₽)</label>
                         <input type="number" id="splitSecondAmount" class="form-input" placeholder="Например: 800" oninput="updateSplitPreview()" style="margin-bottom:8px;">
@@ -1486,7 +1489,7 @@
                     <select id="trToAccount" class="form-select" onchange="updateTransferGoalSelect()"></select>
                 </div>
                 <div class="form-group" id="trGoalCreditGroup" style="display:none;">
-                    <label class="form-label">🎯 Зачесть перевод в цель (конверт на этом счёте)</label>
+                    <label class="form-label">🎯 Зачесть в цель</label>
                     <select id="trGoalCreditSelect" class="form-select"></select>
                 </div>
                 <div class="form-group">
@@ -1515,16 +1518,16 @@
                 <div class="form-group">
                     <label class="form-label">Тип счёта</label>
                     <select id="accTypeInput" class="form-select">
-                        <option value="regular">💳 Обычный (карта, наличные, сейф)</option>
-                        <option value="debt">🏦 Кредит / Кредитная карта / Долг</option>
+                        <option value="regular">💳 Обычный</option>
+                        <option value="debt">🏦 Кредит или долг</option>
                     </select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Баланс / Остаток долга (₽)</label>
+                    <label class="form-label">Баланс (₽)</label>
                     <input type="number" id="accBalanceInput" class="form-input" step="any" required>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Иконка</label>
+                    <label class="form-label">Категория</label>
                     <select id="accIconInput" class="form-select">
                         <option value="💳">💳 Карта</option>
                         <option value="💵">💵 Наличные</option>
@@ -1532,9 +1535,12 @@
                         <option value="🏦">🏦 Вклад / Кредит</option>
                         <option value="🪙">🪙 Инвестиции</option>
                     </select>
+                    <div style="font-size:11px; color:var(--text-secondary); margin-top:5px; line-height:1.35;">
+                        💳 Карты и 💵 Наличные суммируются в сверке лимитов месяца; 🛡️ Сейфы, 🏦 Вклады и 🪙 Инвестиции не учитываются.
+                    </div>
                 </div>
                 <label class="check-row">
-                    <span>Скрыть из общего баланса (без удаления)</span>
+                    <span>Скрыть из общего баланса</span>
                     <input type="checkbox" id="accHiddenInput" style="width:19px; height:19px;">
                 </label>
                 <div id="accReorderRow" style="display:none; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
@@ -1570,7 +1576,7 @@
                     <input type="number" id="goalSavedInput" class="form-input" required>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">К какой дате накопить (необязательно)</label>
+                    <label class="form-label">Срок (необязательно)</label>
                     <input type="date" id="goalDeadlineInput" class="form-input">
                 </div>
                 <div class="form-group">
@@ -1603,13 +1609,13 @@
                 <input type="hidden" id="topupModeField" value="none">
                 <div class="segmented-control">
                     <button type="button" class="seg-btn active" id="topup-seg-none" onclick="setTopupMode('none')">Без списания</button>
-                    <button type="button" class="seg-btn" id="topup-seg-transfer" onclick="setTopupMode('transfer')">Списать с карты/счёта</button>
+                    <button type="button" class="seg-btn" id="topup-seg-transfer" onclick="setTopupMode('transfer')">Со счёта</button>
                 </div>
                 <div id="topupModeHint" style="font-size:12px; color:var(--text-secondary); margin-bottom:12px; line-height:1.4;">
                     Увеличит прогресс цели без списания с карт (удобно, если деньги уже лежат на счёте).
                 </div>
                 <div class="form-group" id="topupFromAccountGroup" style="display:none;">
-                    <label class="form-label">Списать со счета / карты</label>
+                    <label class="form-label">Со счёта</label>
                     <select id="topupFromAccount" class="form-select"></select>
                 </div>
                 <div class="form-group">
@@ -1663,7 +1669,7 @@
                     <label class="form-label">С какого счета списать</label>
                     <select id="paySubAccount" class="form-select"></select>
                 </div>
-                <button type="submit" class="btn-primary">Списать и отметить оплаченным</button>
+                <button type="submit" class="btn-primary">Оплатить</button>
             </form>
         </div>
     </div>
@@ -1721,9 +1727,9 @@
                 </div>
                 <div class="form-group" style="margin-bottom:10px;">
                     <select id="newCatRolloverMode" class="form-select" style="font-size:13.5px; padding:9px 11px;">
-                        <option value="fund">📦 Копить остаток в фонд этой категории</option>
-                        <option value="reserve">🏦 Переливать остаток в Общий резерв</option>
-                        <option value="none">⏭ Не переносить остаток</option>
+                        <option value="fund">📦 В фонд категории</option>
+                        <option value="reserve">🏦 В общий резерв</option>
+                        <option value="none">⏭ Не переносить</option>
                     </select>
                 </div>
                 <button type="submit" class="btn-primary" style="padding:11px; font-size:13.5px;">Добавить категорию</button>
@@ -1746,7 +1752,7 @@
                 <input type="number" id="rolloverAmount" class="form-input" step="any">
             </div>
             <label class="check-row">
-                <span>Перевести деньги с основной карты на счёт фонда / резерва</span>
+                <span>Перевести на сейф</span>
                 <input type="checkbox" id="rolloverDoTransfer" checked style="width:19px; height:19px;">
             </label>
             <button type="button" class="btn-primary" style="margin-bottom:8px;" onclick="executeRolloverToFund()">📦 В фонд этой категории</button>
@@ -1769,15 +1775,15 @@
             </div>
             <form onsubmit="submitFundsSettings(event)">
                 <div class="form-group">
-                    <label class="form-label">📦 Счёт для фондов категорий</label>
+                    <label class="form-label">📦 Счёт фондов</label>
                     <select id="fundsAccountSelect" class="form-select" onchange="toggleReserveManualInputUI()"></select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">🛡️ Счёт для Общего резерва (Подушка)</label>
+                    <label class="form-label">🛡️ Счёт резерва</label>
                     <select id="reserveAccountSelect" class="form-select" onchange="toggleReserveManualInputUI()"></select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">💳 Основной счёт списания остатков</label>
+                    <label class="form-label">💳 Счёт списания</label>
                     <select id="fundsSourceAccountSelect" class="form-select"></select>
                 </div>
                 <div class="form-group">
@@ -1795,14 +1801,14 @@
                     </div>
                 </div>
                 <div class="form-group" id="generalReserveEditGroup">
-                    <label class="form-label">Учтённый баланс Общего резерва (₽, ручная правка)</label>
+                    <label class="form-label">Баланс резерва (₽)</label>
                     <input type="number" id="generalReserveEditInput" class="form-input" step="any" value="0">
                 </div>
                 <div id="reserveDedicatedHint" style="display:none; font-size:11.5px; color:var(--accent); margin-bottom:10px; line-height:1.4;">
                     ⚡ Для резерва выбран отдельный счёт — сумма Общего резерва всегда равна его реальному балансу.
                 </div>
                 <label class="check-row">
-                    <span>Вычитать перерасход категорий из переноса в резерв (и при автозакрытии)</span>
+                    <span>Вычитать перерасход из резерва</span>
                     <input type="checkbox" id="deductOverrunSettingInput" checked style="width:19px; height:19px;">
                 </label>
                 <button type="submit" class="btn-primary">Сохранить настройки</button>
@@ -1819,11 +1825,11 @@
                 <button type="button" class="btn-text" onclick="closeModal('modal-rebalance')">Закрыть</button>
             </div>
             <p style="font-size:12px; color:var(--text-secondary); line-height:1.45; margin-bottom:10px;">
-                Нужно, если до конца месяца больше не будет поступлений и требуется ужать лимиты <strong>только на текущий месяц</strong> под остаток на карте (базовые лимиты на следующий месяц не изменятся).
+                Нужно, если до конца месяца больше не будет поступлений и требуется ужать лимиты <strong>только на текущий месяц</strong> под остаток на картах и в наличных (базовые лимиты на следующий месяц не изменятся).
             </p>
             <div id="rebalanceContextInfo" style="background:var(--bg-subtle); padding:9px 11px; border-radius:12px; font-size:11.5px; color:var(--text-secondary); line-height:1.45; margin-bottom:10px;"></div>
             <div class="form-group">
-                <label class="form-label">Свободный бюджет на карте на остаток месяца (₽)</label>
+                <label class="form-label">Доступно до конца месяца (₽)</label>
                 <input type="number" id="rebalanceBudgetInput" class="form-input" step="any" oninput="updateRebalanceTotals()">
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
@@ -1833,7 +1839,7 @@
             <div id="rebalanceAiSummary" style="display:none; background:rgba(20,184,166,0.1); border:1px solid rgba(20,184,166,0.25); border-radius:12px; padding:10px 12px; font-size:12px; line-height:1.45; color:var(--text-primary); margin-bottom:10px;"></div>
             <div id="rebalanceItemsList" style="margin-bottom:10px;"></div>
             <div id="rebalanceTotalsBox" style="background:var(--bg-subtle); padding:10px 12px; border-radius:12px; font-size:12px; line-height:1.5; margin-bottom:11px;"></div>
-            <button type="button" class="btn-primary" style="margin-bottom:8px;" onclick="saveRebalancedMonthLimits()">✅ Применить лимиты на этот месяц</button>
+            <button type="button" class="btn-primary" style="margin-bottom:8px;" onclick="saveRebalancedMonthLimits()">✅ Применить</button>
             <button type="button" id="resetRebalanceBtn" class="chip-btn" style="width:100%; padding:11px; text-align:center; display:none;" onclick="resetRebalancedMonthLimits()">↩️ Вернуть базовые лимиты</button>
         </div>
     </div>
@@ -1866,7 +1872,7 @@
             </div>
             <div id="closeMonthItemsList" style="margin-bottom:12px;"></div>
             <div id="closeMonthTotalsBox" style="background:var(--bg-subtle); padding:11px 13px; border-radius:13px; font-size:12.5px; line-height:1.55; margin-bottom:12px;"></div>
-            <button type="button" class="btn-primary" onclick="executeCloseMonth()">✅ Закрыть месяц и перенести остатки</button>
+            <button type="button" class="btn-primary" onclick="executeCloseMonth()">✅ Закрыть месяц</button>
         </div>
     </div>
 
@@ -1879,8 +1885,8 @@
                 <button type="button" class="btn-text" onclick="closeModal('modal-auto-op')">Закрыть</button>
             </div>
             <div class="segmented-control">
-                <button type="button" class="seg-btn active" id="ao-seg-exp" onclick="setAutoOpType('expense')">Расход (Ипотека/ЖКХ)</button>
-                <button type="button" class="seg-btn" id="ao-seg-inc" onclick="setAutoOpType('income')">Доход (Зарплата)</button>
+                <button type="button" class="seg-btn active" id="ao-seg-exp" onclick="setAutoOpType('expense')">Расход</button>
+                <button type="button" class="seg-btn" id="ao-seg-inc" onclick="setAutoOpType('income')">Доход</button>
             </div>
             <form onsubmit="submitAutoOp(event)">
                 <input type="hidden" id="editAutoOpId" value="">
@@ -1904,11 +1910,11 @@
                     <select id="autoOpCategorySelect" class="form-select"></select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Счёт / Карта</label>
+                    <label class="form-label">Счёт</label>
                     <select id="autoOpAccountSelect" class="form-select"></select>
                 </div>
                 <label class="check-row">
-                    <span>Активна (проводить автоматически)</span>
+                    <span>Активна</span>
                     <input type="checkbox" id="autoOpActiveInput" checked style="width:19px; height:19px;">
                 </label>
                 <button type="submit" class="btn-primary">Сохранить автооперацию</button>
@@ -1959,7 +1965,7 @@
                     </select>
                 </div>
                 <button type="submit" class="btn-primary">Сохранить ключ ИИ</button>
-                <button type="button" class="chip-btn" style="width:100%; padding:11px; margin-top:8px; text-align:center;" onclick="testGeminiConnection()">⚡ Проверить подключение (автоподбор модели)</button>
+                <button type="button" class="chip-btn" style="width:100%; padding:11px; margin-top:8px; text-align:center;" onclick="testGeminiConnection()">⚡ Проверить связь</button>
                 <div id="aiTestStatus" style="font-size:12px; color:var(--text-secondary); text-align:center; margin-top:8px; line-height:1.4;"></div>
             </form>
         </div>
@@ -2761,7 +2767,32 @@
             showToast('✅ Имя обновлено');
         }
 
-        // ==================== SAFE-TO-SPEND ====================
+        // ==================== КАРТЫ + НАЛИЧНЫЕ И SAFE-TO-SPEND ====================
+        function isCardOrCashAccount(acc) {
+            if (!acc || acc.isDebt) return false;
+            const icon = String(acc.icon || '💳').trim();
+            return icon === '💳' || icon === '💵';
+        }
+
+        function getCardsAndCashPool() {
+            const protectedIds = new Set();
+            if (state.fundsAccountId && state.fundsAccountId !== state.fundsSourceAccountId) {
+                protectedIds.add(state.fundsAccountId);
+            }
+            if (state.reserveAccountId && state.reserveAccountId !== state.fundsSourceAccountId) {
+                protectedIds.add(state.reserveAccountId);
+            }
+            const goalAccIds = new Set((state.goals || []).map(function(g) { return g.linkedAccountId; }));
+            const accs = (state.accounts || []).filter(function(a) {
+                if (!isCardOrCashAccount(a)) return false;
+                if (protectedIds.has(a.id)) return false;
+                if (goalAccIds.has(a.id) && a.id !== state.fundsSourceAccountId) return false;
+                return true;
+            });
+            const total = accs.reduce(function(sum, a) { return sum + Number(a.balance || 0); }, 0);
+            return { accounts: accs, total: total };
+        }
+
         function calculateSafeToSpend() {
             const protectedAccIds = new Set(state.goals.map(function(g) { return g.linkedAccountId; }));
             if (state.fundsAccountId && state.fundsAccountId !== state.fundsSourceAccountId) {
@@ -2771,7 +2802,7 @@
                 protectedAccIds.add(state.reserveAccountId);
             }
             const liquidBalance = state.accounts
-                .filter(function(a) { return !a.isDebt && !a.hiddenFromTotal && !protectedAccIds.has(a.id); })
+                .filter(function(a) { return isCardOrCashAccount(a) && !a.hiddenFromTotal && !protectedAccIds.has(a.id); })
                 .reduce(function(s, a) { return s + Number(a.balance || 0); }, 0);
 
             const mKey = currentMonthKey();
@@ -3420,7 +3451,7 @@
                     const isNeg = acc.isDebt ? (balNum > 0) : (balNum < 0);
                     const cls = (acc.isDebt ? ' debt-card' : '') + (acc.hiddenFromTotal ? ' hidden-acc' : '');
                     const balPrefix = isNeg ? '−' : '';
-                    const tag = acc.isDebt ? 'Кредит / Долг' : (acc.hiddenFromTotal ? 'Скрыт из итога' : (balNum === 0 ? 'Нулевой (без списания)' : 'Активный'));
+                    const tag = acc.isDebt ? 'Кредит / Долг' : (acc.hiddenFromTotal ? 'Скрыт из итога' : (balNum === 0 ? 'Без списания' : 'Активный'));
                     return '<div class="account-mini-card clickable' + cls + '" onclick="openAccountModal(\'' + acc.id + '\')">'
                         + '<div class="acc-icon" style="background:' + (acc.color || '#E0F2FE') + ';">' + (acc.icon || '💳') + '</div>'
                         + '<div class="acc-name">' + acc.name + '</div>'
@@ -3481,7 +3512,7 @@
                 }).join('');
 
                 // 4. Последние операции
-                document.getElementById('recentTxList').innerHTML = state.transactions.slice(0, 6).map(renderTxRow).join('') || '<p style="font-size:13px; color:var(--text-muted);">Операций пока нет — нажмите «🎙️ Голосом» или «＋ Трата»</p>';
+                document.getElementById('recentTxList').innerHTML = state.transactions.slice(0, 6).map(renderTxRow).join('') || '<p style="font-size:13px; color:var(--text-muted);">Операций пока нет — нажмите «🎙️ Голосом» или «Внести»</p>';
 
                 // 5. Цели (с дедлайнами, автосинхронизацией с балансом счёта и расчётом взноса)
                 document.getElementById('goalsListContainer').innerHTML = state.goals.map(function(g) {
@@ -3817,10 +3848,66 @@
                 }).join('') || '<div style="font-size:12px; color:var(--text-muted); padding:6px 0;">Назначьте нужным категориям правило «📦 В фонд категории» в ⚙ Категории — здесь появится статистика накоплений.</div>';
             }
 
-            // 5. Лимиты месяца + правила переноса остатка
+            // 5. Сводка и Лимиты месяца + правила переноса остатка
             const daysInMonth = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
             const curDay = Math.max(1, now.getDate());
             const modeBadges = { fund: '📦 В фонд', reserve: '🛡️ В резерв', none: '⏭ Без переноса' };
+
+            let totalMonthPlan = 0;
+            let totalMonthSpentReg = 0;
+            let totalMonthRemaining = 0;
+            let totalMonthOverrun = 0;
+            state.categories.forEach(function(c) {
+                const lim = getEffectiveCategoryLimit(c, selectedMKey);
+                const sp = Math.round(regularSpentByCat[c.name] || 0);
+                totalMonthPlan += lim;
+                totalMonthSpentReg += sp;
+                if (lim > 0) {
+                    if (sp <= lim) totalMonthRemaining += (lim - sp);
+                    else totalMonthOverrun += (sp - lim);
+                }
+            });
+            const planSpentPct = totalMonthPlan > 0 ? Math.round((totalMonthSpentReg / totalMonthPlan) * 100) : 0;
+
+            const limitsSummaryEl = document.getElementById('limitsSummaryBox');
+            if (limitsSummaryEl) {
+                let statusLines = [];
+                if (totalMonthOverrun > 0) {
+                    statusLines.push('<div style="color:var(--expense); font-weight:700;">⚠️ Перерасход по категориям: +' + formatMoney(totalMonthOverrun) + '</div>');
+                }
+                if (analyticsMonthOffset === 0) {
+                    const pool = getCardsAndCashPool();
+                    const curMKey = currentMonthKey();
+                    const unpaidOblig = (state.subscriptions || []).filter(function(sub) { return sub.paidMonthKey !== curMKey; }).reduce(function(accS, x) { return accS + Number(x.amount || 0); }, 0)
+                        + (state.autoOps || []).filter(function(op) { return op.active && op.type === 'expense' && op.lastExecutedMonthKey !== curMKey; }).reduce(function(accS, x) { return accS + Number(x.amount || 0); }, 0);
+                    const freePool = Math.max(0, Math.round(pool.total - unpaidOblig));
+                    const diffPool = freePool - totalMonthRemaining;
+                    const accNamesShort = pool.accounts.length > 0
+                        ? pool.accounts.map(function(a) { return escapeHtmlSimple(a.name); }).join(' + ')
+                        : 'нет карт/наличных';
+                    const obligPart = unpaidOblig > 0 ? (' <span style="color:var(--text-muted);">(−' + formatMoney(unpaidOblig) + ' обязат.)</span>') : '';
+                    const diffStatus = diffPool >= 0
+                        ? ('<span style="color:var(--income); font-weight:700;">✅ покрывает остаток (запас +' + formatMoney(diffPool) + ')</span>')
+                        : ('<span style="color:var(--warning); font-weight:700;">ниже остатка лимитов на ' + formatMoney(Math.abs(diffPool)) + '</span>');
+                    statusLines.push('<div>💳 Карты и наличные: <strong>' + formatMoney(pool.total) + '</strong>' + obligPart + '</div>');
+                    statusLines.push('<div style="font-size:10.5px; color:var(--text-muted);">' + accNamesShort + '</div>');
+                    statusLines.push('<div style="margin-top:2px;">' + diffStatus + '</div>');
+                }
+
+                limitsSummaryEl.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:' + (statusLines.length > 0 ? '8px' : '0') + ';">'
+                    + '<div style="background:var(--bg-subtle); padding:8px 9px; border-radius:12px;">'
+                    + '<div style="font-size:10px; color:var(--text-secondary); font-weight:700;">📋 План</div>'
+                    + '<div style="font-size:13.5px; font-weight:800; color:var(--text-primary); margin-top:2px;">' + formatMoney(totalMonthPlan) + '</div></div>'
+                    + '<div style="background:var(--bg-subtle); padding:8px 9px; border-radius:12px;">'
+                    + '<div style="font-size:10px; color:var(--text-secondary); font-weight:700;">💸 Потрачено</div>'
+                    + '<div style="font-size:13.5px; font-weight:800; color:' + (planSpentPct > 100 ? 'var(--expense)' : 'var(--text-primary)') + '; margin-top:2px;">' + formatMoney(totalMonthSpentReg) + '</div>'
+                    + '<div style="font-size:10px; color:var(--text-muted); font-weight:600;">' + planSpentPct + '% плана</div></div>'
+                    + '<div style="background:var(--bg-subtle); padding:8px 9px; border-radius:12px;">'
+                    + '<div style="font-size:10px; color:var(--text-secondary); font-weight:700;">🟢 Осталось</div>'
+                    + '<div style="font-size:13.5px; font-weight:800; color:var(--accent); margin-top:2px;">' + formatMoney(totalMonthRemaining) + '</div></div></div>'
+                    + (statusLines.length > 0 ? '<div style="font-size:11.5px; color:var(--text-secondary); line-height:1.42; padding:8px 10px; background:var(--bg-subtle); border-radius:11px;">' + statusLines.join('') + '</div>' : '');
+            }
+
             document.getElementById('categoryLimitsList').innerHTML = state.categories.map(function(c) {
                 const lim = getEffectiveCategoryLimit(c, selectedMKey);
                 const isOverridden = hasMonthLimitOverride(c.id, selectedMKey);
@@ -4566,17 +4653,21 @@
         function openRebalanceModal() {
             const mKey = currentMonthKey();
             const spentMap = getCurrentMonthSpentByCatMap();
-            const srcAcc = state.accounts.find(function(a) { return a.id === state.fundsSourceAccountId; }) || state.accounts[0];
-            const srcBal = srcAcc ? Number(srcAcc.balance || 0) : 0;
+            const pool = getCardsAndCashPool();
+            const poolBal = pool.total;
             const unpaidOblig = state.subscriptions.filter(function(sub) { return sub.paidMonthKey !== mKey; }).reduce(function(s, x) { return s + Number(x.amount || 0); }, 0)
                 + (state.autoOps || []).filter(function(op) { return op.active && op.type === 'expense' && op.lastExecutedMonthKey !== mKey; }).reduce(function(s, x) { return s + Number(x.amount || 0); }, 0);
-            const suggestedBudget = Math.max(0, Math.round(srcBal - unpaidOblig));
+            const suggestedBudget = Math.max(0, Math.round(poolBal - unpaidOblig));
             const totalSpent = state.categories.reduce(function(s, c) { return s + (spentMap[c.name] || 0); }, 0);
+            const poolNames = pool.accounts.length > 0
+                ? pool.accounts.map(function(a) { return escapeHtmlSimple(a.icon + ' ' + a.name) + ' (' + formatMoney(a.balance) + ')'; }).join(', ')
+                : 'нет счетов типа Карта/Наличные';
 
             document.getElementById('rebalanceBudgetInput').value = suggestedBudget;
             document.getElementById('rebalanceContextInfo').innerHTML =
-                'Карта <strong>' + (srcAcc ? srcAcc.name : 'Счёт') + '</strong>: <strong>' + formatMoney(srcBal) + '</strong>'
+                'Карты и наличные: <strong>' + formatMoney(poolBal) + '</strong>'
                 + ' • Обязат. платежи: <strong>' + formatMoney(unpaidOblig) + '</strong><br>'
+                + '<span style="font-size:10.5px; color:var(--text-muted);">' + poolNames + '</span><br>'
                 + 'Уже потрачено по категориям в этом мес.: <strong>' + formatMoney(totalSpent) + '</strong>';
 
             const aiBox = document.getElementById('rebalanceAiSummary');
@@ -4623,12 +4714,12 @@
             });
             const diff = avail - totalRem;
             const diffStr = diff >= 0
-                ? ('<span style="color:var(--income); font-weight:700;">✅ укладывается в карту (запас +' + formatMoney(diff) + ')</span>')
-                : ('<span style="color:var(--expense); font-weight:700;">выше остатка карты на ' + formatMoney(Math.abs(diff)) + ' — нажмите «Пропорционально» или «Совет ИИ»</span>');
+                ? ('<span style="color:var(--income); font-weight:700;">✅ укладывается в бюджет (запас +' + formatMoney(diff) + ')</span>')
+                : ('<span style="color:var(--expense); font-weight:700;">выше карт и наличных на ' + formatMoney(Math.abs(diff)) + ' — нажмите «Пропорционально» или «Совет ИИ»</span>');
             document.getElementById('rebalanceTotalsBox').innerHTML =
                 '<div>План по категориям на месяц: <strong>' + formatMoney(totalNewLim) + '</strong> (потрачено ' + formatMoney(totalSpent) + ')</div>'
                 + '<div>Остаток по лимитам до конца мес.: <strong>' + formatMoney(totalRem) + '</strong></div>'
-                + '<div style="margin-top:3px;">Сверка с картой: ' + diffStr + '</div>';
+                + '<div style="margin-top:3px;">Сверка с картами и наличными: ' + diffStr + '</div>';
         }
 
         function applyProportionalRebalance() {
