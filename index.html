@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v16.6</title>
+    <title>Family Finance Pro v16.7</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -482,8 +482,18 @@
         }
         .safe-spend-box:active { transform: scale(0.98); }
 
+        .safe-spend-box.mode-warn {
+            background: rgba(245, 158, 11, 0.24);
+            border-color: rgba(253, 224, 71, 0.48);
+        }
+        .safe-spend-box.mode-danger {
+            background: rgba(239, 68, 68, 0.28);
+            border-color: rgba(252, 165, 165, 0.52);
+        }
         .safe-spend-left { font-size: 11.5px; line-height: 1.35; color: rgba(255,255,255,0.92); }
         .safe-spend-val { font-size: 16.5px; font-weight: 800; color: #A7F3D0; font-variant-numeric: tabular-nums; white-space: nowrap; margin-left: 8px; }
+        .safe-spend-box.mode-warn .safe-spend-val { color: #FDE68A; }
+        .safe-spend-box.mode-danger .safe-spend-val { color: #FECACA; }
 
         .hero-actions {
             display: grid;
@@ -1067,7 +1077,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v16.6</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v16.7</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1115,9 +1125,9 @@
                     <span id="heroDebtsWrap" style="display:none;">💳 Долги: <strong id="heroDebtsVal">0 ₽</strong></span>
                 </div>
 
-                <button type="button" class="safe-spend-box" onclick="openSafeSpendModal()">
+                <button type="button" class="safe-spend-box" id="safeSpendBox" onclick="openSafeSpendModal()">
                     <div class="safe-spend-left">
-                        <strong>Безопасный лимит на сегодня ⚙</strong><br>
+                        <strong id="safeSpendTitle">Безопасный лимит на сегодня ⚙</strong><br>
                         <span id="safeSpendSub" style="opacity:0.86;">За вычетом целей и платежей</span>
                     </div>
                     <div class="safe-spend-val" id="safeSpendAmount">0 ₽ / дн</div>
@@ -1533,7 +1543,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v16.6</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v16.7</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -1686,7 +1696,7 @@
                 </div>
 
                 <div class="form-group" id="txFundSourceGroup" style="display:none;">
-                    <label class="form-label">🏦 Оплатить из</label>
+                    <label class="form-label">🏦 Учёт в бюджете / Оплатить из</label>
                     <select id="txFundSourceSelect" class="form-select" onchange="onTxFundSourceChange()"></select>
                 </div>
 
@@ -3237,7 +3247,7 @@
             return { accounts: accs, total: total };
         }
 
-        function calculateSafeToSpend() {
+        function calculateSafeToSpend(catTotalsOpt) {
             const protectedAccIds = new Set(state.goals.map(function(g) { return g.linkedAccountId; }));
             if (state.fundsAccountId && state.fundsAccountId !== state.fundsSourceAccountId) {
                 protectedAccIds.add(state.fundsAccountId);
@@ -3270,11 +3280,81 @@
                 modeLabel = 'до зарплаты (' + pd + '-го)';
             }
 
+            const catTotals = catTotalsOpt || getCurrentMonthSpentByCatMap();
+            let totalPlan = 0;
+            let totalSpentReg = 0;
+            let openLimitsRemaining = 0;
+            state.categories.forEach(function(c) {
+                const lim = getEffectiveCategoryLimit(c, mKey);
+                const sp = Math.round(catTotals[c.name] || 0);
+                totalPlan += lim;
+                totalSpentReg += sp;
+                if (lim > 0 && sp < lim) {
+                    openLimitsRemaining += (lim - sp);
+                }
+            });
+            const planPct = totalPlan > 0 ? Math.round((totalSpentReg / totalPlan) * 100) : 0;
+            const planExceeded = totalPlan > 0 && totalSpentReg > totalPlan;
+
             const cashGap = liquidBalance < unpaidSubs;
             const availablePool = Math.max(0, liquidBalance - unpaidSubs);
-            const dailySafe = Math.round(availablePool / daysRemaining);
 
-            return { liquidBalance: liquidBalance, unpaidSubs: unpaidSubs, daysRemaining: daysRemaining, dailySafe: dailySafe, cashGap: cashGap, modeLabel: modeLabel };
+            let dailySafe = 0;
+            let mode = 'ok';
+            let title = 'Безопасный лимит на сегодня ⚙';
+            let sub = 'На ' + daysRemaining + ' дн. ' + modeLabel;
+
+            if (availablePool <= 0 || cashGap) {
+                dailySafe = 0;
+                mode = 'danger';
+                title = cashGap ? 'Риск кассового разрыва ⚙' : 'Нет свободных средств ⚙';
+                sub = cashGap
+                    ? ('На картах ' + formatMoney(liquidBalance) + ', платежей впереди: ' + formatMoney(unpaidSubs))
+                    : ('На ' + daysRemaining + ' дн. ' + modeLabel + ' • на картах 0 ₽');
+            } else if (totalPlan <= 0) {
+                dailySafe = Math.round(availablePool / daysRemaining);
+                mode = 'ok';
+                title = 'Безопасный лимит на сегодня ⚙';
+                sub = 'На ' + daysRemaining + ' дн. ' + modeLabel + (unpaidSubs > 0 ? (' (резерв: ' + formatMoney(unpaidSubs) + ')') : ' • по картам');
+            } else if (!planExceeded && openLimitsRemaining > 0) {
+                const effPool = Math.min(availablePool, openLimitsRemaining);
+                dailySafe = Math.round(effPool / daysRemaining);
+                const limitedByCash = availablePool < openLimitsRemaining;
+                mode = limitedByCash ? 'warn' : 'ok';
+                title = 'Безопасный лимит на сегодня ⚙';
+                sub = 'На ' + daysRemaining + ' дн. ' + modeLabel
+                    + (limitedByCash ? (' • ограничено картами (' + formatMoney(availablePool) + ')') : (' • по остатку лимитов (' + formatMoney(openLimitsRemaining) + ')'));
+            } else if (planExceeded && openLimitsRemaining > 0) {
+                const effPool = Math.min(availablePool, openLimitsRemaining);
+                dailySafe = Math.round(effPool / daysRemaining);
+                mode = 'warn';
+                title = 'План превышен (' + planPct + '%) • по остаткам ⚙';
+                sub = 'На ' + daysRemaining + ' дн. ' + modeLabel + ' • в открытых категориях: ' + formatMoney(openLimitsRemaining);
+            } else {
+                // Все лимиты исчерпаны, но живые деньги на карте есть — показываем честный дневной ориентир по карте
+                dailySafe = Math.round(availablePool / daysRemaining);
+                mode = 'danger';
+                title = 'Лимиты исчерпаны • по карте ⚙';
+                sub = 'На ' + daysRemaining + ' дн. ' + modeLabel + ' • осталось на картах: ' + formatMoney(availablePool);
+            }
+
+            return {
+                liquidBalance: liquidBalance,
+                unpaidSubs: unpaidSubs,
+                availablePool: availablePool,
+                daysRemaining: daysRemaining,
+                dailySafe: dailySafe,
+                cashGap: cashGap,
+                modeLabel: modeLabel,
+                totalPlan: totalPlan,
+                totalSpentReg: totalSpentReg,
+                openLimitsRemaining: openLimitsRemaining,
+                planPct: planPct,
+                planExceeded: planExceeded,
+                mode: mode,
+                title: title,
+                sub: sub
+            };
         }
 
         function openSafeSpendModal() {
@@ -3426,6 +3506,44 @@
             overCats.sort(function(a, b) { return b.diff - a.diff; });
             paceCats.sort(function(a, b) { return b.diff - a.diff; });
 
+            // Общий план месяца и сверка с картами
+            const totalLimitsMonth = safe.totalPlan || 0;
+            const totalRegularExp = safe.totalSpentReg || 0;
+            const openLimitsRemaining = safe.openLimitsRemaining || 0;
+            const planPct = safe.planPct || 0;
+            const planExceeded = Boolean(safe.planExceeded);
+
+            if (planExceeded) {
+                const overTotal = Math.round(totalRegularExp - totalLimitsMonth);
+                alerts.unshift({
+                    id: 'total_plan_over_' + mKey,
+                    severity: 'danger',
+                    icon: '🔥',
+                    title: 'Общий план превышен (' + planPct + '%)',
+                    text: 'Потрачено ' + formatMoney(totalRegularExp) + ' из ' + formatMoney(totalLimitsMonth) + ' (+' + formatMoney(overTotal) + ').'
+                        + (openLimitsRemaining > 0 ? (' В открытых категориях осталось ' + formatMoney(openLimitsRemaining) + '.') : ' Лимиты всех категорий исчерпаны.'),
+                    actionType: 'analytics_charts',
+                    actionLabel: '📊 Лимиты ›',
+                    dismissible: true
+                });
+            }
+
+            const cardsPool = getCardsAndCashPool();
+            const freeCardsPool = Math.max(0, Math.round(cardsPool.total - safe.unpaidSubs));
+            const cardsShortfall = !safe.cashGap && openLimitsRemaining > 0 && freeCardsPool < openLimitsRemaining;
+            if (cardsShortfall) {
+                alerts.push({
+                    id: 'cards_shortfall_' + mKey,
+                    severity: 'warn',
+                    icon: '💳',
+                    title: 'Карты не перекрывают остаток',
+                    text: 'На картах и в наличных свободно ' + formatMoney(freeCardsPool) + ', а остаток лимитов ' + formatMoney(openLimitsRemaining) + ' (не хватает ' + formatMoney(openLimitsRemaining - freeCardsPool) + ').',
+                    actionType: 'rebalance',
+                    actionLabel: '⚖️ Выровнять',
+                    dismissible: true
+                });
+            }
+
             overCats.forEach(function(o) {
                 alerts.push({
                     id: 'cat_over_' + o.cat.id,
@@ -3459,8 +3577,6 @@
             const hiddenAlerts = alerts.filter(function(a) { return dismissedIds.has(a.id); });
 
             // Пульс месяца (общий прогноз и сравнение с прошлым месяцем)
-            const totalLimitsMonth = state.categories.reduce(function(sum, c) { return sum + getEffectiveCategoryLimit(c, mKey); }, 0);
-            const totalRegularExp = Object.keys(catTotals).reduce(function(sum, k) { return sum + Number(catTotals[k] || 0); }, 0);
             const projectedTotalExp = Math.round((monthExp / Math.max(1, currentDay)) * daysInMonth);
             const cmpDiff = prevMonthExp > 0 ? (monthExp - prevMonthExp) : 0;
             const cmpPct = prevMonthExp > 0 ? Math.round((Math.abs(cmpDiff) / prevMonthExp) * 100) : 0;
@@ -3472,14 +3588,47 @@
                     : (' Экономия ' + formatMoney(Math.abs(cmpDiff)) + ' (−' + cmpPct + '%) к прошлому месяцу!');
             }
 
-            const okFallback = {
-                id: 'ok_status',
-                severity: 'ok',
-                icon: '✅',
-                title: 'Бюджет в норме',
-                text: 'Сегодня можно безопасно потратить ' + formatMoney(safe.dailySafe) + '.' + cmpShort,
-                dismissible: false
-            };
+            const hasHiddenDanger = hiddenAlerts.some(function(a) { return a.severity === 'danger'; });
+            const hasHiddenWarn = hiddenAlerts.some(function(a) { return a.severity === 'warn'; });
+
+            let okFallback;
+            let statusMode = 'ok';
+            if (safe.cashGap || planExceeded || hasHiddenDanger) {
+                statusMode = safe.cashGap ? 'danger' : 'warn';
+                okFallback = {
+                    id: 'hidden_overspend_status',
+                    severity: statusMode,
+                    icon: '⚠️',
+                    title: planExceeded ? ('План превышен (' + planPct + '%)') : 'Есть скрытые перерасходы',
+                    text: 'Скрыто сигналов: ' + hiddenAlerts.length + '.'
+                        + (openLimitsRemaining > 0 ? (' Остаток по незакрытым категориям: ' + formatMoney(openLimitsRemaining) + '.') : ' Все лимиты категорий исчерпаны.')
+                        + ' Нажмите «Все ›», чтобы вернуть.',
+                    dismissible: false
+                };
+            } else if (hasHiddenWarn || hiddenAlerts.length > 0) {
+                statusMode = 'info';
+                okFallback = {
+                    id: 'hidden_info_status',
+                    severity: 'info',
+                    icon: '👁️',
+                    title: 'Сигналы скрыты (' + hiddenAlerts.length + ')',
+                    text: 'Нажмите «Все ›», чтобы посмотреть или вернуть скрытые уведомления радара.',
+                    dismissible: false
+                };
+            } else {
+                statusMode = 'ok';
+                const planPart = totalLimitsMonth > 0
+                    ? ('План выполнен на ' + planPct + '%, карты перекрывают остаток лимитов.')
+                    : 'Перерасходов и просроченных платежей нет.';
+                okFallback = {
+                    id: 'ok_status',
+                    severity: 'ok',
+                    icon: '✅',
+                    title: 'Бюджет в норме',
+                    text: planPart + cmpShort,
+                    dismissible: false
+                };
+            }
 
             const slides = activeAlerts.length > 0 ? activeAlerts : [okFallback];
 
@@ -3489,6 +3638,7 @@
                 activeAlerts: activeAlerts,
                 hiddenAlerts: hiddenAlerts,
                 okFallback: okFallback,
+                statusMode: statusMode,
                 pulse: {
                     dailySafe: safe.dailySafe,
                     monthExp: monthExp,
@@ -3529,11 +3679,19 @@
 
             if (pillEl) {
                 if (m.activeAlerts.length === 0) {
-                    pillEl.innerText = m.hiddenAlerts.length > 0 ? ('Норма • скрыто ' + m.hiddenAlerts.length) : 'Всё в норме';
+                    if (m.hiddenAlerts.length > 0) {
+                        pillEl.innerText = (m.statusMode === 'danger' || m.statusMode === 'warn')
+                            ? ('Внимание • скрыто ' + m.hiddenAlerts.length)
+                            : ('Скрыто ' + m.hiddenAlerts.length);
+                    } else {
+                        pillEl.innerText = 'Всё в норме';
+                    }
                 } else if (m.activeAlerts.length === 1) {
                     pillEl.innerText = '1 сигнал';
-                } else {
+                } else if (m.activeAlerts.length >= 2 && m.activeAlerts.length <= 4) {
                     pillEl.innerText = m.activeAlerts.length + ' сигнала';
+                } else {
+                    pillEl.innerText = m.activeAlerts.length + ' сигналов';
                 }
             }
 
@@ -3684,8 +3842,9 @@
             // 2. Активные уведомления радара
             if (activeEl) {
                 if (m.activeAlerts.length === 0) {
-                    activeEl.innerHTML = '<div class="radar-modal-item sev-ok">'
-                        + '<div class="mentor-icon sev-ok">✅</div>'
+                    const fbSev = m.okFallback.severity || 'ok';
+                    activeEl.innerHTML = '<div class="radar-modal-item sev-' + fbSev + '">'
+                        + '<div class="mentor-icon sev-' + fbSev + '">' + (m.okFallback.icon || '✅') + '</div>'
                         + '<div style="flex:1; min-width:0;">'
                         + '<div style="font-size:13px; font-weight:800; color:var(--text-primary);">' + escapeHtmlSimple(m.okFallback.title) + '</div>'
                         + '<div style="font-size:12px; color:var(--text-secondary); margin-top:2px; line-height:1.4;">' + escapeHtmlSimple(m.okFallback.text) + '</div>'
@@ -3789,6 +3948,8 @@
                 openCloseMonthModal();
             } else if (actionType === 'rebalance') {
                 openRebalanceModal();
+            } else if (actionType === 'analytics_charts') {
+                openAnalyticsChartsTab();
             }
         }
 
@@ -3886,10 +4047,6 @@
                 document.getElementById('heroDebtsVal').innerText = formatMoney(debts);
                 document.getElementById('heroDebtsWrap').style.display = debts > 0 ? 'inline' : 'none';
 
-                const safe = calculateSafeToSpend();
-                document.getElementById('safeSpendAmount').innerText = formatMoney(safe.dailySafe) + ' / дн';
-                document.getElementById('safeSpendSub').innerText = 'На ' + safe.daysRemaining + ' дн. ' + safe.modeLabel + ' (резерв платежей: ' + formatMoney(safe.unpaidSubs) + ')';
-
                 // 2. Счета
                 document.getElementById('accountsStrip').innerHTML = state.accounts.map(function(acc) {
                     const balNum = Number(acc.balance || 0);
@@ -3905,7 +4062,7 @@
                         + '</div>';
                 }).join('');
 
-                // 3. Текущий месяц и Финансовый радар
+                // 3. Текущий месяц, Безопасный лимит (двойной потолок) и Финансовый радар
                 const now = new Date();
                 const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
                 const currentDay = Math.max(1, now.getDate());
@@ -3930,9 +4087,21 @@
                 document.getElementById('savingsRateBadge').innerText = 'Сбережения: ' + savingsRate + '%';
 
                 const catTotals = {};
-                monthTxs.filter(function(t) { return t.type === 'expense' && !t.fromFund && !t.fromReserve && String(t.category).indexOf('Перевод') === -1; }).forEach(function(t) {
+                monthTxs.filter(function(t) { return t.type === 'expense' && !t.fromFund && !t.fromReserve && !t.excludeFromLimit && String(t.category).indexOf('Перевод') === -1; }).forEach(function(t) {
                     catTotals[t.category] = (catTotals[t.category] || 0) + Number(t.amount || 0);
                 });
+
+                const safe = calculateSafeToSpend(catTotals);
+                const safeBoxEl = document.getElementById('safeSpendBox');
+                const safeTitleEl = document.getElementById('safeSpendTitle');
+                if (safeBoxEl) {
+                    safeBoxEl.classList.remove('mode-warn', 'mode-danger');
+                    if (safe.mode === 'warn') safeBoxEl.classList.add('mode-warn');
+                    else if (safe.mode === 'danger') safeBoxEl.classList.add('mode-danger');
+                }
+                if (safeTitleEl) safeTitleEl.innerText = safe.title;
+                document.getElementById('safeSpendAmount').innerText = formatMoney(safe.dailySafe) + ' / дн';
+                document.getElementById('safeSpendSub').innerText = safe.sub;
 
                 const mKey = currentMonthKey();
                 lastRadarModel = buildFinancialRadarData(safe, monthExp, prevMonthExp, catTotals, currentDay, daysInMonth, mKey);
@@ -4182,6 +4351,7 @@
                 + (tx.isAutoOp ? '<span class="tx-tag hash">⚡ Авто</span>' : '')
                 + (tx.fromFund ? '<span class="tx-tag hash">📦 Из фонда</span>' : '')
                 + (tx.fromReserve ? '<span class="tx-tag hash">🏦 Из резерва</span>' : '')
+                + (tx.excludeFromLimit ? '<span class="tx-tag hash">✨ Вне лимита</span>' : '')
                 + (state.members.length > 1 ? '<span class="tx-tag">' + (tx.author || 'Участник') + '</span>' : '')
                 + tagsHtml + '</div>'
                 + '</div></div>'
@@ -4304,7 +4474,7 @@
             const fundSpentByCat = {};
             const regularSpentByCat = {};
             mTxs.forEach(function(t) {
-                if (t.fromFund || t.fromReserve) {
+                if (t.fromFund || t.fromReserve || t.excludeFromLimit) {
                     fundSpentByCat[t.category] = (fundSpentByCat[t.category] || 0) + Number(t.amount || 0);
                 } else {
                     regularSpentByCat[t.category] = (regularSpentByCat[t.category] || 0) + Number(t.amount || 0);
@@ -4465,7 +4635,7 @@
                     + '<span style="color:' + (over ? 'var(--expense)' : 'var(--text-primary)') + '; white-space:nowrap;">' + formatMoney(spent) + ' / ' + formatMoney(lim) + ' <span style="color:var(--text-muted); font-weight:700;">›</span></span></div>'
                     + '<div class="progress-track" style="margin-bottom:5px;"><div class="progress-fill" style="width:' + pct + '%; background:' + (over ? '#EF4444' : c.color) + ';"></div></div>'
                     + '<div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-secondary); flex-wrap:wrap; gap:4px;">'
-                    + '<span>Прогноз: <strong>' + formatMoney(projected) + '</strong>' + (spentFromFund > 0 ? ' • <span style="color:var(--accent);">из фонда: ' + formatMoney(spentFromFund) + '</span>' : '') + '</span>'
+                    + '<span>Прогноз: <strong>' + formatMoney(projected) + '</strong>' + (spentFromFund > 0 ? ' • <span style="color:var(--accent);">вне лимита/фонд: ' + formatMoney(spentFromFund) + '</span>' : '') + '</span>'
                     + rolloverBtn + '</div></div>';
             }).join('');
         }
@@ -5282,7 +5452,7 @@
             const spentMap = {};
             state.transactions.forEach(function(t) {
                 const d = new Date(t.date);
-                if (d.getFullYear() === year && d.getMonth() === monthIndex && t.type === 'expense' && !t.fromFund && !t.fromReserve && String(t.category).indexOf('Перевод') === -1) {
+                if (d.getFullYear() === year && d.getMonth() === monthIndex && t.type === 'expense' && !t.fromFund && !t.fromReserve && !t.excludeFromLimit && String(t.category).indexOf('Перевод') === -1) {
                     spentMap[t.category] = (spentMap[t.category] || 0) + Number(t.amount || 0);
                 }
             });
@@ -5561,7 +5731,7 @@
             const spentMap = {};
             state.transactions.forEach(function(t) {
                 const d = new Date(t.date);
-                if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && t.type === 'expense' && !t.fromFund && !t.fromReserve && String(t.category).indexOf('Перевод') === -1) {
+                if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && t.type === 'expense' && !t.fromFund && !t.fromReserve && !t.excludeFromLimit && String(t.category).indexOf('Перевод') === -1) {
                     spentMap[t.category] = (spentMap[t.category] || 0) + Number(t.amount || 0);
                 }
             });
@@ -6402,7 +6572,6 @@
             populateCategorySelects();
             document.getElementById('editTxIdField').value = tx.id;
             document.getElementById('txModalHeaderTitle').innerText = 'Изменить операцию';
-            setTxType(tx.type);
             document.getElementById('txAmountField').value = tx.amount;
             onTxAmountInput();
             document.getElementById('txAccountField').value = tx.accountId;
@@ -6411,6 +6580,9 @@
             const dateEl = document.getElementById('txDateField');
             if (dateEl) dateEl.value = toLocalDateInputValue(new Date(tx.date));
             document.getElementById('txTagsField').value = (tx.tags || []).join(' ');
+            setTxType(tx.type);
+            document.getElementById('txCategoryField').value = tx.category;
+            updateTxFundSourceUI(tx);
             document.getElementById('splitReceiptToggleBox').style.display = 'none';
             openModal('modal-tx');
         }
@@ -6427,34 +6599,59 @@
             updateTxFundSourceUI();
         }
 
-        function updateTxFundSourceUI() {
+        function updateTxFundSourceUI(existingTxOpt) {
             const grp = document.getElementById('txFundSourceGroup');
             const sel = document.getElementById('txFundSourceSelect');
             if (!grp || !sel) return;
             const type = document.getElementById('txTypeField').value;
-            const isEdit = Boolean(document.getElementById('editTxIdField').value);
-            if (type !== 'expense' || isEdit) {
+            if (type !== 'expense') {
                 grp.style.display = 'none';
                 sel.innerHTML = '';
                 return;
             }
+            const editId = document.getElementById('editTxIdField') ? document.getElementById('editTxIdField').value : '';
+            const existingTx = existingTxOpt || (editId ? state.transactions.find(function(t) { return String(t.id) === String(editId); }) : null);
+            const prevVal = existingTxOpt ? '' : (sel.value || '');
+
             const catName = document.getElementById('txCategoryField').value;
             const c = state.categories.find(function(x) { return x.name === catName; });
             const cFund = c ? (Number(c.fundBalance) || 0) : 0;
             const gRes = getEffectiveGeneralReserve();
-            if (cFund <= 0 && gRes <= 0) {
-                grp.style.display = 'none';
-                sel.innerHTML = '';
-                return;
+
+            const wasFromThisCatFund = Boolean(existingTx && existingTx.fromFund && c && existingTx.fromFundCatId === c.id);
+            const wasFromOtherFund = Boolean(existingTx && existingTx.fromFund && existingTx.fromFundCatId && (!c || existingTx.fromFundCatId !== c.id));
+            const wasFromReserve = Boolean(existingTx && existingTx.fromReserve);
+
+            let opts = '<option value="regular">💳 Обычная трата (в лимит месяца)</option>';
+            opts += '<option value="oneoff">✨ Разовая покупка (вне лимита месяца)</option>';
+            if (c && (cFund > 0 || wasFromThisCatFund)) {
+                const effFundShow = cFund + (wasFromThisCatFund ? Number(existingTx.amount || 0) : 0);
+                opts += '<option value="fund:' + c.id + '">📦 Из фонда «' + escapeHtmlSimple(c.name) + '» (доступно ' + formatMoney(effFundShow) + ')</option>';
             }
-            let opts = '<option value="regular">💳 Обычная трата (из лимита месяца)</option>';
-            if (c && cFund > 0) {
-                opts += '<option value="fund:' + c.id + '">📦 Из фонда «' + c.name + '» (накоплено ' + formatMoney(cFund) + ')</option>';
+            if (wasFromOtherFund) {
+                const oldFc = state.categories.find(function(x) { return x.id === existingTx.fromFundCatId; });
+                if (oldFc) {
+                    opts += '<option value="fund:' + oldFc.id + '">📦 Из фонда «' + escapeHtmlSimple(oldFc.name) + '»</option>';
+                }
             }
-            if (gRes > 0) {
-                opts += '<option value="reserve">🏦 Из Общего резерва (накоплено ' + formatMoney(gRes) + ')</option>';
+            if (gRes > 0 || wasFromReserve) {
+                const effResShow = gRes + ((wasFromReserve && !isReserveDedicatedAccount()) ? Number(existingTx.amount || 0) : 0);
+                opts += '<option value="reserve">🏦 Из Общего резерва (доступно ' + formatMoney(effResShow) + ')</option>';
             }
             sel.innerHTML = opts;
+
+            let desiredVal = 'regular';
+            if (existingTxOpt) {
+                if (existingTxOpt.fromFund && existingTxOpt.fromFundCatId) desiredVal = 'fund:' + existingTxOpt.fromFundCatId;
+                else if (existingTxOpt.fromReserve) desiredVal = 'reserve';
+                else if (existingTxOpt.excludeFromLimit) desiredVal = 'oneoff';
+                else desiredVal = 'regular';
+            } else if (prevVal && Array.from(sel.options).some(function(o) { return o.value === prevVal; })) {
+                desiredVal = prevVal;
+            }
+            if (Array.from(sel.options).some(function(o) { return o.value === desiredVal; })) {
+                sel.value = desiredVal;
+            }
             grp.style.display = 'block';
         }
 
@@ -6717,10 +6914,54 @@
                 const existing = state.transactions.find(function(t) { return String(t.id) === String(editId); });
                 if (existing) {
                     const oldAcc = state.accounts.find(function(a) { return a.id === existing.accountId; });
+                    const oldAmt = Number(existing.amount || 0);
+                    const oldMKey = monthKeyFromDate(existing.date);
                     revertTxBalanceEffect(oldAcc, existing);
+
+                    // Откатываем прежнее списание из фонда / резерва (если было)
+                    if (existing.fromFund && existing.fromFundCatId) {
+                        const oldFc = state.categories.find(function(x) { return x.id === existing.fromFundCatId; });
+                        if (oldFc) {
+                            oldFc.fundBalance = (Number(oldFc.fundBalance) || 0) + oldAmt;
+                            addCategoryFundLog(oldFc, oldMKey, oldAmt);
+                        }
+                    }
+                    if (existing.fromReserve && !isReserveDedicatedAccount()) {
+                        state.generalReserve = (Number(state.generalReserve) || 0) + oldAmt;
+                    }
+
                     existing.type = type; existing.amount = totalAmount; existing.accountId = accountId;
                     existing.category = category; existing.note = note; existing.tags = tags;
                     existing.date = buildIsoFromDateInput(txDateInput, existing.date);
+                    const newMKey = monthKeyFromDate(existing.date);
+
+                    // Применяем новый режим учёта (обычная / разовая вне лимита / из фонда / из резерва)
+                    const fundSrcEdit = (type === 'expense' && document.getElementById('txFundSourceSelect')) ? (document.getElementById('txFundSourceSelect').value || 'regular') : 'regular';
+                    existing.fromFund = false;
+                    existing.fromFundCatId = undefined;
+                    existing.fromReserve = undefined;
+                    existing.excludeFromLimit = undefined;
+
+                    if (type === 'expense') {
+                        if (fundSrcEdit === 'oneoff') {
+                            existing.excludeFromLimit = true;
+                        } else if (fundSrcEdit.indexOf('fund:') === 0) {
+                            const fCid = fundSrcEdit.slice(5);
+                            const newFc = state.categories.find(function(x) { return x.id === fCid; });
+                            if (newFc) {
+                                newFc.fundBalance = Math.max(0, (Number(newFc.fundBalance) || 0) - totalAmount);
+                                addCategoryFundLog(newFc, newMKey, -totalAmount);
+                                existing.fromFund = true;
+                                existing.fromFundCatId = fCid;
+                            }
+                        } else if (fundSrcEdit === 'reserve') {
+                            existing.fromReserve = true;
+                            if (!isReserveDedicatedAccount()) {
+                                state.generalReserve = Math.max(0, (Number(state.generalReserve) || 0) - totalAmount);
+                            }
+                        }
+                    }
+
                     const newAcc = state.accounts.find(function(a) { return a.id === accountId; });
                     const wasSkippedEdit = applyTxBalanceEffect(newAcc, type, totalAmount, false);
                     existing.balanceSkipped = wasSkippedEdit || undefined;
@@ -6761,7 +7002,10 @@
                 const fundSrcVal = (type === 'expense' && document.getElementById('txFundSourceSelect')) ? (document.getElementById('txFundSourceSelect').value || 'regular') : 'regular';
                 let fromFundCatId = '';
                 let isFromReserve = false;
-                if (fundSrcVal.indexOf('fund:') === 0) {
+                let isOneOff = false;
+                if (fundSrcVal === 'oneoff') {
+                    isOneOff = true;
+                } else if (fundSrcVal.indexOf('fund:') === 0) {
                     fromFundCatId = fundSrcVal.slice(5);
                     const fc = state.categories.find(function(x) { return x.id === fromFundCatId; });
                     if (fc) {
@@ -6770,7 +7014,9 @@
                     }
                 } else if (fundSrcVal === 'reserve') {
                     isFromReserve = true;
-                    state.generalReserve = Math.max(0, (Number(state.generalReserve) || 0) - totalAmount);
+                    if (!isReserveDedicatedAccount()) {
+                        state.generalReserve = Math.max(0, (Number(state.generalReserve) || 0) - totalAmount);
+                    }
                 }
 
                 const newTxId = 'tx_' + Date.now();
@@ -6781,6 +7027,7 @@
                     balanceSkipped: wasSkipped || undefined,
                     fromFund: Boolean(fromFundCatId), fromFundCatId: fromFundCatId || undefined,
                     fromReserve: isFromReserve || undefined,
+                    excludeFromLimit: isOneOff || undefined,
                     note: note, tags: tags,
                     author: author, date: txIso
                 });
@@ -6817,15 +7064,22 @@
                 const g = state.goals.find(function(x) { return x.id === tx.goalId; });
                 if (g && !g.syncWithAccount) g.saved = Math.max(0, g.saved - Number(tx.amount || 0));
             }
+            const delMKey = monthKeyFromDate(tx.date);
             if (tx.fromFund && tx.fromFundCatId) {
                 const fc = state.categories.find(function(x) { return x.id === tx.fromFundCatId; });
-                if (fc) fc.fundBalance = (Number(fc.fundBalance) || 0) + Number(tx.amount || 0);
+                if (fc) {
+                    fc.fundBalance = (Number(fc.fundBalance) || 0) + Number(tx.amount || 0);
+                    addCategoryFundLog(fc, delMKey, Number(tx.amount || 0));
+                }
             }
             if (tx.toFundCatId) {
                 const tfc = state.categories.find(function(x) { return x.id === tx.toFundCatId; });
-                if (tfc) tfc.fundBalance = Math.max(0, (Number(tfc.fundBalance) || 0) - Number(tx.amount || 0));
+                if (tfc) {
+                    tfc.fundBalance = Math.max(0, (Number(tfc.fundBalance) || 0) - Number(tx.amount || 0));
+                    addCategoryFundLog(tfc, delMKey, -Number(tx.amount || 0));
+                }
             }
-            if (tx.fromReserve) {
+            if (tx.fromReserve && !isReserveDedicatedAccount()) {
                 state.generalReserve = (Number(state.generalReserve) || 0) + Number(tx.amount || 0);
             }
             state.transactions.splice(idx, 1);
@@ -6850,15 +7104,22 @@
                 const g = state.goals.find(function(x) { return x.id === tx.goalId; });
                 if (g && !g.syncWithAccount) g.saved += Number(tx.amount || 0);
             }
+            const undoMKey = monthKeyFromDate(tx.date);
             if (tx.fromFund && tx.fromFundCatId) {
                 const fc = state.categories.find(function(x) { return x.id === tx.fromFundCatId; });
-                if (fc) fc.fundBalance = Math.max(0, (Number(fc.fundBalance) || 0) - Number(tx.amount || 0));
+                if (fc) {
+                    fc.fundBalance = Math.max(0, (Number(fc.fundBalance) || 0) - Number(tx.amount || 0));
+                    addCategoryFundLog(fc, undoMKey, -Number(tx.amount || 0));
+                }
             }
             if (tx.toFundCatId) {
                 const tfc = state.categories.find(function(x) { return x.id === tx.toFundCatId; });
-                if (tfc) tfc.fundBalance = (Number(tfc.fundBalance) || 0) + Number(tx.amount || 0);
+                if (tfc) {
+                    tfc.fundBalance = (Number(tfc.fundBalance) || 0) + Number(tx.amount || 0);
+                    addCategoryFundLog(tfc, undoMKey, Number(tx.amount || 0));
+                }
             }
-            if (tx.fromReserve) {
+            if (tx.fromReserve && !isReserveDedicatedAccount()) {
                 state.generalReserve = Math.max(0, (Number(state.generalReserve) || 0) - Number(tx.amount || 0));
             }
             state.transactions.splice(Math.min(lastDeletedTx.idx, state.transactions.length), 0, tx);
