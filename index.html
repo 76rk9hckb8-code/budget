@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v16.5</title>
+    <title>Family Finance Pro v16.6</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -1067,7 +1067,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v16.5</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v16.6</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1366,7 +1366,7 @@
             <div class="card">
                 <div class="section-title" style="margin-bottom:5px;">📄 Сверка PDF-выписки</div>
                 <p style="font-size:12px; color:var(--text-secondary); line-height:1.42; margin-bottom:11px;">
-                    Загрузите PDF за месяц — ИИ извлечёт 100% строк по частям, перепроверит пропуски, сверит 1-к-1 с бюджетом и сам предложит скорректировать даты совпавших трат.
+                    Т-Банк разбирается локально на iPhone за 1 секунду (без лимитов API и даже без VPN), с автоматическим отсевом Инвесткопилки и внутренних переводов. Для других банков — сжатый режим через Gemini.
                 </p>
 
                 <div style="display:grid; grid-template-columns:1.15fr 1fr; gap:8px; margin-bottom:9px;">
@@ -1389,7 +1389,7 @@
                     <input type="file" accept="application/pdf" onchange="handlePdfStatement(event)">
                     <div style="font-size:24px; margin-bottom:4px;">🧾</div>
                     <div style="font-size:13.5px; font-weight:700;">Выбрать PDF-выписку за месяц</div>
-                    <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Сбер, Т-Банк, Альфа, ВТБ, Ozon • Сверка 1-к-1 через Gemini</div>
+                    <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">⚡ Т-Банк мгновенно локально (0 лимитов) • Сбер, Альфа, ВТБ через ИИ</div>
                 </div>
                 <div id="pdfAnalysisResult" style="margin-top:11px;"></div>
             </div>
@@ -1533,7 +1533,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v16.5</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v16.6</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -7107,6 +7107,22 @@
                 }
             }
 
+            // Автопереключение на запасную модель при 429 (разные модели имеют отдельные квоты)
+            if (resp.status === 429) {
+                const altModels = ['gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-3-flash-preview'].filter(function(m) { return m !== model; });
+                for (let mi = 0; mi < altModels.length; mi++) {
+                    const altResp = await sendGeminiRequestOnce(apiKey, altModels[mi], parts, expectJson, extraCfg, timeoutMs);
+                    if (altResp.ok) {
+                        resp = altResp;
+                        break;
+                    }
+                    if (altResp.status !== 429 && altResp.status !== 404) {
+                        resp = altResp;
+                        break;
+                    }
+                }
+            }
+
             if (!resp.ok) {
                 const errTxt = await resp.text();
                 throw new Error('API ' + resp.status + ': ' + errTxt.slice(0, 140));
@@ -7736,11 +7752,290 @@
 
         function isOpSelfTransfer(op, ownHintsStr) {
             if (op.isSelfTransfer) return true;
-            const hay = String(op.note || '').toLowerCase();
-            const builtIn = ['между своими', 'перевод себе', 'на свой счет', 'на свой счёт', 'своему счету', 'своему счёту', 'свои счета', 'свой кошелек', 'свой кошелёк'];
+            const hay = (String(op.note || '') + ' ' + String(op.rawDesc || '')).toLowerCase();
+            const builtIn = [
+                'между своими', 'перевод себе', 'на свой счет', 'на свой счёт',
+                'своему счету', 'своему счёту', 'свои счета', 'свой кошелек', 'свой кошелёк',
+                'инвесткопилк', 'внутренний перевод на договор', 'перевод с договора',
+                'перевод между счетами'
+            ];
             if (builtIn.some(function(k) { return hay.indexOf(k) !== -1; })) return true;
-            const hints = String(ownHintsStr || '').split(/[,;]+/).map(function(x) { return x.trim().toLowerCase(); }).filter(function(x) { return x.length >= 2; });
+
+            const rawHints = String(ownHintsStr || '');
+            // 1. Нормализация российских телефонов (даже без запятой и при 8 vs +7)
+            const hayDigits = hay.replace(/\D+/g, '');
+            const phoneMatches = rawHints.match(/(?:\+?7|8)?[\s\-()]*9\d{2}[\s\-()]*\d{3}[\s\-()]*\d{2}[\s\-()]*\d{2}/g) || [];
+            if (hayDigits.length >= 10 && phoneMatches.length > 0) {
+                for (let pi = 0; pi < phoneMatches.length; pi++) {
+                    const pDig = phoneMatches[pi].replace(/\D+/g, '');
+                    const tail10 = pDig.length >= 10 ? pDig.slice(-10) : '';
+                    if (tail10.length === 10 && hayDigits.indexOf(tail10) !== -1) return true;
+                }
+            }
+
+            // 2. Текстовые подсказки (и короткие номера карт/счетов на 4+ цифр, даже без запятых)
+            const cleanedHints = rawHints.replace(/(?:\+?7|8)?[\s\-()]*9\d{2}[\s\-()]*\d{3}[\s\-()]*\d{2}[\s\-()]*\d{2}/g, ',');
+            const hints = cleanedHints.split(/[,;]+/).map(function(x) { return x.trim().toLowerCase(); }).filter(function(x) { return x.length >= 2; });
             return hints.some(function(h) { return hay.indexOf(h) !== -1; });
+        }
+
+        function guessLocalCategoryForPdfOp(note, rawDesc) {
+            const cats = (state.categories || []).map(function(c) { return c.name; });
+            const fallbackCat = cats[0] || 'Продукты';
+            const hay = (String(note || '') + ' ' + String(rawDesc || '')).toLowerCase();
+
+            // 1. Приоритет: личный словарь автоподстановки пользователя
+            if (state.autoCategoryMap && typeof state.autoCategoryMap === 'object') {
+                const mapKeys = Object.keys(state.autoCategoryMap).sort(function(a, b) { return b.length - a.length; });
+                for (let i = 0; i < mapKeys.length; i++) {
+                    const k = String(mapKeys[i] || '').trim().toLowerCase();
+                    if (k.length >= 2 && hay.indexOf(k) !== -1) {
+                        const mapped = state.autoCategoryMap[mapKeys[i]];
+                        if (cats.indexOf(mapped) !== -1) return { category: mapped, confident: true };
+                    }
+                }
+            }
+
+            function pickCat(patterns) {
+                for (let i = 0; i < patterns.length; i++) {
+                    const found = cats.find(function(c) { return c.toLowerCase().indexOf(patterns[i]) !== -1; });
+                    if (found) return found;
+                }
+                return fallbackCat;
+            }
+
+            // 2. Покупки и Дом (проверяем Магнит Косметик / Детский мир / Фикспрайс раньше общих продуктов)
+            if (/magnit\s+mk|магнит\s+косметик|detskiy\s+mir|детский\s+мир|rossantekh|сантех|fixprice|фикспрайс|нижн.*бел|nizhnee\s+bele|wildberries|вайлдбер|ozon|озон|яндекс\s*маркет|леруа|leman|оби\b|петрович|строй|ремонт|мебел|хофф|hoff|одежд|обув|dns|днс|мвидео|mvideo|эльдорадо|ситилинк|косметик|летуаль|золотое\s+яблоко|зоомагазин|цветы|подарк/.test(hay)) {
+                return { category: pickCat(['покупк', 'дом', 'одежд', 'дет']), confident: true };
+            }
+
+            // 3. Продукты (включая доставки из продуктовых сетей)
+            if (/pyaterochk|пятероч|пятёроч|5ka|magnit|магнит|vkusvill|вкусвилл|perekrestok|перекрест|lenta|лента|metro\s+store|ашан|auchan|dixy|дикси|verny|верный|красное.*белое|produkty|продукт|chistaya\s+voda|чистая\s+вода|klever|клевер|tonar|тонар|pavilon|павильон|хлеб|молоко|мясо|рыб|сыр|овощ|фрукт|супермаркет|гастроном|светофор|чижик|доброцен/.test(hay)) {
+                return { category: pickCat(['продукт', 'еда']), confident: true };
+            }
+
+            // 4. Кафе и Доставка готовой еды
+            if (/vkusnoitochka|вкусно.*точк|picca|пицц|pizza|yandex\*eda|яндекс.*ед|burger|бургер|kfc|rostics|sushi|суши|роллы|шаурм|кофе|coffee|кафе|cafe|ресторан|restaurant|столов|пекарн|кондитер|бар\b|pub\b|додо|dodo|самокат|delivery\s+club|деливери/.test(hay)) {
+                return { category: pickCat(['кафе', 'доставк', 'ресторан']), confident: true };
+            }
+
+            // 5. Транспорт / Авто / АЗС
+            if (/\bazs\b|азс|gazprom|газпром|lukoil|лукойл|rosneft|роснефт|tatneft|татнефт|bashneft|башнефт|carstar|мойк|авто|шиномонт|сервис|такси|taxi|yandex\*go|uber|метро\b|ржд|rzd|аэрофлот|победа|парковк|parking|штраф|гибдд|платн.*дорог|транспорт|проезд|бензин|топлив/.test(hay)) {
+                return { category: pickCat(['транспорт', 'авто']), confident: true };
+            }
+
+            // 6. Здоровье и Аптека
+            if (/apteka|аптек|farma|фарма|здравсити|ригла|планета здоров|горздрав|клиник|clinic|\bмед\b|больниц|стоматолог|анализ|инвитро|гемотест|врач|поликлиник|оптика|линзы|лекарств/.test(hay)) {
+                return { category: pickCat(['здоров', 'аптек', 'мед']), confident: true };
+            }
+
+            // 7. Связь, Подписки, ЖКХ, Счета
+            if (/\bmts\b|мтс|megafon|мегафон|beeline|билайн|tele2|теле2|yota|йота|ростелеком|интернет|связь|\bvpn\b|впн|yandex\*plus|яндекс.*плюс|rubetek|жкх|квартплат|электроэнерг|водоканал|теплоэнерг|налог|госуслуг|ипотек|кредит|страхов|осаго|каско/.test(hay)) {
+                return { category: pickCat(['связь', 'счет', 'жкх', 'подписк']), confident: true };
+            }
+
+            // 8. Развлечения и Игры
+            if (/lesta|playerok|steam|playstation|xbox|nintendo|vk\s*play|кино|cinema|театр|концерт|боулинг|бильярд|каток|аттракцион|\bигр|game|развлеч|музей|выставк|аквапарк|зоопарк|okko|окко|kinopoisk|кинопоиск|\bivi\b|иви|wink/.test(hay)) {
+                return { category: pickCat(['развлеч', 'отдых', 'игр']), confident: true };
+            }
+
+            return { category: fallbackCat, confident: false };
+        }
+
+        function parseTBankStatementLocally(linesArr, ymKey) {
+            if (!Array.isArray(linesArr) || linesArr.length < 5) return null;
+            const headSample = linesArr.slice(0, 30).join(' ').toLowerCase();
+            const isTBank = /тбанк|tbank|тинькофф|tinkoff/.test(headSample);
+            if (!isTBank) return null;
+
+            let period = ymKey;
+            let totalInc = 0;
+            let totalExp = 0;
+
+            linesArr.forEach(function(ln) {
+                const mp = ln.match(/период\s+с\s+(\d{2}\.\d{2}\.\d{4})\s+по\s+(\d{2}\.\d{2}\.\d{4})/i);
+                if (mp) period = mp[1] + ' — ' + mp[2];
+                const mi = ln.match(/^Пополнения:\s*([0-9\s\u00a0]+[.,]\d{2})/i);
+                if (mi) totalInc = parseFloat(mi[1].replace(/[\s\u00a0]+/g, '').replace(',', '.')) || 0;
+                const me = ln.match(/^Расходы:\s*([0-9\s\u00a0]+[.,]\d{2})/i);
+                if (me) totalExp = parseFloat(me[1].replace(/[\s\u00a0]+/g, '').replace(',', '.')) || 0;
+            });
+
+            // 2 суммы (Сумма в валюте операции + Сумма операции в валюте карты) — стандартная Справка о движении средств Т-Банка
+            const opTwoAmtRe = /^(\d{2}\.\d{2}\.\d{4})\s+(\d{2}\.\d{2}\.\d{4})\s+([+\-−]\s*\d[\d\s\u00a0]*[.,]\d{2})\s*(?:₽|P|Р|RUB|USD|EUR|CNY|KZT|BYN|TRY|[A-Z]{3})?\s+([+\-−]\s*\d[\d\s\u00a0]*[.,]\d{2})\s*(?:₽|P|Р|RUB|USD|EUR|CNY|KZT|BYN|TRY|[A-Z]{3})?\s*(.*)$/;
+            // Запасной шаблон для 1 суммы (альтернативный формат Т-Банка)
+            const opOneAmtRe = /^(\d{2}\.\d{2}\.\d{4})\s+(?:(\d{2}\.\d{2}\.\d{4})\s+)?([+\-−]\s*\d[\d\s\u00a0]*[.,]\d{2})\s*(?:₽|P|Р|RUB|USD|EUR|CNY|KZT|BYN|TRY|[A-Z]{3})?\s+(.+)$/;
+            const footerRe = /^(?:--- Стр\.|АО\s+«?ТБанк|АО\s+«?Тинькофф|БИК\s+\d|Дата\s+и\s+время|операции\s+списания|Пополнения:|Расходы:|С\s+уважением|Руководитель\s+Управления|Для\s+документов|\d{1,3}$)/i;
+            const stopCurRe = /^(?:Пополнения:|Расходы:|С\s+уважением)/i;
+
+            const rawOps = [];
+            let cur = null;
+
+            linesArr.forEach(function(ln) {
+                if (footerRe.test(ln)) {
+                    if (stopCurRe.test(ln)) cur = null;
+                    return;
+                }
+                let m = ln.match(opTwoAmtRe);
+                let dtStr = '';
+                let amtStr = '';
+                let desc = '';
+                if (m) {
+                    dtStr = m[1];
+                    amtStr = m[4];
+                    desc = String(m[5] || '').trim();
+                } else {
+                    m = ln.match(opOneAmtRe);
+                    if (m) {
+                        dtStr = m[1];
+                        amtStr = m[3];
+                        desc = String(m[4] || '').trim();
+                    }
+                }
+                if (dtStr && amtStr) {
+                    const normAmtStr = amtStr.replace(/−/g, '-').trim();
+                    const isInc = normAmtStr.charAt(0) === '+';
+                    const amtVal = Math.round((parseFloat(normAmtStr.replace(/[^0-9.,]/g, '').replace(',', '.')) || 0) * 100) / 100;
+                    // Убираем номер карты (4 цифры) или прочерк в конце первой строки
+                    desc = desc.replace(/\s+(?:\d{4}|[—–-])$/, '').trim();
+                    const dp = dtStr.split('.');
+                    const ymd = dp[2] + '-' + dp[1] + '-' + dp[0];
+                    cur = {
+                        date: ymd,
+                        type: isInc ? 'income' : 'expense',
+                        amount: amtVal,
+                        parts: desc ? [desc] : []
+                    };
+                    rawOps.push(cur);
+                } else if (cur) {
+                    let cont = ln.replace(/^\d{2}:\d{2}\s+\d{2}:\d{2}\s*/, '').replace(/^\d{2}:\d{2}\s*/, '').trim();
+                    cont = cont.replace(/\s+(?:\d{4}|[—–-])$/, '').trim();
+                    if (cont && !/^(?:\d{4}|[—–-])$/.test(cont)) {
+                        cur.parts.push(cont);
+                    }
+                }
+            });
+
+            if (rawOps.length === 0) return null;
+
+            const ops = [];
+            rawOps.forEach(function(ro, idx) {
+                if (ro.amount <= 0) return;
+                const rawDesc = ro.parts.join(' ').replace(/\s+/g, ' ').trim();
+                let cleanNote = rawDesc
+                    .replace(/^Оплата\s+в\s+/i, '')
+                    .replace(/\s+(?:RUS|RU)$/i, '')
+                    .trim();
+                if (!cleanNote) cleanNote = rawDesc || 'Из выписки';
+
+                let chosenCat = 'Зарплата / Доход';
+                let catConfident = true;
+                if (ro.type !== 'income') {
+                    const g = guessLocalCategoryForPdfOp(cleanNote, rawDesc);
+                    chosenCat = g.category;
+                    catConfident = g.confident;
+                }
+
+                ops.push({
+                    uid: 'pdfloc_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+                    chunkIdx: 0,
+                    date: ro.date,
+                    dateParsed: true,
+                    type: ro.type,
+                    amount: ro.amount,
+                    category: chosenCat,
+                    catConfident: catConfident,
+                    note: cleanNote,
+                    rawDesc: rawDesc,
+                    isSelfTransfer: false,
+                    foundByVerify: false,
+                    checked: true,
+                    imported: false
+                });
+            });
+
+            return {
+                bankName: 'Т-Банк',
+                period: period,
+                statementTotalIncome: Math.round(totalInc),
+                statementTotalExpense: Math.round(totalExp),
+                ops: ops
+            };
+        }
+
+        function compressPdfLinesForAi(linesArr) {
+            const skipRe = /^(?:--- Стр\.|АО\s+«?ТБанк|АО\s+«?Тинькофф|ПАО\s+Сбербанк|БИК\s+\d|ИНН\s+\d|КПП\s+\d|РОССИЯ,\s+\d|ТЕЛ\.|Адрес\s+места|Дата\s+и\s+время|операции\s+списания|С\s+уважением|Руководитель\s+Управления|Для\s+документов|\d{1,3}$)/i;
+            return (linesArr || []).filter(function(ln) {
+                const t = String(ln || '').trim();
+                return t.length > 0 && !skipRe.test(t);
+            });
+        }
+
+        async function aiCategorizeMissingPdfOps(data, outEl, onlyUnconfident) {
+            if (!data || !state.geminiApiKey || !navigator.onLine) return 0;
+            const targets = (data.missing || []).filter(function(m) {
+                if (m.imported || m.type === 'income') return false;
+                if (onlyUnconfident && m.catConfident) return false;
+                return true;
+            });
+            if (targets.length === 0) return 0;
+
+            // Собираем уникальные названия (обычно 3–12 штук — один крошечный запрос!)
+            const uniqueNotes = [];
+            const seen = new Set();
+            targets.forEach(function(m) {
+                const key = String(m.note || '').trim();
+                if (key && !seen.has(key)) {
+                    seen.add(key);
+                    uniqueNotes.push(key);
+                }
+            });
+            if (uniqueNotes.length === 0) return 0;
+
+            if (outEl) {
+                setPdfProgressHtml(outEl, '🤖 Уточняю категории через Gemini (1 быстрый запрос)...', 'Незнакомых получателей: ' + uniqueNotes.length + ' шт.');
+            }
+
+            const catList = state.categories.map(function(c) { return c.name; });
+            const NL = String.fromCharCode(10);
+            const prompt = 'Распредели названия магазинов/переводов РФ по категориям бюджета.' + NL
+                + 'Допустимые категории (выбирай СТРОГО из списка): ' + catList.join(', ') + NL
+                + 'Список названий:' + NL
+                + uniqueNotes.map(function(n, i) { return (i + 1) + '. ' + n; }).join(NL) + NL
+                + 'Верни строго JSON: {"map":{"точное название из списка":"Категория"}}';
+
+            try {
+                const res = await callGeminiJsonWithMeta([{ text: prompt }], { temperature: 0, maxOutputTokens: 2048 }, 25000);
+                const mapObj = (res && res.data && res.data.map && typeof res.data.map === 'object') ? res.data.map : {};
+                let updated = 0;
+                targets.forEach(function(m) {
+                    const suggested = mapObj[m.note];
+                    if (suggested && catList.indexOf(suggested) !== -1) {
+                        m.category = suggested;
+                        m.catConfident = true;
+                        updated++;
+                    }
+                });
+                data.aiCategorizedCount = (Number(data.aiCategorizedCount) || 0) + updated;
+                return updated;
+            } catch (e) {
+                console.warn('Micro AI categorization skipped:', e);
+                return 0;
+            }
+        }
+
+        async function runManualAiCategorizePdf() {
+            const d = lastPdfReconcileData;
+            const out = document.getElementById('pdfAnalysisResult');
+            if (!d) return;
+            if (!state.geminiApiKey || !navigator.onLine) {
+                showToast('⚠️ Нужен интернет и ключ Gemini');
+                return;
+            }
+            const updated = await aiCategorizeMissingPdfOps(d, out, false);
+            renderPdfReconcileResult();
+            if (updated > 0) showToast('🤖 ИИ уточнил категории: ' + updated);
+            else showToast('ℹ️ Категории уже актуальны (или лимит ИИ занят)');
         }
 
         function normalizeExtractedOp(raw, ymKey, chunkIdx, fromVerify) {
@@ -8130,16 +8425,6 @@
                 event.target.value = '';
                 return;
             }
-            if (!state.geminiApiKey) {
-                out.innerHTML = '<div style="padding:12px; background:rgba(245,158,11,0.12); border-radius:13px; font-size:12.5px;">🔑 Для умной сверки выписки подключите бесплатный ключ Gemini API в карточке выше.</div>';
-                event.target.value = '';
-                return;
-            }
-            if (!navigator.onLine) {
-                out.innerHTML = '<div style="padding:12px; background:var(--bg-subtle); border-radius:13px; font-size:12.5px;">📶 Для сверки через Gemini нужен интернет (и VPN, если вы в РФ).</div>';
-                event.target.value = '';
-                return;
-            }
 
             const targetAccId = (document.getElementById('pdfAccountSelect') && document.getElementById('pdfAccountSelect').value) || state.accounts[0].id;
             const targetAcc = state.accounts.find(function(a) { return a.id === targetAccId; }) || state.accounts[0];
@@ -8156,8 +8441,55 @@
                 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
                 const buf = await file.arrayBuffer();
                 const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-                const linesArr = await extractPdfStructuredLines(pdf, 65);
-                const chunks = splitLinesIntoChunks(linesArr, 4800);
+                const linesArr = await extractPdfStructuredLines(pdf, 80);
+
+                // БЫСТРЫЙ ПУТЬ: Локальный детерминированный разбор Т-Банка (0 запросов, 0.1 сек, без лимитов и VPN)
+                const localTBank = parseTBankStatementLocally(linesArr, ymKey);
+                if (localTBank && localTBank.ops.length > 0) {
+                    setPdfProgressHtml(out, '⚡ Т-Банк распознан локально (' + localTBank.ops.length + ' опер.)', 'Сверяю 1-к-1 с бюджетом...');
+                    lastPdfReconcileData = {
+                        parseMode: 'local_tbank',
+                        accountId: targetAcc.id,
+                        accountName: targetAcc.name,
+                        ymKey: ymKey,
+                        ownHints: ownHints,
+                        bankName: localTBank.bankName,
+                        period: localTBank.period,
+                        numPages: pdf.numPages,
+                        chunks: [],
+                        statementTotalIncome: localTBank.statementTotalIncome,
+                        statementTotalExpense: localTBank.statementTotalExpense,
+                        allOps: localTBank.ops,
+                        missing: [],
+                        matched: [],
+                        selfTransfers: [],
+                        verifiedPasses: 0,
+                        lastVerifyAdded: 0,
+                        aiCategorizedCount: 0,
+                        skipBalance: (!targetAcc.isDebt && Number(targetAcc.balance || 0) === 0)
+                    };
+                    reconcilePdfExtractedOps(lastPdfReconcileData);
+
+                    // Если есть интернет и ключ Gemini — максимум 1 микрозапрос ТОЛЬКО для незнакомых названий среди неучтённых трат
+                    if (navigator.onLine && state.geminiApiKey) {
+                        await aiCategorizeMissingPdfOps(lastPdfReconcileData, out, true);
+                    }
+                    renderPdfReconcileResult();
+                    return;
+                }
+
+                // РЕЗЕРВНЫЙ ПУТЬ (для других банков): сжатый текст + ИИ с защитой от 429 и автоделением
+                if (!state.geminiApiKey) {
+                    out.innerHTML = '<div style="padding:12px; background:rgba(245,158,11,0.12); border-radius:13px; font-size:12.5px;">🔑 Выписка не похожа на стандартную справку Т-Банка. Для других банков подключите бесплатный ключ Gemini API выше.</div>';
+                    return;
+                }
+                if (!navigator.onLine) {
+                    out.innerHTML = '<div style="padding:12px; background:var(--bg-subtle); border-radius:13px; font-size:12.5px;">📶 Для разбора выписок других банков нужен интернет (локальный офлайн-парсер работает для Т-Банка).</div>';
+                    return;
+                }
+
+                const compactLines = compressPdfLinesForAi(linesArr);
+                const chunks = splitLinesIntoChunks(compactLines, 5200);
                 const catList = state.categories.map(function(c) { return c.name; }).join(', ');
 
                 let bankName = 'Банк';
@@ -8167,10 +8499,9 @@
                 const allOps = [];
                 const statsObj = { extracted: 0 };
 
-                // ПРОХОД 1: Полное извлечение 100% операций компактными чанками с автоповторами и автоделением
                 for (let cIdx = 0; cIdx < chunks.length; cIdx++) {
-                    const label = '🤖 Проход 1/2: часть ' + (cIdx + 1) + ' из ' + chunks.length + ' (' + pdf.numPages + ' стр.)';
-                    setPdfProgressHtml(out, label, statsObj.extracted > 0 ? ('Уже извлечено операций: ' + statsObj.extracted) : 'Извлекаю строки компактными блоками...');
+                    const label = '🤖 Разбор ИИ: часть ' + (cIdx + 1) + ' из ' + chunks.length + ' (' + pdf.numPages + ' стр.)';
+                    setPdfProgressHtml(out, label, statsObj.extracted > 0 ? ('Уже извлечено операций: ' + statsObj.extracted) : 'Сжатый режим экономии квоты...');
 
                     const res = await extractPdfChunkRecursive(chunks[cIdx], cIdx, ymKey, ownHints, catList, 0, label, out, statsObj);
                     if (cIdx === 0 && res.bankName) bankName = res.bankName;
@@ -8178,9 +8509,11 @@
                     if (Number(res.statementTotalIncome) > 0 && statementTotalIncome === 0) statementTotalIncome = Number(res.statementTotalIncome);
                     if (Number(res.statementTotalExpense) > 0 && statementTotalExpense === 0) statementTotalExpense = Number(res.statementTotalExpense);
                     res.ops.forEach(function(op) { allOps.push(op); });
+                    if (cIdx < chunks.length - 1) await sleepMs(700);
                 }
 
                 lastPdfReconcileData = {
+                    parseMode: 'ai',
                     accountId: targetAcc.id,
                     accountName: targetAcc.name,
                     ymKey: ymKey,
@@ -8197,11 +8530,18 @@
                     selfTransfers: [],
                     verifiedPasses: 0,
                     lastVerifyAdded: 0,
+                    aiCategorizedCount: 0,
                     skipBalance: (!targetAcc.isDebt && Number(targetAcc.balance || 0) === 0)
                 };
 
-                // ПРОХОД 2: Автоматическая контрольная перепроверка ИИ на пропущенные строки + детерминированная 1-к-1 сверка в JS
-                await runVerificationPassOnChunks(lastPdfReconcileData, out);
+                reconcilePdfExtractedOps(lastPdfReconcileData);
+
+                // Проход 2 запускаем автоматически ТОЛЬКО если не сошёлся итог по выписке (экономит 50% квоты Gemini!)
+                const needPass2 = lastPdfReconcileData.statementTotalExpense > 0
+                    && Math.abs(lastPdfReconcileData.extractedExpenseAll - lastPdfReconcileData.statementTotalExpense) > 5;
+                if (needPass2) {
+                    await runVerificationPassOnChunks(lastPdfReconcileData, out);
+                }
                 renderPdfReconcileResult();
             } catch (e) {
                 out.innerHTML = '<div style="padding:12px; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); border-radius:13px; font-size:12px; color:var(--expense); line-height:1.45;">❌ Ошибка сверки: ' + escapeHtmlSimple(e.message) + '<br><span style="color:var(--text-secondary);">Если вы в РФ — проверьте VPN и ключ Gemini вверху вкладки.</span></div>';
@@ -8360,13 +8700,27 @@
                 + '<span class="tx-tag">' + escapeHtmlSimple(d.period) + '</span></div>';
 
             // Итоги и контроль полноты перепроверки
+            const isLocalMode = d.parseMode === 'local_tbank';
+            const modeLineHtml = isLocalMode
+                ? ('<div>⚡ Локальный разбор (0 лимитов): <strong>' + totalOpsCount + ' опер.</strong>'
+                    + (d.aiCategorizedCount > 0 ? (' • <span style="color:var(--accent); font-weight:700;">ИИ уточнил ' + d.aiCategorizedCount + ' кат.</span>') : '')
+                    + '</div>')
+                : ('<div>📋 Извлечено из PDF: <strong>' + totalOpsCount + ' опер.</strong>'
+                    + (d.verifiedPasses > 0 ? (' • Перепроверок ИИ: <strong>' + d.verifiedPasses + '</strong>') : '')
+                    + (verifyFoundTotal > 0 ? (' <span style="color:var(--accent); font-weight:700;">(донайдено: +' + verifyFoundTotal + ')</span>') : '')
+                    + '</div>');
+
+            const actionExtraBtn = isLocalMode
+                ? (pendingMissing.length > 0 && state.geminiApiKey
+                    ? '<button type="button" class="chip-btn" style="width:100%; margin-top:8px; padding:7px; text-align:center; font-size:11.5px;" onclick="runManualAiCategorizePdf()">🤖 Уточнить категории через ИИ (1 запрос)</button>'
+                    : '')
+                : '<button type="button" class="chip-btn" style="width:100%; margin-top:8px; padding:7px; text-align:center; font-size:11.5px;" onclick="runExtraPdfVerification()">🔍 Перепроверить пропуски через ИИ</button>';
+
             html += '<div style="background:var(--bg-card); padding:9px 11px; border-radius:12px; margin-bottom:8px; font-size:11.5px; line-height:1.45;">'
-                + '<div>📋 Извлечено из PDF: <strong>' + totalOpsCount + ' опер.</strong> • Проверок ИИ: <strong>' + (d.verifiedPasses || 1) + '</strong>'
-                + (verifyFoundTotal > 0 ? (' <span style="color:var(--accent); font-weight:700;">(донайдено перепроверкой: +' + verifyFoundTotal + ')</span>') : '')
-                + '</div>'
+                + modeLineHtml
                 + '<div style="color:var(--text-secondary); margin-top:2px;">Расходы в PDF: <strong style="color:var(--expense);">' + formatMoney(d.extractedExpenseAll) + '</strong> • Доходы: <strong style="color:var(--income);">' + formatMoney(d.extractedIncomeAll) + '</strong></div>'
                 + sumCheckHtml
-                + '<button type="button" class="chip-btn" style="width:100%; margin-top:8px; padding:7px; text-align:center; font-size:11.5px;" onclick="runExtraPdfVerification()">🔍 Перепроверить пропуски ещё раз (ИИ)</button>'
+                + actionExtraBtn
                 + '</div>';
 
             html += '<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:11px; text-align:center;">'
