@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v16.4</title>
+    <title>Family Finance Pro v16.5</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -1067,7 +1067,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v16.4</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v16.5</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1533,7 +1533,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v16.4</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v16.5</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -6971,23 +6971,130 @@
             }
         }
 
-        async function sendGeminiRequestOnce(apiKey, model, parts, expectJson, extraCfg) {
+        function sleepMs(ms) {
+            return new Promise(function(resolve) { setTimeout(resolve, ms); });
+        }
+
+        function sanitizeJsonStringForParse(str) {
+            return String(str || '')
+                .replace(/^```json\s*/i, '')
+                .replace(/^```\s*/, '')
+                .replace(/\s*```$/, '')
+                .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ' ')
+                .replace(/,\s*([}\]])/g, '$1')
+                .trim();
+        }
+
+        function salvageTruncatedArrayJson(cleaned) {
+            const arrKeyMatch = cleaned.match(/"(ops|operations|missed)"\s*:\s*\[/);
+            if (!arrKeyMatch) return null;
+            const arrKey = arrKeyMatch[1];
+            const arrStart = arrKeyMatch.index + arrKeyMatch[0].length;
+            const objects = [];
+            let inStr = false;
+            let escaped = false;
+            let depth = 0;
+            let objStart = -1;
+
+            for (let i = arrStart; i < cleaned.length; i++) {
+                const ch = cleaned[i];
+                if (inStr) {
+                    if (escaped) { escaped = false; continue; }
+                    if (ch === '\\') { escaped = true; continue; }
+                    if (ch === '"') inStr = false;
+                    continue;
+                }
+                if (ch === '"') { inStr = true; continue; }
+                if (ch === '{') {
+                    if (depth === 0) objStart = i;
+                    depth++;
+                } else if (ch === '}') {
+                    depth--;
+                    if (depth === 0 && objStart !== -1) {
+                        const rawObj = cleaned.slice(objStart, i + 1).replace(/,\s*([}\]])/g, '$1');
+                        try {
+                            objects.push(JSON.parse(rawObj));
+                        } catch (ignoreObjErr) {}
+                        objStart = -1;
+                    }
+                } else if (ch === ']' && depth === 0) {
+                    break;
+                }
+            }
+
+            if (objects.length === 0) return null;
+            const out = { _truncated: true };
+            out[arrKey] = objects;
+            const head = cleaned.slice(0, arrKeyMatch.index);
+            const bM = head.match(/"(?:bankName|bank)"\s*:\s*"([^"]*)"/);
+            if (bM) out.bankName = bM[1];
+            const pM = head.match(/"period"\s*:\s*"([^"]*)"/);
+            if (pM) out.period = pM[1];
+            const incM = head.match(/"(?:statementTotalIncome|inc)"\s*:\s*([0-9.]+)/);
+            if (incM) out.statementTotalIncome = Number(incM[1]) || 0;
+            const expM = head.match(/"(?:statementTotalExpense|exp)"\s*:\s*([0-9.]+)/);
+            if (expM) out.statementTotalExpense = Number(expM[1]) || 0;
+            return out;
+        }
+
+        function parseGeminiJsonRobust(raw) {
+            const cleaned = sanitizeJsonStringForParse(raw);
+            if (!cleaned) throw new Error('Пустой ответ от Gemini');
+            try {
+                return JSON.parse(cleaned);
+            } catch (e1) {
+                const firstBrace = cleaned.indexOf('{');
+                const lastBrace = cleaned.lastIndexOf('}');
+                if (firstBrace !== -1 && lastBrace > firstBrace) {
+                    const sliced = cleaned.slice(firstBrace, lastBrace + 1).replace(/,\s*([}\]])/g, '$1');
+                    try {
+                        return JSON.parse(sliced);
+                    } catch (e2) {}
+                }
+                const salvaged = salvageTruncatedArrayJson(cleaned);
+                if (salvaged) return salvaged;
+                throw e1;
+            }
+        }
+
+        async function sendGeminiRequestOnce(apiKey, model, parts, expectJson, extraCfg, timeoutMs) {
             const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
             const genCfg = Object.assign({ temperature: expectJson ? 0.1 : 0.4 }, extraCfg || {});
             if (expectJson) genCfg.responseMimeType = 'application/json';
-            return await fetch(url, {
+
+            const useTimeout = Number(timeoutMs) > 0 ? Number(timeoutMs) : 55000;
+            let ctrl = null;
+            let timer = null;
+            const fetchOpts = {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ contents: [{ parts: parts }], generationConfig: genCfg })
-            });
+            };
+            if (typeof AbortController !== 'undefined') {
+                ctrl = new AbortController();
+                fetchOpts.signal = ctrl.signal;
+                timer = setTimeout(function() {
+                    try { ctrl.abort(); } catch (e) {}
+                }, useTimeout);
+            }
+            try {
+                return await fetch(url, fetchOpts);
+            } catch (err) {
+                if (err && err.name === 'AbortError') {
+                    throw new Error('Превышено время ожидания ответа ИИ (' + Math.round(useTimeout / 1000) + ' сек)');
+                }
+                throw err;
+            } finally {
+                if (timer) clearTimeout(timer);
+            }
         }
 
-        async function callGeminiRaw(parts, expectJson, extraCfg) {
+        async function callGeminiRawWithMeta(parts, expectJson, extraCfg, timeoutMs) {
             const apiKey = state.geminiApiKey;
             let model = state.geminiModel || 'gemini-3-flash-preview';
             if (!apiKey) throw new Error('NO_KEY');
 
-            let resp = await sendGeminiRequestOnce(apiKey, model, parts, expectJson, extraCfg);
+            let resp = await sendGeminiRequestOnce(apiKey, model, parts, expectJson, extraCfg, timeoutMs);
 
             // Автоматическое самовосстановление при 404 (если модель устарела для нового ключа)
             if (resp.status === 404) {
@@ -6996,7 +7103,7 @@
                     model = bestModel;
                     state.geminiModel = bestModel;
                     saveState(false);
-                    resp = await sendGeminiRequestOnce(apiKey, model, parts, expectJson, extraCfg);
+                    resp = await sendGeminiRequestOnce(apiKey, model, parts, expectJson, extraCfg, timeoutMs);
                 }
             }
 
@@ -7005,22 +7112,27 @@
                 throw new Error('API ' + resp.status + ': ' + errTxt.slice(0, 140));
             }
             const data = await resp.json();
-            return (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || '';
+            const cand = data.candidates && data.candidates[0];
+            const text = (cand && cand.content && cand.content.parts && cand.content.parts[0] && cand.content.parts[0].text) || '';
+            const finishReason = (cand && cand.finishReason) || '';
+            return { text: text, finishReason: finishReason };
+        }
+
+        async function callGeminiRaw(parts, expectJson, extraCfg) {
+            const res = await callGeminiRawWithMeta(parts, expectJson, extraCfg, 55000);
+            return res.text;
+        }
+
+        async function callGeminiJsonWithMeta(parts, extraCfg, timeoutMs) {
+            const res = await callGeminiRawWithMeta(parts, true, extraCfg, timeoutMs);
+            const parsed = parseGeminiJsonRobust(res.text);
+            const truncated = Boolean((parsed && parsed._truncated) || res.finishReason === 'MAX_TOKENS');
+            return { data: parsed, finishReason: res.finishReason, truncated: truncated };
         }
 
         async function callGeminiJson(parts, extraCfg) {
-            const raw = await callGeminiRaw(parts, true, extraCfg);
-            const cleaned = raw.replace(/^```json/i, '').replace(/^```/, '').replace(/```$/, '').trim();
-            try {
-                return JSON.parse(cleaned);
-            } catch (e) {
-                const firstBrace = cleaned.indexOf('{');
-                const lastBrace = cleaned.lastIndexOf('}');
-                if (firstBrace !== -1 && lastBrace > firstBrace) {
-                    return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
-                }
-                throw e;
-            }
+            const res = await callGeminiJsonWithMeta(parts, extraCfg, 55000);
+            return res.data;
         }
 
         async function testGeminiConnection() {
@@ -7508,13 +7620,21 @@
             return allLines;
         }
 
+        function isPdfOpBoundaryLine(ln) {
+            const t = String(ln || '').trim();
+            return /^\d{2}\.\d{2}\.\d{2,4}\b/.test(t) || /^--- Стр\./.test(t);
+        }
+
         function splitLinesIntoChunks(linesArr, maxChunkChars) {
             const NL = String.fromCharCode(10);
             const chunks = [];
             let cur = '';
-            const limit = maxChunkChars || 13500;
+            const limit = maxChunkChars || 4800;
+            const softLimit = Math.round(limit * 0.78);
             linesArr.forEach(function(ln) {
-                if (cur.length + ln.length + 1 > limit && cur.length > 0) {
+                const wouldExceedHard = cur.length + ln.length + 1 > limit && cur.length > 0;
+                const canCleanBreak = cur.length >= softLimit && isPdfOpBoundaryLine(ln);
+                if (wouldExceedHard || canCleanBreak) {
                     chunks.push(cur);
                     cur = ln;
                 } else {
@@ -7523,6 +7643,36 @@
             });
             if (cur) chunks.push(cur);
             return chunks;
+        }
+
+        function splitChunkTextInHalfSmart(chunkText) {
+            const NL = String.fromCharCode(10);
+            const lines = String(chunkText || '').split(NL);
+            if (lines.length < 4) return null;
+            const targetChars = Math.floor(chunkText.length / 2);
+            let acc = 0;
+            let bestIdx = -1;
+            let bestDist = 9999999;
+            let fallbackIdx = Math.floor(lines.length / 2);
+            let fallbackDist = 9999999;
+
+            for (let i = 1; i < lines.length - 1; i++) {
+                acc += lines[i - 1].length + 1;
+                const dist = Math.abs(acc - targetChars);
+                if (dist < fallbackDist) {
+                    fallbackDist = dist;
+                    fallbackIdx = i;
+                }
+                if (isPdfOpBoundaryLine(lines[i]) && dist < bestDist) {
+                    bestDist = dist;
+                    bestIdx = i;
+                }
+            }
+            const splitAt = (bestIdx !== -1 && bestDist < targetChars * 0.65) ? bestIdx : fallbackIdx;
+            const left = lines.slice(0, splitAt).join(NL).trim();
+            const right = lines.slice(splitAt).join(NL).trim();
+            if (!left || !right) return null;
+            return [left, right];
         }
 
         function ymdDaysDiff(ymdA, ymdB) {
@@ -7594,24 +7744,30 @@
         }
 
         function normalizeExtractedOp(raw, ymKey, chunkIdx, fromVerify) {
-            const rawDt = raw.date || raw.operationDate || raw.txDate || raw.pdfDate || '';
+            const rawDt = raw.d || raw.date || raw.operationDate || raw.txDate || raw.pdfDate || '';
             const dp = parseBankDateToYmd(rawDt, ymKey);
-            const amtRaw = String(raw.amount || '0').replace(/\s+/g, '').replace(',', '.');
+            const rawAmtVal = raw.a !== undefined ? raw.a : raw.amount;
+            const amtRaw = String(rawAmtVal !== undefined ? rawAmtVal : '0').replace(/\s+/g, '').replace(',', '.');
             const amt = Math.round(Math.abs(parseFloat(amtRaw) || 0) * 100) / 100;
+            const rawType = String(raw.t || raw.type || 'e').trim().toLowerCase();
+            const isIncome = rawType === 'i' || rawType === 'income' || rawType === 'inc' || rawType === '+';
+            const rawCat = raw.c || raw.category || '';
             const catNames = state.categories.map(function(c) { return c.name; });
-            const chosenCat = (raw.type === 'income')
+            const chosenCat = isIncome
                 ? 'Зарплата / Доход'
-                : (catNames.indexOf(raw.category) !== -1 ? raw.category : state.categories[0].name);
+                : (catNames.indexOf(rawCat) !== -1 ? rawCat : state.categories[0].name);
+            const rawSelf = raw.s !== undefined ? raw.s : raw.isSelfTransfer;
+            const isSelf = rawSelf === true || rawSelf === 1 || rawSelf === '1' || rawSelf === 'true';
             return {
                 uid: 'pdfop_' + Date.now() + '_' + chunkIdx + '_' + Math.random().toString(36).slice(2, 6),
                 chunkIdx: chunkIdx,
                 date: dp.ymd,
                 dateParsed: dp.parsed,
-                type: raw.type === 'income' ? 'income' : 'expense',
+                type: isIncome ? 'income' : 'expense',
                 amount: amt,
                 category: chosenCat,
-                note: String(raw.note || 'Из выписки').trim(),
-                isSelfTransfer: Boolean(raw.isSelfTransfer),
+                note: String(raw.n || raw.note || 'Из выписки').trim(),
+                isSelfTransfer: isSelf,
                 foundByVerify: Boolean(fromVerify),
                 checked: true,
                 imported: false
@@ -7783,54 +7939,180 @@
             data.extractedIncomeAll = Math.round((data.allOps || []).filter(function(o) { return o.type === 'income'; }).reduce(function(s, o) { return s + o.amount; }, 0));
         }
 
-        async function runVerificationPassOnChunks(data, outEl) {
+        function isFatalGeminiError(err) {
+            const msg = String((err && err.message) || err || '');
+            return msg === 'NO_KEY' || /API 400|API 401|API 403/.test(msg);
+        }
+
+        async function callGeminiJsonWithRetry(parts, extraCfg, timeoutMs, onRetryStatus) {
+            let lastErr = null;
+            const delays = [1500, 3500];
+            for (let attempt = 1; attempt <= 3; attempt++) {
+                try {
+                    return await callGeminiJsonWithMeta(parts, extraCfg, timeoutMs);
+                } catch (err) {
+                    lastErr = err;
+                    if (isFatalGeminiError(err)) throw err;
+                    if (attempt < 3) {
+                        if (onRetryStatus) onRetryStatus(attempt + 1, 3, err);
+                        await sleepMs(delays[attempt - 1]);
+                    }
+                }
+            }
+            throw lastErr;
+        }
+
+        function setPdfProgressHtml(outEl, mainText, subText) {
+            if (!outEl) return;
+            outEl.innerHTML = '<div style="padding:12px; background:var(--bg-subtle); border-radius:13px; font-size:12.5px; font-weight:600; line-height:1.45;">'
+                + mainText
+                + (subText ? '<div style="font-size:11px; font-weight:500; color:var(--text-secondary); margin-top:3px;">' + subText + '</div>' : '')
+                + '</div>';
+        }
+
+        async function extractPdfChunkRecursive(chunkText, chunkIdx, ymKey, ownHints, catList, depth, progressLabel, outEl, statsObj) {
             const NL = String.fromCharCode(10);
+            const extractPrompt = 'Извлеки АБСОЛЮТНО ВСЕ (100%) финансовые операции из фрагмента банковской выписки РФ.' + NL
+                + 'ПРАВИЛА:' + NL
+                + '1. НЕ пропускай, НЕ сокращай и НЕ объединяй операции (включая мелкие, комиссии, возвраты, доходы и повторные на ту же сумму).' + NL
+                + '2. Формат каждого объекта в массиве ops (короткие ключи для скорости):' + NL
+                + '   d: дата операции "YYYY-MM-DD" (напр. "2026-12-14");' + NL
+                + '   t: "e" (расход/списание/исходящий перевод) или "i" (доход/поступление/возврат);' + NL
+                + '   a: положительная сумма числом (напр. 345.50);' + NL
+                + '   c: категория строго из: ' + catList + ' (для доходов — «Зарплата / Доход»);' + NL
+                + '   n: короткое название магазина/получателя (до 32 символов);' + NL
+                + '   s: 1 если перевод себе/между своими счетами или совпадает с [' + (ownHints || 'Ozon Банк, WB, Яндекс Пэй') + '], иначе 0.' + NL
+                + '3. Если в шапке/подвале есть итог всей выписки, заполни inc и exp (иначе 0).' + NL
+                + 'Верни СТРОГО валидный JSON без пояснений:' + NL
+                + '{"bank":"банк","period":"период","inc":0,"exp":0,"ops":[{"d":"2026-12-14","t":"e","a":500,"c":"Продукты","n":"Магнит","s":0}]}' + NL
+                + 'Месяц: ' + ymKey + '. Фрагмент:' + NL + chunkText;
+
+            const canSplit = depth < 3 && chunkText.length > 1100;
+            let metaRes = null;
+            let reqErr = null;
+            try {
+                metaRes = await callGeminiJsonWithRetry(
+                    [{ text: extractPrompt }],
+                    { temperature: 0, maxOutputTokens: 16384 },
+                    48000,
+                    function(att, totalAtt) {
+                        setPdfProgressHtml(outEl, progressLabel, '⏳ Связь прервалась — автоповтор ' + att + '/' + totalAtt + '...');
+                    }
+                );
+            } catch (err) {
+                reqErr = err;
+                if (isFatalGeminiError(err)) throw err;
+            }
+
+            const needsSplit = Boolean(reqErr) || (metaRes && metaRes.truncated);
+            if (needsSplit && canSplit) {
+                const halves = splitChunkTextInHalfSmart(chunkText);
+                if (halves) {
+                    setPdfProgressHtml(outEl, progressLabel, '✂️ Фрагмент плотный — делю пополам (уровень ' + (depth + 1) + ') для 100% точности...');
+                    const r1 = await extractPdfChunkRecursive(halves[0], chunkIdx, ymKey, ownHints, catList, depth + 1, progressLabel + ' (ч.1)', outEl, statsObj);
+                    const r2 = await extractPdfChunkRecursive(halves[1], chunkIdx, ymKey, ownHints, catList, depth + 1, progressLabel + ' (ч.2)', outEl, statsObj);
+                    return {
+                        bankName: r1.bankName || r2.bankName || '',
+                        period: r1.period || r2.period || '',
+                        statementTotalIncome: r1.statementTotalIncome || r2.statementTotalIncome || 0,
+                        statementTotalExpense: r1.statementTotalExpense || r2.statementTotalExpense || 0,
+                        ops: r1.ops.concat(r2.ops)
+                    };
+                }
+            }
+
+            if (reqErr) throw reqErr;
+            const res = (metaRes && metaRes.data) || {};
+            const rawOps = Array.isArray(res.ops) ? res.ops : (Array.isArray(res.operations) ? res.operations : []);
+            const normOps = [];
+            rawOps.forEach(function(rawOp) {
+                const norm = normalizeExtractedOp(rawOp, ymKey, chunkIdx, false);
+                if (norm.amount > 0) normOps.push(norm);
+            });
+            if (statsObj) statsObj.extracted += normOps.length;
+            return {
+                bankName: res.bankName || res.bank || '',
+                period: res.period || '',
+                statementTotalIncome: Number(res.statementTotalIncome || res.inc || 0) || 0,
+                statementTotalExpense: Number(res.statementTotalExpense || res.exp || 0) || 0,
+                ops: normOps
+            };
+        }
+
+        async function verifyPdfChunkRecursive(chunkText, existingOpsInChunk, chunkIdx, data, catList, depth, progressLabel, outEl) {
+            const NL = String.fromCharCode(10);
+            const existingSummary = existingOpsInChunk.map(function(o, idx) {
+                return (idx + 1) + '. ' + o.date + ' ' + (o.type === 'income' ? '+' : '-') + o.amount + ' ' + o.note;
+            }).join(NL);
+
+            const verifyPrompt = 'Аудитор банковских выписок РФ. Найди ТОЛЬКО пропущенные финансовые операции из фрагмента, которых нет в списке уже извлечённых (включая повторные на ту же сумму).' + NL
+                + 'Формат объекта (короткие ключи): d:"YYYY-MM-DD", t:"e"|"i", a:число, c:из [' + catList + ', Зарплата / Доход], n:"название до 32 симв.", s:1 (если перевод себе/совпадает с [' + (data.ownHints || 'Ozon Банк, WB, Яндекс Пэй') + ']) или 0.' + NL
+                + 'Если пропусков нет, верни {"missed":[]}. Строго валидный JSON:' + NL
+                + '{"missed":[{"d":"2026-12-14","t":"e","a":350,"c":"Категория","n":"Название","s":0}]}' + NL
+                + 'УЖЕ ИЗВЛЕЧЕНО (' + existingOpsInChunk.length + ' шт.):' + NL + (existingSummary || '(пусто)') + NL
+                + 'ФРАГМЕНТ PDF:' + NL + chunkText;
+
+            const canSplit = depth < 2 && chunkText.length > 1400;
+            let metaRes = null;
+            let reqErr = null;
+            try {
+                metaRes = await callGeminiJsonWithRetry(
+                    [{ text: verifyPrompt }],
+                    { temperature: 0, maxOutputTokens: 8192 },
+                    45000,
+                    function(att, totalAtt) {
+                        setPdfProgressHtml(outEl, progressLabel, '⏳ Автоповтор перепроверки ' + att + '/' + totalAtt + '...');
+                    }
+                );
+            } catch (err) {
+                reqErr = err;
+                if (isFatalGeminiError(err)) throw err;
+            }
+
+            if ((reqErr || (metaRes && metaRes.truncated)) && canSplit) {
+                const halves = splitChunkTextInHalfSmart(chunkText);
+                if (halves) {
+                    const m1 = await verifyPdfChunkRecursive(halves[0], existingOpsInChunk, chunkIdx, data, catList, depth + 1, progressLabel + ' (ч.1)', outEl);
+                    const m2 = await verifyPdfChunkRecursive(halves[1], existingOpsInChunk, chunkIdx, data, catList, depth + 1, progressLabel + ' (ч.2)', outEl);
+                    return m1.concat(m2);
+                }
+            }
+
+            if (reqErr) {
+                console.warn('Verify pass chunk skipped after retries:', reqErr);
+                return [];
+            }
+            const vRes = (metaRes && metaRes.data) || {};
+            return Array.isArray(vRes.missed) ? vRes.missed : (Array.isArray(vRes.ops) ? vRes.ops : []);
+        }
+
+        async function runVerificationPassOnChunks(data, outEl) {
             const catList = state.categories.map(function(c) { return c.name; }).join(', ');
             const chunks = data.chunks || [];
             let newlyAdded = 0;
 
             for (let cIdx = 0; cIdx < chunks.length; cIdx++) {
-                if (outEl) {
-                    outEl.innerHTML = '<div style="padding:12px; background:var(--bg-subtle); border-radius:13px; font-size:12.5px; font-weight:600;">🔍 Контрольная перепроверка пропусков (часть ' + (cIdx + 1) + ' из ' + chunks.length + ')...</div>';
-                }
+                const label = '🔍 Проход 2/2: перепроверка пропусков (' + (cIdx + 1) + ' из ' + chunks.length + ')';
+                setPdfProgressHtml(outEl, label, 'Извлечено: ' + (data.allOps || []).length + ' опер.' + (newlyAdded > 0 ? (' • донайдено +' + newlyAdded) : ''));
                 const existingInChunk = (data.allOps || []).filter(function(o) { return o.chunkIdx === cIdx; });
-                const existingSummary = existingInChunk.map(function(o, idx) {
-                    return (idx + 1) + '. ' + o.date + ' | ' + (o.type === 'income' ? '+' : '-') + o.amount + ' | ' + o.note;
-                }).join(NL);
+                const missedArr = await verifyPdfChunkRecursive(chunks[cIdx], existingInChunk, cIdx, data, catList, 0, label, outEl);
 
-                const verifyPrompt = 'Ты строгий аудитор банковских выписок РФ. Сделай КОНТРОЛЬНУЮ ПЕРЕПРОВЕРКУ полноты извлечения.' + NL
-                    + 'Ниже дан фрагмент банковской выписки и список операций, которые УЖЕ извлечены из него.' + NL
-                    + 'ЗАДАЧА: Проверь КАЖДУЮ строку выписки одну за другой и найди ВСЕ финансовые операции (расходы, доходы, переводы, комиссии, мелкие покупки, ПОВТОРНЫЕ покупки на одинаковую сумму в один день), которые были ПРОПУЩЕНЫ в списке.' + NL
-                    + 'ПРАВИЛА:' + NL
-                    + '1. Верни ТОЛЬКО реально пропущенные операции (не дублируй те, что уже есть в списке в нужном количестве).' + NL
-                    + '2. Для каждой пропущенной операции укажи реальную дату из выписки в формате "YYYY-MM-DD", точную сумму (положительное число), type ("expense" или "income"), category из списка: ' + catList + ' (для доходов — «Зарплата / Доход»), note (название магазина/получателя) и isSelfTransfer (true если перевод себе/между своими счетами или совпадает с: ' + (data.ownHints || 'Ozon Банк, WB, Яндекс Пэй') + ').' + NL
-                    + '3. Если пропущенных операций нет — верни {"missed":[]}.' + NL
-                    + 'Верни строго JSON: {"missed":[{"date":"YYYY-MM-DD","type":"expense","amount":350,"category":"Категория","note":"Название","isSelfTransfer":false}]}' + NL
-                    + 'УЖЕ ИЗВЛЕЧЁННЫЕ ОПЕРАЦИИ (' + existingInChunk.length + ' шт.):' + NL + (existingSummary || '(пусто)') + NL
-                    + 'ФРАГМЕНТ ВЫПИСКИ PDF:' + NL + chunks[cIdx];
-
-                try {
-                    const vRes = await callGeminiJson([{ text: verifyPrompt }], { temperature: 0, maxOutputTokens: 8192 });
-                    const missedArr = Array.isArray(vRes.missed) ? vRes.missed : [];
-                    missedArr.forEach(function(rawItem) {
-                        const norm = normalizeExtractedOp(rawItem, data.ymKey, cIdx, true);
-                        if (norm.amount <= 0) return;
-                        // Защита от случайного эха: если точная пара (дата+сумма+тип+текст) уже есть и сумма встречается в чанке ровно 1 раз — пропускаем эхо
-                        const sameExisting = (data.allOps || []).filter(function(o) {
-                            return o.chunkIdx === cIdx && o.date === norm.date && o.type === norm.type && Math.abs(o.amount - norm.amount) < 0.05;
-                        });
-                        if (sameExisting.length > 0) {
-                            const textHits = countAmountOccurrencesInText(chunks[cIdx], norm.amount);
-                            if (textHits > 0 && sameExisting.length >= textHits) {
-                                return;
-                            }
-                        }
-                        data.allOps.push(norm);
-                        newlyAdded++;
+                missedArr.forEach(function(rawItem) {
+                    const norm = normalizeExtractedOp(rawItem, data.ymKey, cIdx, true);
+                    if (norm.amount <= 0) return;
+                    // Защита от случайного эха: если точная пара (дата+сумма+тип) уже есть и сумма встречается в чанке не чаще
+                    const sameExisting = (data.allOps || []).filter(function(o) {
+                        return o.chunkIdx === cIdx && o.date === norm.date && o.type === norm.type && Math.abs(o.amount - norm.amount) < 0.05;
                     });
-                } catch (err) {
-                    console.warn('Verify pass chunk error:', err);
-                }
+                    if (sameExisting.length > 0) {
+                        const textHits = countAmountOccurrencesInText(chunks[cIdx], norm.amount);
+                        if (textHits > 0 && sameExisting.length >= textHits) {
+                            return;
+                        }
+                    }
+                    data.allOps.push(norm);
+                    newlyAdded++;
+                });
             }
 
             data.verifiedPasses = (Number(data.verifiedPasses) || 0) + 1;
@@ -7869,14 +8151,13 @@
                 saveState(false);
             }
 
-            out.innerHTML = '<div style="padding:12px; background:var(--bg-subtle); border-radius:13px; font-size:12.5px; font-weight:600;">⏳ Читаю PDF-выписку построчно...</div>';
+            setPdfProgressHtml(out, '⏳ Читаю PDF-выписку построчно...', '');
             try {
                 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
                 const buf = await file.arrayBuffer();
                 const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-                const NL = String.fromCharCode(10);
-                const linesArr = await extractPdfStructuredLines(pdf, 45);
-                const chunks = splitLinesIntoChunks(linesArr, 13500);
+                const linesArr = await extractPdfStructuredLines(pdf, 65);
+                const chunks = splitLinesIntoChunks(linesArr, 4800);
                 const catList = state.categories.map(function(c) { return c.name; }).join(', ');
 
                 let bankName = 'Банк';
@@ -7884,34 +8165,19 @@
                 let statementTotalIncome = 0;
                 let statementTotalExpense = 0;
                 const allOps = [];
+                const statsObj = { extracted: 0 };
 
-                // ПРОХОД 1: Полное извлечение 100% операций из каждого фрагмента (без фильтрации и пропусков)
+                // ПРОХОД 1: Полное извлечение 100% операций компактными чанками с автоповторами и автоделением
                 for (let cIdx = 0; cIdx < chunks.length; cIdx++) {
-                    out.innerHTML = '<div style="padding:12px; background:var(--bg-subtle); border-radius:13px; font-size:12.5px; font-weight:600;">🤖 Проход 1/2: извлекаю все операции (' + (cIdx + 1) + ' из ' + chunks.length + ', всего ' + pdf.numPages + ' стр.)...</div>';
-                    const extractPrompt = 'Извлеки АБСОЛЮТНО ВСЕ (100%) финансовые операции из фрагмента банковской выписки РФ.' + NL
-                        + 'СТРОГИЕ ПРАВИЛА:' + NL
-                        + '1. НЕ пропускай, НЕ сокращай и НЕ объединяй операции! Извлеки КАЖДУЮ строку (включая мелкие траты, комиссии, переводы, возвраты, доходы и повторные траты на одинаковую сумму в один день).' + NL
-                        + '2. ДАТЫ: для каждой операции возьми точную дату совершения (покупки) из выписки и запиши в формате "YYYY-MM-DD" (например "14.12.2026" -> "2026-12-14").' + NL
-                        + '3. СУММЫ: точное положительное число (если есть копейки — с точкой, напр. 345.50). type: "expense" для списаний/расходов/исходящих переводов, "income" для поступлений/доходов/возвратов.' + NL
-                        + '4. isSelfTransfer: поставь true, если это перевод себе, между своими счетами или содержит любой из признаков: ' + (ownHints || 'Ozon Банк, WB, Яндекс Пэй') + '. Иначе false.' + NL
-                        + '5. category выбери строго из списка: ' + catList + ' (для доходов — «Зарплата / Доход»).' + NL
-                        + '6. Если в этом фрагменте в шапке/подвале указаны итоговые суммы всей выписки (Итого расходов / Итого поступлений), заполни statementTotalExpense и statementTotalIncome (иначе 0).' + NL
-                        + 'Верни строго JSON:' + NL
-                        + '{"bankName":"банк","period":"период","statementTotalIncome":0,"statementTotalExpense":0,'
-                        + '"operations":[{"date":"YYYY-MM-DD","type":"expense","amount":500,"category":"Категория","note":"Короткое название магазина/перевода","isSelfTransfer":false}]}' + NL
-                        + 'Сверяемый месяц: ' + ymKey + '. Фрагмент ' + (cIdx + 1) + ' из ' + chunks.length + ':' + NL + chunks[cIdx];
+                    const label = '🤖 Проход 1/2: часть ' + (cIdx + 1) + ' из ' + chunks.length + ' (' + pdf.numPages + ' стр.)';
+                    setPdfProgressHtml(out, label, statsObj.extracted > 0 ? ('Уже извлечено операций: ' + statsObj.extracted) : 'Извлекаю строки компактными блоками...');
 
-                    const res = await callGeminiJson([{ text: extractPrompt }], { temperature: 0, maxOutputTokens: 16384 });
+                    const res = await extractPdfChunkRecursive(chunks[cIdx], cIdx, ymKey, ownHints, catList, 0, label, out, statsObj);
                     if (cIdx === 0 && res.bankName) bankName = res.bankName;
                     if (cIdx === 0 && res.period) period = res.period;
                     if (Number(res.statementTotalIncome) > 0 && statementTotalIncome === 0) statementTotalIncome = Number(res.statementTotalIncome);
                     if (Number(res.statementTotalExpense) > 0 && statementTotalExpense === 0) statementTotalExpense = Number(res.statementTotalExpense);
-
-                    const ops = Array.isArray(res.operations) ? res.operations : [];
-                    ops.forEach(function(rawOp) {
-                        const norm = normalizeExtractedOp(rawOp, ymKey, cIdx, false);
-                        if (norm.amount > 0) allOps.push(norm);
-                    });
+                    res.ops.forEach(function(op) { allOps.push(op); });
                 }
 
                 lastPdfReconcileData = {
