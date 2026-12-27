@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v16.7</title>
+    <title>Family Finance Pro v16.8</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -1077,7 +1077,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v16.7</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v16.8</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1543,7 +1543,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v16.7</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v16.8</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -2718,7 +2718,12 @@
         function hasMonthLimitOverride(catId, mKey) {
             const key = mKey || currentMonthKey();
             const ov = state.monthlyLimitOverrides && state.monthlyLimitOverrides[key];
-            return Boolean(ov && ov[catId] !== undefined && ov[catId] !== null);
+            if (!ov || ov[catId] === undefined || ov[catId] === null) return false;
+            const c = (state.categories || []).find(function(x) { return x.id === catId; });
+            if (!c) return false;
+            const baseLim = Math.max(0, Math.round(Number(c.limit) || 0));
+            const ovLim = Math.max(0, Math.round(Number(ov[catId]) || 0));
+            return ovLim !== baseLim;
         }
 
         function haptic() {
@@ -4152,7 +4157,7 @@
                             covHtml = '<span style="color:var(--income); font-weight:700;">✅ Карты перекрывают ровно</span>';
                         } else {
                             homeLimEl.classList.add('shortfall');
-                            covHtml = '<span style="color:var(--warning); font-weight:700;">⚠️ Не хватает <span class="privacy-val">' + formatMoney(Math.abs(diffPool)) + '</span></span>';
+                            covHtml = '<span style="color:var(--warning); font-weight:700;">⚠️ Дефицит <span class="privacy-val">' + formatMoney(Math.abs(diffPool)) + '</span></span>';
                         }
 
                         homeLimEl.innerHTML =
@@ -4280,7 +4285,10 @@
         }
 
         function getCategoryIcon(catName) {
-            const c = state.categories.find(function(x) { return x.name === catName; });
+            const nameStr = String(catName || '');
+            if (nameStr.indexOf('Перевод') !== -1) return '⇄';
+            if (nameStr === 'Зарплата / Доход') return '💰';
+            const c = state.categories.find(function(x) { return x.name === nameStr; });
             return c ? c.icon : '🛍️';
         }
 
@@ -4594,8 +4602,8 @@
                         : 'нет карт/наличных';
                     const obligPart = unpaidOblig > 0 ? (' <span style="color:var(--text-muted);">(−' + formatMoney(unpaidOblig) + ' обязат.)</span>') : '';
                     const diffStatus = diffPool >= 0
-                        ? ('<span style="color:var(--income); font-weight:700;">✅ покрывает остаток (запас +' + formatMoney(diffPool) + ')</span>')
-                        : ('<span style="color:var(--warning); font-weight:700;">ниже остатка лимитов на ' + formatMoney(Math.abs(diffPool)) + '</span>');
+                        ? ('<span style="color:var(--income); font-weight:700;">✅ Покрывает остаток (запас +' + formatMoney(diffPool) + ')</span>')
+                        : ('<span style="color:var(--warning); font-weight:700;">⚠️ Дефицит по остаткам лимитов: ' + formatMoney(Math.abs(diffPool)) + '</span>');
                     statusLines.push('<div>💳 Карты и наличные: <strong>' + formatMoney(pool.total) + '</strong>' + obligPart + '</div>');
                     statusLines.push('<div style="font-size:10.5px; color:var(--text-muted);">' + accNamesShort + '</div>');
                     statusLines.push('<div style="margin-top:2px;">' + diffStatus + '</div>');
@@ -4631,7 +4639,7 @@
                     : '';
                 return '<div class="cat-drill-item clickable" onclick="openCategoryHistory(decodeURIComponent(\'' + encCat + '\'), \'' + selectedMKey + '\')">'
                     + '<div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; font-weight:700; margin-bottom:4px; gap:6px;">'
-                    + '<span>' + c.icon + ' ' + c.name + ' <span class="tx-tag" style="margin-left:3px;">' + modeLabel + '</span>' + (isOverridden ? ' <span class="tx-tag hash">⚖️ скорр.</span>' : '') + '</span>'
+                    + '<span>' + c.icon + ' ' + c.name + ' <span class="tx-tag" style="margin-left:3px;">' + modeLabel + '</span>' + (isOverridden ? ' <span class="tx-tag hash" title="Лимит скорректирован на этот месяц">⚖️</span>' : '') + '</span>'
                     + '<span style="color:' + (over ? 'var(--expense)' : 'var(--text-primary)') + '; white-space:nowrap;">' + formatMoney(spent) + ' / ' + formatMoney(lim) + ' <span style="color:var(--text-muted); font-weight:700;">›</span></span></div>'
                     + '<div class="progress-track" style="margin-bottom:5px;"><div class="progress-fill" style="width:' + pct + '%; background:' + (over ? '#EF4444' : c.color) + ';"></div></div>'
                     + '<div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-secondary); flex-wrap:wrap; gap:4px;">'
@@ -5762,7 +5770,7 @@
             aiBox.style.display = 'none';
             aiBox.innerHTML = '';
 
-            const hasAnyOverride = Boolean(state.monthlyLimitOverrides && state.monthlyLimitOverrides[mKey] && Object.keys(state.monthlyLimitOverrides[mKey]).length > 0);
+            const hasAnyOverride = state.categories.some(function(c) { return hasMonthLimitOverride(c.id, mKey); });
             document.getElementById('resetRebalanceBtn').style.display = hasAnyOverride ? 'block' : 'none';
 
             renderRebalanceList(spentMap, null);
@@ -5955,9 +5963,17 @@
             document.querySelectorAll('.reb-lim-inp').forEach(function(inp) {
                 const cid = inp.getAttribute('data-cid');
                 const val = Math.max(0, Math.round(parseFloat(inp.value) || 0));
-                monthOv[cid] = val;
+                const c = state.categories.find(function(x) { return x.id === cid; });
+                const baseLim = c ? Math.max(0, Math.round(Number(c.limit) || 0)) : 0;
+                if (val !== baseLim) {
+                    monthOv[cid] = val;
+                }
             });
-            state.monthlyLimitOverrides[mKey] = monthOv;
+            if (Object.keys(monthOv).length > 0) {
+                state.monthlyLimitOverrides[mKey] = monthOv;
+            } else if (state.monthlyLimitOverrides[mKey]) {
+                delete state.monthlyLimitOverrides[mKey];
+            }
             saveState(true);
             closeModal('modal-rebalance');
             showToast('⚖️ Лимиты на текущий месяц выровнены!');
