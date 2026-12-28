@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v16.8</title>
+    <title>Family Finance Pro v16.9</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -1077,7 +1077,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v16.8</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v16.9</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1543,7 +1543,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v16.8</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v16.9</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -1761,15 +1761,16 @@
         </div>
     </div>
 
-    <!-- 6. Перевод -->
+    <!-- 6. Перевод (создание и редактирование) -->
     <div id="modal-transfer" class="modal-backdrop" onclick="closeModalOnBg(event, 'modal-transfer')">
         <div class="bottom-sheet">
             <div class="sheet-handle"></div>
             <div class="sheet-title">
-                <span>Перевод между счетами</span>
+                <span id="transferModalTitle">Перевод между счетами</span>
                 <button type="button" class="btn-text" onclick="closeModal('modal-transfer')">Закрыть</button>
             </div>
             <form onsubmit="submitTransfer(event)">
+                <input type="hidden" id="editTransferId" value="">
                 <div class="form-group">
                     <label class="form-label">Откуда</label>
                     <select id="trFromAccount" class="form-select"></select>
@@ -1786,7 +1787,15 @@
                     <label class="form-label">Сумма (₽)</label>
                     <input type="number" inputmode="decimal" id="trAmount" class="form-input" placeholder="0" step="any" required>
                 </div>
-                <button type="submit" class="btn-primary">Выполнить перевод</button>
+                <div class="form-group">
+                    <label class="form-label">Дата</label>
+                    <input type="date" id="trDateField" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Комментарий</label>
+                    <input type="text" id="trNoteField" class="form-input" placeholder="Авто: Перевод → Счёт">
+                </div>
+                <button type="submit" id="transferSubmitBtn" class="btn-primary">Выполнить перевод</button>
             </form>
         </div>
     </div>
@@ -2546,7 +2555,14 @@
             if (!Array.isArray(s.personalDebts)) s.personalDebts = [];
             if (!Array.isArray(s.transactions)) s.transactions = def.transactions;
             s.transactions = s.transactions.map(function(t) {
-                return Object.assign({ tags: [], author: (s.currentUser && s.currentUser.name) || 'Владелец' }, t);
+                const txObj = Object.assign({ tags: [], author: (s.currentUser && s.currentUser.name) || 'Владелец' }, t);
+                const catStr = String(txObj.category || '').trim();
+                const noteStr = String(txObj.note || '').trim();
+                const looksLikeTransfer = Boolean(txObj.toAccountId) || (!catStr && /^Перевод\s*[→>-]/i.test(noteStr));
+                if (looksLikeTransfer && catStr.indexOf('Перевод') === -1) {
+                    txObj.category = txObj.goalId ? '🔄 Перевод в цель' : '🔄 Перевод';
+                }
+                return txObj;
             });
             if (!Array.isArray(s.deletedTxIds)) s.deletedTxIds = [];
             if (!Array.isArray(s.localUnsyncedTxIds)) s.localUnsyncedTxIds = [];
@@ -4080,11 +4096,11 @@
 
                 const prevMonthExp = state.transactions.filter(function(t) {
                     const d = new Date(t.date);
-                    return t.type === 'expense' && String(t.category).indexOf('Перевод') === -1 && d.getMonth() === prevMonthDate.getMonth() && d.getFullYear() === prevMonthDate.getFullYear() && d.getDate() <= currentDay;
+                    return t.type === 'expense' && !isTransferTx(t) && d.getMonth() === prevMonthDate.getMonth() && d.getFullYear() === prevMonthDate.getFullYear() && d.getDate() <= currentDay;
                 }).reduce(function(s, t) { return s + Number(t.amount || 0); }, 0);
 
                 const monthInc = monthTxs.filter(function(t) { return t.type === 'income'; }).reduce(function(s, t) { return s + Number(t.amount || 0); }, 0);
-                const monthExp = monthTxs.filter(function(t) { return t.type === 'expense' && String(t.category).indexOf('Перевод') === -1; }).reduce(function(s, t) { return s + Number(t.amount || 0); }, 0);
+                const monthExp = monthTxs.filter(function(t) { return t.type === 'expense' && !isTransferTx(t); }).reduce(function(s, t) { return s + Number(t.amount || 0); }, 0);
 
                 document.getElementById('monthIncome').innerText = formatMoney(monthInc);
                 document.getElementById('monthExpense').innerText = formatMoney(monthExp);
@@ -4092,7 +4108,7 @@
                 document.getElementById('savingsRateBadge').innerText = 'Сбережения: ' + savingsRate + '%';
 
                 const catTotals = {};
-                monthTxs.filter(function(t) { return t.type === 'expense' && !t.fromFund && !t.fromReserve && !t.excludeFromLimit && String(t.category).indexOf('Перевод') === -1; }).forEach(function(t) {
+                monthTxs.filter(function(t) { return t.type === 'expense' && !t.fromFund && !t.fromReserve && !t.excludeFromLimit && !isTransferTx(t); }).forEach(function(t) {
                     catTotals[t.category] = (catTotals[t.category] || 0) + Number(t.amount || 0);
                 });
 
@@ -4151,10 +4167,10 @@
                         let covHtml = '';
                         if (diffPool > 0) {
                             homeLimEl.classList.add('covered');
-                            covHtml = '<span style="color:var(--income); font-weight:700;">✅ Карты перекрывают (+<span class="privacy-val">' + formatMoney(diffPool) + '</span>)</span>';
+                            covHtml = '<span style="color:var(--income); font-weight:700;">✅ Покрывает остаток (+<span class="privacy-val">' + formatMoney(diffPool) + '</span>)</span>';
                         } else if (diffPool === 0) {
                             homeLimEl.classList.add('covered');
-                            covHtml = '<span style="color:var(--income); font-weight:700;">✅ Карты перекрывают ровно</span>';
+                            covHtml = '<span style="color:var(--income); font-weight:700;">✅ Покрывает остаток ровно</span>';
                         } else {
                             homeLimEl.classList.add('shortfall');
                             covHtml = '<span style="color:var(--warning); font-weight:700;">⚠️ Дефицит <span class="privacy-val">' + formatMoney(Math.abs(diffPool)) + '</span></span>';
@@ -4284,6 +4300,16 @@
             }
         }
 
+        function isTransferTx(tx) {
+            if (!tx) return false;
+            if (tx.toAccountId) return true;
+            const cat = String(tx.category || '');
+            if (cat.indexOf('Перевод') !== -1) return true;
+            const note = String(tx.note || '').trim();
+            if (!cat && /^Перевод\s*[→>-]/i.test(note)) return true;
+            return false;
+        }
+
         function getCategoryIcon(catName) {
             const nameStr = String(catName || '');
             if (nameStr.indexOf('Перевод') !== -1) return '⇄';
@@ -4320,7 +4346,7 @@
                 map[key].items.push(tx);
                 if (tx.type === 'income') {
                     map[key].incSum += Number(tx.amount || 0);
-                } else if (String(tx.category || '').indexOf('Перевод') === -1) {
+                } else if (!isTransferTx(tx)) {
                     map[key].expSum += Number(tx.amount || 0);
                 }
             });
@@ -4337,7 +4363,13 @@
 
         function renderTxRow(tx) {
             const acc = state.accounts.find(function(a) { return a.id === tx.accountId; });
+            const toAcc = tx.toAccountId ? state.accounts.find(function(a) { return a.id === tx.toAccountId; }) : null;
             const isInc = tx.type === 'income';
+            const isTr = isTransferTx(tx);
+            const displayCat = tx.category || (isTr ? '🔄 Перевод' : '');
+            const accBadgeText = (isTr && toAcc && toAcc.id !== tx.accountId)
+                ? ((acc ? acc.name : 'Счет') + ' → ' + toAcc.name)
+                : (acc ? acc.name : 'Счет');
             const dateStr = new Date(tx.date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
             const tagsHtml = (tx.tags || []).map(function(tg) {
                 return '<span class="tx-tag hash" onclick="openHistoryTab(\'' + tg + '\')">' + tg + '</span>';
@@ -4350,12 +4382,12 @@
                 + '</div>'
                 + '<div class="tx-item" ontouchstart="txTouchStart(event, this, decodeURIComponent(\'' + encTxId + '\'))" ontouchmove="txTouchMove(event, this)" ontouchend="txTouchEnd()" ontouchcancel="txTouchEnd()" oncontextmenu="openTxContextMenu(decodeURIComponent(\'' + encTxId + '\'), event)">'
                 + '<div class="tx-left">'
-                + '<div class="tx-icon">' + (isInc ? '💰' : getCategoryIcon(tx.category)) + '</div>'
+                + '<div class="tx-icon">' + (isInc ? '💰' : (isTr ? '⇄' : getCategoryIcon(displayCat))) + '</div>'
                 + '<div style="min-width:0;">'
-                + '<div class="tx-title">' + (tx.note || tx.category) + '</div>'
+                + '<div class="tx-title">' + (tx.note || displayCat) + '</div>'
                 + '<div class="tx-meta"><span>' + dateStr + '</span>'
-                + '<span class="tx-tag">' + tx.category + '</span>'
-                + '<span class="tx-tag">' + (acc ? acc.name : 'Счет') + '</span>'
+                + (displayCat ? '<span class="tx-tag">' + displayCat + '</span>' : '')
+                + '<span class="tx-tag">' + accBadgeText + '</span>'
                 + (tx.isAutoOp ? '<span class="tx-tag hash">⚡ Авто</span>' : '')
                 + (tx.fromFund ? '<span class="tx-tag hash">📦 Из фонда</span>' : '')
                 + (tx.fromReserve ? '<span class="tx-tag hash">🏦 Из резерва</span>' : '')
@@ -4369,8 +4401,6 @@
                 + '<button type="button" class="tx-act-btn del" onclick="deleteTransaction(\'' + tx.id + '\')">✕</button>'
                 + '</div></div></div>';
         }
-
-        // ==================== АНАЛИТИКА: ДИАГРАММА, 6 МЕСЯЦЕВ, ЗАПАС ПРОЧНОСТИ, ТЕГИ, ROLLOVER ====================
         function shiftAnalyticsMonth(delta) {
             analyticsMonthOffset += delta;
             renderAnalyticsView();
@@ -4385,7 +4415,7 @@
 
             const mTxs = state.transactions.filter(function(t) {
                 const d = new Date(t.date);
-                return d.getMonth() === target.getMonth() && d.getFullYear() === target.getFullYear() && t.type === 'expense' && String(t.category).indexOf('Перевод') === -1;
+                return d.getMonth() === target.getMonth() && d.getFullYear() === target.getFullYear() && t.type === 'expense' && !isTransferTx(t);
             });
 
             const catTotals = {};
@@ -4435,7 +4465,7 @@
             const goalAccIds = new Set(state.goals.map(function(g) { return g.linkedAccountId; }));
             const cushionSum = state.accounts.filter(function(a) { return !a.isDebt && goalAccIds.has(a.id); })
                 .reduce(function(s, a) { return s + Number(a.balance || 0); }, 0);
-            const allExpTxs = state.transactions.filter(function(t) { return t.type === 'expense' && String(t.category).indexOf('Перевод') === -1; });
+            const allExpTxs = state.transactions.filter(function(t) { return t.type === 'expense' && !isTransferTx(t); });
             const monthsSet = new Set(allExpTxs.map(function(t) {
                 const d = new Date(t.date); return d.getFullYear() + '-' + d.getMonth();
             }));
@@ -4458,7 +4488,7 @@
                     const td = new Date(t.date);
                     if (td.getMonth() === md.getMonth() && td.getFullYear() === md.getFullYear()) {
                         if (t.type === 'income') inc += Number(t.amount || 0);
-                        else if (String(t.category).indexOf('Перевод') === -1) exp += Number(t.amount || 0);
+                        else if (!isTransferTx(t)) exp += Number(t.amount || 0);
                     }
                 });
                 if (inc > maxBar) maxBar = inc;
@@ -5460,7 +5490,7 @@
             const spentMap = {};
             state.transactions.forEach(function(t) {
                 const d = new Date(t.date);
-                if (d.getFullYear() === year && d.getMonth() === monthIndex && t.type === 'expense' && !t.fromFund && !t.fromReserve && !t.excludeFromLimit && String(t.category).indexOf('Перевод') === -1) {
+                if (d.getFullYear() === year && d.getMonth() === monthIndex && t.type === 'expense' && !t.fromFund && !t.fromReserve && !t.excludeFromLimit && !isTransferTx(t)) {
                     spentMap[t.category] = (spentMap[t.category] || 0) + Number(t.amount || 0);
                 }
             });
@@ -5739,7 +5769,7 @@
             const spentMap = {};
             state.transactions.forEach(function(t) {
                 const d = new Date(t.date);
-                if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && t.type === 'expense' && !t.fromFund && !t.fromReserve && !t.excludeFromLimit && String(t.category).indexOf('Перевод') === -1) {
+                if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && t.type === 'expense' && !t.fromFund && !t.fromReserve && !t.excludeFromLimit && !isTransferTx(t)) {
                     spentMap[t.category] = (spentMap[t.category] || 0) + Number(t.amount || 0);
                 }
             });
@@ -6477,12 +6507,18 @@
             haptic();
             document.getElementById('ctxTxIdField').value = tx.id;
             const acc = state.accounts.find(function(a) { return a.id === tx.accountId; });
+            const toAcc = tx.toAccountId ? state.accounts.find(function(a) { return a.id === tx.toAccountId; }) : null;
             const isInc = tx.type === 'income';
+            const isTr = isTransferTx(tx);
+            const catLabel = tx.category || (isTr ? '🔄 Перевод' : '');
+            const accLabel = (isTr && toAcc && toAcc.id !== tx.accountId)
+                ? ((acc ? acc.name : 'Счёт') + ' → ' + toAcc.name)
+                : (acc ? acc.name : 'Счёт');
             document.getElementById('ctxTxPreviewBox').innerHTML =
                 '<div style="display:flex; align-items:center; gap:10px; min-width:0;">'
-                + '<div class="tx-icon">' + (isInc ? '💰' : getCategoryIcon(tx.category)) + '</div>'
-                + '<div style="min-width:0;"><div style="font-size:13.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escapeHtmlSimple(tx.note || tx.category) + '</div>'
-                + '<div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">' + escapeHtmlSimple(tx.category) + ' • ' + escapeHtmlSimple(acc ? acc.name : 'Счёт') + '</div></div></div>'
+                + '<div class="tx-icon">' + (isInc ? '💰' : (isTr ? '⇄' : getCategoryIcon(catLabel))) + '</div>'
+                + '<div style="min-width:0;"><div style="font-size:13.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escapeHtmlSimple(tx.note || catLabel) + '</div>'
+                + '<div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">' + escapeHtmlSimple(catLabel) + ' • ' + escapeHtmlSimple(accLabel) + '</div></div></div>'
                 + '<div class="tx-amount ' + (isInc ? 'inc' : 'exp') + '" style="flex-shrink:0;">' + (isInc ? '+' : '-') + formatMoney(tx.amount) + '</div>';
             openModal('modal-tx-context');
         }
@@ -6496,15 +6532,30 @@
             if (!acc) return;
             const amt = Number(tx.amount) || 0;
             if (amt <= 0) return;
-            const wasSkipped = applyTxBalanceEffect(acc, tx.type, amt, false);
+            const isTr = isTransferTx(tx);
+            const toAcc = tx.toAccountId ? state.accounts.find(function(a) { return a.id === tx.toAccountId; }) : null;
+            const wasSkipped = isTr ? false : applyTxBalanceEffect(acc, tx.type, amt, false);
+            if (isTr) {
+                acc.balance += acc.isDebt ? amt : -amt;
+                if (toAcc && toAcc.id !== acc.id) {
+                    toAcc.balance += toAcc.isDebt ? -amt : amt;
+                }
+                if (tx.goalId) {
+                    const g = state.goals.find(function(x) { return x.id === tx.goalId; });
+                    if (g && !g.syncWithAccount) g.saved += amt;
+                }
+                syncLinkedGoalsBalances(state);
+            }
             const newId = 'tx_rep_' + Date.now();
             state.localUnsyncedTxIds.push(newId);
             state.transactions.unshift({
                 id: newId,
                 type: tx.type,
                 amount: amt,
-                category: tx.category,
+                category: tx.category || (isTr ? '🔄 Перевод' : state.categories[0].name),
                 accountId: acc.id,
+                toAccountId: (toAcc && toAcc.id !== acc.id) ? toAcc.id : undefined,
+                goalId: tx.goalId || undefined,
                 balanceSkipped: wasSkipped || undefined,
                 note: tx.note || '',
                 tags: Array.isArray(tx.tags) ? tx.tags.slice() : [],
@@ -6512,7 +6563,7 @@
                 date: new Date().toISOString()
             });
             saveState(true);
-            showToast('🔁 Операция повторена (' + formatMoney(amt) + ')');
+            showToast(isTr ? ('⇄ Перевод повторён (' + formatMoney(amt) + ')') : ('🔁 Операция повторена (' + formatMoney(amt) + ')'));
         }
 
         function editContextTransaction() {
@@ -6584,6 +6635,10 @@
         function editTransaction(txId) {
             const tx = state.transactions.find(function(t) { return String(t.id) === String(txId); });
             if (!tx) return;
+            if (isTransferTx(tx)) {
+                openTransferModal(tx.id);
+                return;
+            }
             populateAccountSelects();
             populateCategorySelects();
             document.getElementById('editTxIdField').value = tx.id;
@@ -6721,7 +6776,7 @@
             }
         }
 
-        function updateTransferGoalSelect() {
+        function updateTransferGoalSelect(preselectGoalId) {
             const group = document.getElementById('trGoalCreditGroup');
             const sel = document.getElementById('trGoalCreditSelect');
             if (!group || !sel) return;
@@ -6732,7 +6787,15 @@
                     + manualGoals.map(function(g) {
                         return '<option value="' + g.id + '">' + (g.icon || '🎯') + ' ' + g.name + ' (' + formatMoney(g.saved) + ' / ' + formatMoney(g.target) + ')</option>';
                     }).join('');
-                if (manualGoals.length === 1) sel.value = manualGoals[0].id;
+                if (preselectGoalId !== undefined) {
+                    if (Array.from(sel.options).some(function(o) { return o.value === preselectGoalId; })) {
+                        sel.value = preselectGoalId;
+                    } else {
+                        sel.value = '';
+                    }
+                } else if (manualGoals.length === 1) {
+                    sel.value = manualGoals[0].id;
+                }
                 group.style.display = 'block';
             } else {
                 sel.innerHTML = '';
@@ -7074,7 +7137,7 @@
             revertTxBalanceEffect(acc, tx);
             if (tx.toAccountId) {
                 const toAcc = state.accounts.find(function(a) { return a.id === tx.toAccountId; });
-                if (toAcc && toAcc.id !== tx.accountId) toAcc.balance -= Number(tx.amount || 0);
+                if (toAcc && toAcc.id !== tx.accountId) toAcc.balance += toAcc.isDebt ? Number(tx.amount || 0) : -Number(tx.amount || 0);
             }
             if (tx.goalId) {
                 const g = state.goals.find(function(x) { return x.id === tx.goalId; });
@@ -7114,7 +7177,7 @@
             }
             if (tx.toAccountId) {
                 const toAcc = state.accounts.find(function(a) { return a.id === tx.toAccountId; });
-                if (toAcc && toAcc.id !== tx.accountId) toAcc.balance += Number(tx.amount || 0);
+                if (toAcc && toAcc.id !== tx.accountId) toAcc.balance += toAcc.isDebt ? -Number(tx.amount || 0) : Number(tx.amount || 0);
             }
             if (tx.goalId) {
                 const g = state.goals.find(function(x) { return x.id === tx.goalId; });
@@ -9260,40 +9323,155 @@
         }
 
         // ==================== СЧЕТА, ПЕРЕВОДЫ, ЦЕЛИ, НАПОМИНАНИЯ, ДОЛГИ ====================
-        function openTransferModal() {
+        function openTransferModal(editTxId) {
             populateAccountSelects();
-            document.getElementById('trAmount').value = '';
-            if (state.accounts.length > 1) document.getElementById('trToAccount').value = state.accounts[state.accounts.length - 1].id;
-            updateTransferGoalSelect();
+            const editInp = document.getElementById('editTransferId');
+            const titleEl = document.getElementById('transferModalTitle');
+            const btnEl = document.getElementById('transferSubmitBtn');
+            const fromSel = document.getElementById('trFromAccount');
+            const toSel = document.getElementById('trToAccount');
+            const amtEl = document.getElementById('trAmount');
+            const dateEl = document.getElementById('trDateField');
+            const noteEl = document.getElementById('trNoteField');
+
+            const tx = editTxId ? state.transactions.find(function(t) { return String(t.id) === String(editTxId); }) : null;
+            if (tx) {
+                if (editInp) editInp.value = tx.id;
+                if (titleEl) titleEl.innerText = 'Изменить перевод';
+                if (btnEl) btnEl.innerText = 'Сохранить перевод';
+                if (fromSel && tx.accountId) fromSel.value = tx.accountId;
+
+                let resolvedToId = tx.toAccountId || '';
+                if (!resolvedToId && tx.note) {
+                    const mTo = String(tx.note).match(/Перевод\s*→\s*([^()]+)/i);
+                    if (mTo) {
+                        const targetNameLow = mTo[1].trim().toLowerCase();
+                        const matchedAcc = state.accounts.find(function(a) {
+                            const nm = String(a.name || '').trim().toLowerCase();
+                            return nm && (nm === targetNameLow || targetNameLow.indexOf(nm) === 0 || nm.indexOf(targetNameLow) === 0);
+                        });
+                        if (matchedAcc) resolvedToId = matchedAcc.id;
+                    }
+                }
+                if (!resolvedToId || resolvedToId === tx.accountId) {
+                    const otherAcc = state.accounts.find(function(a) { return a.id !== tx.accountId; });
+                    if (otherAcc) resolvedToId = otherAcc.id;
+                }
+                if (toSel && resolvedToId) toSel.value = resolvedToId;
+                updateTransferGoalSelect(tx.goalId || '');
+                if (amtEl) amtEl.value = tx.amount || '';
+                if (dateEl) dateEl.value = toLocalDateInputValue(new Date(tx.date));
+                if (noteEl) noteEl.value = tx.note || '';
+            } else {
+                if (editInp) editInp.value = '';
+                if (titleEl) titleEl.innerText = 'Перевод между счетами';
+                if (btnEl) btnEl.innerText = 'Выполнить перевод';
+                if (fromSel && state.lastAccountId && state.accounts.some(function(a) { return a.id === state.lastAccountId; })) {
+                    fromSel.value = state.lastAccountId;
+                }
+                if (toSel && state.accounts.length > 1) {
+                    const defTo = state.accounts.find(function(a) { return a.id !== (fromSel ? fromSel.value : ''); }) || state.accounts[state.accounts.length - 1];
+                    toSel.value = defTo.id;
+                }
+                updateTransferGoalSelect();
+                if (amtEl) amtEl.value = '';
+                if (dateEl) dateEl.value = toLocalDateInputValue(new Date());
+                if (noteEl) noteEl.value = '';
+            }
             openModal('modal-transfer');
         }
 
         function submitTransfer(e) {
             e.preventDefault();
+            const editId = document.getElementById('editTransferId') ? document.getElementById('editTransferId').value : '';
             const fId = document.getElementById('trFromAccount').value;
             const tId = document.getElementById('trToAccount').value;
             const amt = parseFloat(document.getElementById('trAmount').value);
             const chosenGoalId = document.getElementById('trGoalCreditSelect') ? document.getElementById('trGoalCreditSelect').value : '';
-            if (fId === tId || !amt || amt <= 0) { showToast('⚠️ Выберите разные счета'); return; }
+            const trDateInput = document.getElementById('trDateField') ? document.getElementById('trDateField').value : '';
+            const rawNote = document.getElementById('trNoteField') ? document.getElementById('trNoteField').value.trim() : '';
+
+            if (fId === tId || !amt || amt <= 0) { showToast('⚠️ Выберите разные счета и сумму больше 0'); return; }
             const f = state.accounts.find(function(a) { return a.id === fId; });
             const t = state.accounts.find(function(a) { return a.id === tId; });
-            let goalNote = '';
-            if (f && t) {
-                f.balance += f.isDebt ? amt : -amt;
-                t.balance += t.isDebt ? -amt : amt;
-                if (chosenGoalId) {
-                    const targetGoal = state.goals.find(function(g) { return g.id === chosenGoalId; });
-                    if (targetGoal) { targetGoal.saved += amt; goalNote = ' (в цель: ' + targetGoal.name + ')'; }
+            if (!f || !t) return;
+
+            if (editId) {
+                const existing = state.transactions.find(function(x) { return String(x.id) === String(editId); });
+                if (existing) {
+                    const oldAmt = Number(existing.amount || 0);
+                    const oldFromAcc = state.accounts.find(function(a) { return a.id === existing.accountId; });
+                    const oldToAcc = existing.toAccountId ? state.accounts.find(function(a) { return a.id === existing.toAccountId; }) : null;
+                    const oldGoal = existing.goalId ? state.goals.find(function(g) { return g.id === existing.goalId; }) : null;
+
+                    // 1. Откатываем прежний перевод (счёт списания, счёт зачисления, цель)
+                    revertTxBalanceEffect(oldFromAcc, existing);
+                    if (oldToAcc && oldToAcc.id !== existing.accountId) {
+                        oldToAcc.balance += oldToAcc.isDebt ? oldAmt : -oldAmt;
+                    }
+                    if (oldGoal && !oldGoal.syncWithAccount) {
+                        oldGoal.saved = Math.max(0, oldGoal.saved - oldAmt);
+                    }
+
+                    // 2. Применяем обновлённый перевод
+                    f.balance += f.isDebt ? amt : -amt;
+                    t.balance += t.isDebt ? -amt : amt;
+                    let goalNote = '';
+                    if (chosenGoalId) {
+                        const targetGoal = state.goals.find(function(g) { return g.id === chosenGoalId; });
+                        if (targetGoal) {
+                            if (!targetGoal.syncWithAccount) targetGoal.saved += amt;
+                            goalNote = ' (в цель: ' + targetGoal.name + ')';
+                        }
+                    }
+
+                    const wasAutoNote = !rawNote || /^Перевод\s*→\s*/i.test(rawNote);
+                    const destOrGoalChanged = (existing.toAccountId !== tId) || ((existing.goalId || '') !== (chosenGoalId || ''));
+                    const finalNote = (!rawNote || (wasAutoNote && destOrGoalChanged))
+                        ? ('Перевод → ' + t.name + goalNote)
+                        : rawNote;
+
+                    existing.type = 'expense';
+                    existing.amount = amt;
+                    existing.accountId = fId;
+                    existing.toAccountId = tId;
+                    existing.goalId = chosenGoalId || undefined;
+                    existing.balanceSkipped = undefined;
+                    if (!existing.category || String(existing.category).indexOf('Перевод') === -1) {
+                        existing.category = chosenGoalId ? '🔄 Перевод в цель' : '🔄 Перевод';
+                    }
+                    existing.note = finalNote;
+                    existing.date = buildIsoFromDateInput(trDateInput, existing.date);
+
+                    state.transactions.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
+                    syncLinkedGoalsBalances(state);
                 }
-                const trTxId = 'tx_' + Date.now();
-                state.localUnsyncedTxIds.push(trTxId);
-                state.transactions.unshift({
-                    id: trTxId, type: 'expense', amount: amt, category: '🔄 Перевод',
-                    accountId: fId, toAccountId: tId, goalId: chosenGoalId || undefined,
-                    note: 'Перевод → ' + t.name + goalNote, tags: [],
-                    author: (state.currentUser && state.currentUser.name) || 'Владелец', date: new Date().toISOString()
-                });
+                saveState(true); closeModal('modal-transfer');
+                showToast('✏️ Перевод обновлён');
+                return;
             }
+
+            let goalNote = '';
+            f.balance += f.isDebt ? amt : -amt;
+            t.balance += t.isDebt ? -amt : amt;
+            if (chosenGoalId) {
+                const targetGoal = state.goals.find(function(g) { return g.id === chosenGoalId; });
+                if (targetGoal) {
+                    if (!targetGoal.syncWithAccount) targetGoal.saved += amt;
+                    goalNote = ' (в цель: ' + targetGoal.name + ')';
+                }
+            }
+            const trTxId = 'tx_' + Date.now();
+            state.localUnsyncedTxIds.push(trTxId);
+            state.transactions.unshift({
+                id: trTxId, type: 'expense', amount: amt, category: chosenGoalId ? '🔄 Перевод в цель' : '🔄 Перевод',
+                accountId: fId, toAccountId: tId, goalId: chosenGoalId || undefined,
+                note: rawNote || ('Перевод → ' + t.name + goalNote), tags: [],
+                author: (state.currentUser && state.currentUser.name) || 'Владелец',
+                date: buildIsoFromDateInput(trDateInput, null)
+            });
+            state.transactions.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
+            syncLinkedGoalsBalances(state);
             saveState(true); closeModal('modal-transfer');
             showToast(chosenGoalId ? '🎯 Перевод зачислен в цель!' : '✅ Перевод выполнен');
         }
@@ -9658,7 +9836,7 @@
                     revertTxBalanceEffect(acc, tx);
                     if (tx.toAccountId) {
                         const toAcc = base.accounts.find(function(a) { return a.id === tx.toAccountId; });
-                        if (toAcc && toAcc.id !== tx.accountId) toAcc.balance -= Number(tx.amount || 0);
+                        if (toAcc && toAcc.id !== tx.accountId) toAcc.balance += toAcc.isDebt ? Number(tx.amount || 0) : -Number(tx.amount || 0);
                     }
                     if (tx.goalId) {
                         const g = base.goals.find(function(x) { return x.id === tx.goalId; });
