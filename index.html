@@ -4015,9 +4015,9 @@
                     const eDt = parseYmdLocal(p.endYmd, true);
                     const lbl = (sDt && eDt) ? (formatShortDateRu(sDt) + ' — ' + formatShortDateRu(eDt)) : (p.startYmd + ' — ' + p.endYmd);
                     return '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:12px; background:' + (active ? 'rgba(20,184,166,0.14)' : 'var(--bg-subtle)') + '; border:1px solid ' + (active ? 'var(--accent)' : 'var(--border)') + '; margin-bottom:6px;">'
-                        + '<button type="button" class="btn-text" style="padding:0; text-align:left; flex:1; color:var(--text-primary); font-weight:800;" onclick="selectSavedPeriod('' + p.id + ''); renderSavedPeriodsModalList();">'
+                        + '<button type="button" class="btn-text" style="padding:0; text-align:left; flex:1; color:var(--text-primary); font-weight:800;" onclick="selectSavedPeriod(\'' + p.id + '\'); renderSavedPeriodsModalList();">'
                         + (active ? '✓ ' : '') + escapeHtmlSimple(lbl) + '</button>'
-                        + '<button type="button" class="tx-act-btn del" onclick="deleteSavedPeriod('' + p.id + '')">✕</button>'
+                        + '<button type="button" class="tx-act-btn del" onclick="deleteSavedPeriod(\'' + p.id + '\')">✕</button>'
                         + '</div>';
                 }).join('');
         }
