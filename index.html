@@ -5209,7 +5209,7 @@
                     : '';
                 return '<div class="cat-drill-item clickable" onclick="openCategoryHistory(decodeURIComponent(\'' + encCat + '\'), \'' + selectedMKey + '\')">'
                     + '<div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; font-weight:700; margin-bottom:4px; gap:6px;">'
-                    + '<span>' + c.icon + ' ' + c.name + ' <span class="tx-tag" style="margin-left:3px;">' + modeLabel + '</span>' + (isOverridden ? ' <span class="tx-tag hash clickable" title="История изменений лимита" onclick="event.stopPropagation(); openLimitHistoryModal('' + c.id + '')">⚖️</span>' : '') + '</span>'
+                    + '<span>' + c.icon + ' ' + c.name + ' <span class="tx-tag" style="margin-left:3px;">' + modeLabel + '</span>' + (isOverridden ? ' <span class="tx-tag hash clickable" title="История изменений лимита" onclick="event.stopPropagation(); openLimitHistoryModal(\'' + c.id + '\')">⚖️</span>' : '') + '</span>'
                     + '<span style="color:' + (over ? 'var(--expense)' : 'var(--text-primary)') + '; white-space:nowrap;">' + formatMoney(spent) + ' / ' + formatMoney(lim) + ' <span style="color:var(--text-muted); font-weight:700;">›</span></span></div>'
                     + '<div class="progress-track" style="margin-bottom:5px;"><div class="progress-fill" style="width:' + pct + '%; background:' + (over ? '#EF4444' : c.color) + ';"></div></div>'
                     + '<div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-secondary); flex-wrap:wrap; gap:4px;">'
