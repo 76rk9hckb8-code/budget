@@ -9,7 +9,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>Family Finance Pro v17.2</title>
+    <title>Family Finance Pro v17.3</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -1103,7 +1103,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v17.2</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v17.3</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1140,14 +1140,14 @@
             <div class="hero-card">
                 <div class="hero-label">
                     <span style="display:flex; align-items:center; gap:7px;">
-                        <span>Чистый капитал</span>
+                        <span>Доступно для трат</span>
                         <button type="button" id="privacyEyeBtn" class="privacy-eye-btn" onclick="togglePrivacyMode()" aria-label="Скрыть суммы">👁️</button>
                     </span>
                     <span id="membersCountBadge" style="background:rgba(255,255,255,0.2); padding:3px 8px; border-radius:8px; font-size:10.5px; font-weight:700;">1 участник</span>
                 </div>
                 <div class="hero-balance clickable" id="heroTotalBalance" onclick="togglePrivacyMode()" title="Нажмите, чтобы скрыть или показать суммы">0 ₽</div>
                 <div class="hero-net-sub">
-                    <span>💰 Активы: <strong id="heroAssetsVal">0 ₽</strong></span>
+                    <span>🏦 Всего на счетах: <strong id="heroAssetsVal">0 ₽</strong></span>
                     <span id="heroDebtsWrap" style="display:none;">💳 Долги: <strong id="heroDebtsVal">0 ₽</strong></span>
                 </div>
 
@@ -1575,7 +1575,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v17.2</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v17.3</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -2871,7 +2871,7 @@
                 if (!c || !c.cutoffIso) return;
                 const ct = new Date(c.cutoffIso);
                 if (isNaN(ct.getTime())) return;
-                if (c.nextKey === key && ct.getTime() < end.getTime()) {
+                if (c.nextKey === key && (ct.getTime() < end.getTime() || c.nextEndYmd)) {
                     start = ct;
                     isEarlyStart = true;
                     activeCutover = c;
@@ -2987,7 +2987,11 @@
                 for (let step = 0; step < 2; step++) {
                     const curKey = ay + '-' + (am0 + 1);
                     const hit = cutovers.find(function(c) {
-                        return c && c.closedKey === curKey && now.getTime() >= new Date(c.cutoffIso).getTime();
+                        if (!c || c.closedKey !== curKey || !c.cutoffIso) return false;
+                        const ct = new Date(c.cutoffIso);
+                        if (isNaN(ct.getTime())) return false;
+                        const ctMid = new Date(ct.getFullYear(), ct.getMonth(), ct.getDate());
+                        return todayMid.getTime() >= ctMid.getTime() || now.getTime() >= ct.getTime();
                     });
                     if (hit) {
                         const nxt = addMonthsYM(ay, am0, 1);
@@ -3665,6 +3669,66 @@
             return { accounts: accs, total: total };
         }
 
+        function getReminderDueDateForPeriod(dayNum, period) {
+            const p = period || currentBudgetPeriod();
+            const day = Math.min(31, Math.max(1, parseInt(dayNum, 10) || 1));
+            const pStartMid = new Date(p.start.getFullYear(), p.start.getMonth(), p.start.getDate());
+            const pEndMid = new Date(p.end.getFullYear(), p.end.getMonth(), p.end.getDate());
+
+            const candidates = [];
+            const baseYM = { y: p.year, m0: p.month0 };
+            [-1, 0, 1].forEach(function(off) {
+                const ym = addMonthsYM(baseYM.y, baseYM.m0, off);
+                const maxD = daysInYM(ym.y, ym.m0);
+                const dt = new Date(ym.y, ym.m0, Math.min(day, maxD));
+                candidates.push(dt);
+            });
+
+            // Prefer a candidate strictly inside [pStartMid, pEndMid]
+            const inside = candidates.find(function(dt) {
+                return dt.getTime() >= pStartMid.getTime() && dt.getTime() <= pEndMid.getTime();
+            });
+            if (inside) return inside;
+
+            // Fallback: nearest candidate to period midpoint
+            const midTs = (pStartMid.getTime() + pEndMid.getTime()) / 2;
+            candidates.sort(function(a, b) {
+                return Math.abs(a.getTime() - midTs) - Math.abs(b.getTime() - midTs);
+            });
+            return candidates[0];
+        }
+
+        function isReminderPaidInPeriod(sub, period, periodTxs) {
+            if (!sub) return true;
+            const p = period || currentBudgetPeriod();
+            const mKey = p.key;
+            if (sub.paidMonthKey === mKey) return true;
+
+            const txs = Array.isArray(periodTxs) ? periodTxs : getPeriodTxs(p);
+            const subName = String(sub.name || '').trim().toLowerCase();
+            const subAmt = Number(sub.amount || 0);
+            if (!subName) return false;
+
+            const tokens = subName.split(/[^a-zа-яё0-9]+/i).filter(function(w) { return w.length >= 3; });
+            return txs.some(function(t) {
+                if (!t || t.type !== 'expense' || isTransferTx(t)) return false;
+                const hay = (String(t.note || '') + ' ' + String(t.category || '')).toLowerCase();
+                const nameMatch = hay.indexOf(subName) !== -1 || tokens.some(function(tok) { return hay.indexOf(tok) !== -1; });
+                if (!nameMatch) return false;
+                if (subAmt <= 0) return true;
+                const txAmt = Number(t.amount || 0);
+                return Math.abs(txAmt - subAmt) <= Math.max(50, subAmt * 0.15);
+            });
+        }
+
+        function getUnpaidRemindersForPeriod(period) {
+            const p = period || currentBudgetPeriod();
+            const pTxs = getPeriodTxs(p);
+            return (state.subscriptions || []).filter(function(sub) {
+                return !isReminderPaidInPeriod(sub, p, pTxs);
+            });
+        }
+
         function calculateSafeToSpend(catTotalsOpt) {
             const protectedAccIds = new Set(state.goals.map(function(g) { return g.linkedAccountId; }));
             if (state.fundsAccountId && state.fundsAccountId !== state.fundsSourceAccountId) {
@@ -3679,8 +3743,7 @@
 
             const period = currentBudgetPeriod();
             const mKey = period.key;
-            const unpaidSubsManual = state.subscriptions
-                .filter(function(s) { return s.paidMonthKey !== mKey; })
+            const unpaidSubsManual = getUnpaidRemindersForPeriod(period)
                 .reduce(function(s, item) { return s + Number(item.amount || 0); }, 0);
             const unpaidAutoExp = (state.autoOps || [])
                 .filter(function(op) { return op.active && op.type === 'expense' && op.lastExecutedMonthKey !== mKey; })
@@ -3977,28 +4040,35 @@
                 }
             }
 
-            const calDaysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-            const calTodayDay = now.getDate();
+            const curPeriodObj = currentBudgetPeriod();
+            const curPeriodTxs = getPeriodTxs(curPeriodObj);
+            const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const pStartMid = new Date(curPeriodObj.start.getFullYear(), curPeriodObj.start.getMonth(), curPeriodObj.start.getDate());
+            const pEndMid = new Date(curPeriodObj.end.getFullYear(), curPeriodObj.end.getMonth(), curPeriodObj.end.getDate());
 
-            // 3. Ручные напоминания (просроченные + ближайшие 5 дней)
+            // 3. Ручные напоминания (по реальной дате в активном периоде + сверка с историей операций)
             (state.subscriptions || []).forEach(function(sub) {
-                if (sub.paidMonthKey === mKey) return;
-                const dueDay = Math.min(Number(sub.day) || 1, calDaysInMonth);
-                const diffDays = dueDay - calTodayDay;
-                if (diffDays < 0) {
+                if (isReminderPaidInPeriod(sub, curPeriodObj, curPeriodTxs)) return;
+                const dueDate = getReminderDueDateForPeriod(sub.day, curPeriodObj);
+                const dueMid = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate());
+                const diffDays = Math.round((dueMid.getTime() - todayMid.getTime()) / 86400000);
+                const inCurrentPeriod = dueMid.getTime() >= pStartMid.getTime() && dueMid.getTime() <= pEndMid.getTime();
+                const dueLabel = formatShortDateRu(dueDate);
+
+                if (diffDays < 0 && inCurrentPeriod) {
                     alerts.push({
                         id: 'sub_' + sub.id,
                         severity: 'danger',
                         icon: '🔔',
                         title: 'Просрочен платёж: ' + sub.name,
-                        text: 'Срок был ' + dueDay + '-го числа • ' + formatMoney(sub.amount) + '. Отметьте оплату.',
+                        text: 'Срок был ' + dueLabel + ' • ' + formatMoney(sub.amount) + '. Отметьте оплату.',
                         actionType: 'pay_sub',
                         actionParam: sub.id,
                         actionLabel: 'Оплатить',
                         dismissible: true
                     });
-                } else if (diffDays <= 5) {
-                    const whenTxt = diffDays === 0 ? 'Сегодня' : (diffDays === 1 ? 'Завтра' : ('Через ' + diffDays + ' дн. (' + dueDay + '-го)'));
+                } else if (diffDays >= 0 && diffDays <= 5) {
+                    const whenTxt = diffDays === 0 ? 'Сегодня' : (diffDays === 1 ? 'Завтра' : ('Через ' + diffDays + ' дн. (' + dueLabel + ')'));
                     alerts.push({
                         id: 'sub_' + sub.id,
                         severity: 'warn',
@@ -4583,15 +4653,16 @@
                     }
                 }
 
-                // 1. Чистый капитал (Net Worth = Активы - Долги)
-                const assets = state.accounts.filter(function(a) { return !a.isDebt && !a.hiddenFromTotal; })
+                // 1. Доступно для трат (карты и наличные без скрытых) и Всего на всех счетах (включая скрытые)
+                const availableToSpend = state.accounts.filter(function(a) { return isCardOrCashAccount(a) && !a.hiddenFromTotal; })
                     .reduce(function(s, a) { return s + Number(a.balance || 0); }, 0);
-                const debts = state.accounts.filter(function(a) { return a.isDebt && !a.hiddenFromTotal; })
+                const allAccountsTotal = state.accounts.filter(function(a) { return !a.isDebt; })
+                    .reduce(function(s, a) { return s + Number(a.balance || 0); }, 0);
+                const debts = state.accounts.filter(function(a) { return a.isDebt; })
                     .reduce(function(s, a) { return s + Math.abs(Number(a.balance || 0)); }, 0);
-                const netWorth = assets - debts;
 
-                document.getElementById('heroTotalBalance').innerText = formatMoney(netWorth);
-                document.getElementById('heroAssetsVal').innerText = formatMoney(assets);
+                document.getElementById('heroTotalBalance').innerText = formatMoney(availableToSpend);
+                document.getElementById('heroAssetsVal').innerText = formatMoney(allAccountsTotal);
                 document.getElementById('heroDebtsVal').innerText = formatMoney(debts);
                 document.getElementById('heroDebtsWrap').style.display = debts > 0 ? 'inline' : 'none';
 
@@ -4688,7 +4759,7 @@
                         const progressColor = isOverTotal ? 'var(--expense)' : 'var(--income)';
 
                         const pool = getCardsAndCashPool();
-                        const unpaidOblig = (state.subscriptions || []).filter(function(sub) { return sub.paidMonthKey !== mKey; }).reduce(function(accS, x) { return accS + Number(x.amount || 0); }, 0)
+                        const unpaidOblig = getUnpaidRemindersForPeriod(activePeriod).reduce(function(accS, x) { return accS + Number(x.amount || 0); }, 0)
                             + (state.autoOps || []).filter(function(op) { return op.active && op.type === 'expense' && op.lastExecutedMonthKey !== mKey; }).reduce(function(accS, x) { return accS + Number(x.amount || 0); }, 0);
                         const freePool = Math.max(0, Math.round(pool.total - unpaidOblig));
                         const diffPool = freePool - hRem;
@@ -4774,7 +4845,7 @@
 
                 // 6. Напоминания и платежи
                 document.getElementById('subscriptionsList').innerHTML = state.subscriptions.map(function(sub) {
-                    const isPaid = sub.paidMonthKey === mKey;
+                    const isPaid = isReminderPaidInPeriod(sub, activePeriod, monthTxs);
                     return '<div class="tx-item" style="border-bottom:1px solid var(--border);">'
                         + '<div class="tx-left clickable" onclick="openSubModal(\'' + sub.id + '\')">'
                         + '<div class="tx-icon">' + (isPaid ? '✅' : '🔔') + '</div>'
@@ -6388,7 +6459,7 @@
             const spentMap = getCurrentMonthSpentByCatMap();
             const pool = getCardsAndCashPool();
             const poolBal = pool.total;
-            const unpaidOblig = state.subscriptions.filter(function(sub) { return sub.paidMonthKey !== mKey; }).reduce(function(s, x) { return s + Number(x.amount || 0); }, 0)
+            const unpaidOblig = getUnpaidRemindersForPeriod(currentBudgetPeriod()).reduce(function(s, x) { return s + Number(x.amount || 0); }, 0)
                 + (state.autoOps || []).filter(function(op) { return op.active && op.type === 'expense' && op.lastExecutedMonthKey !== mKey; }).reduce(function(s, x) { return s + Number(x.amount || 0); }, 0);
             const suggestedBudget = Math.max(0, Math.round(poolBal - unpaidOblig));
             const totalSpent = state.categories.reduce(function(s, c) { return s + (spentMap[c.name] || 0); }, 0);
