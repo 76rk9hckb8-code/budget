@@ -6,7 +6,10 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#F5F7F9" id="metaThemeColor">
-    <title>Family Finance Pro v17.0</title>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Family Finance Pro v17.1</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -1100,7 +1103,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v17.0</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v17.1</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1571,7 +1574,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v17.0</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v17.1</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -2492,30 +2495,41 @@
         </div>
     </div>
 
-    <!-- 16. Уведомления -->
+    <!-- 16. Уведомления (с удалением по одному и полной очисткой) -->
     <div id="modal-notifs" class="modal-backdrop" onclick="closeModalOnBg(event, 'modal-notifs')">
         <div class="bottom-sheet">
             <div class="sheet-handle"></div>
             <div class="sheet-title">
-                <span>Уведомления</span>
-                <button type="button" class="btn-text" onclick="closeModal('modal-notifs')">Закрыть</button>
+                <span>🔔 Уведомления</span>
+                <div style="display:flex; align-items:center; gap:4px;">
+                    <button type="button" id="clearAllNotifsBtn" class="btn-text" style="color:var(--expense); font-size:12px;" onclick="clearAllNotifications()">Очистить все</button>
+                    <button type="button" class="btn-text" onclick="closeModal('modal-notifs')">Закрыть</button>
+                </div>
             </div>
             <div id="notificationsContainer"></div>
         </div>
     </div>
 
-    <!-- 17. Подтверждение полного сброса данных -->
+    <!-- 17. Двойное подтверждение полного сброса данных (v17.1) -->
     <div id="modal-reset-confirm" class="modal-backdrop" onclick="closeModalOnBg(event, 'modal-reset-confirm')">
         <div class="bottom-sheet">
             <div class="sheet-handle"></div>
             <div class="sheet-title">
-                <span>Сбросить все данные?</span>
+                <span>⚠️ Сбросить все данные?</span>
                 <button type="button" class="btn-text" onclick="closeModal('modal-reset-confirm')">Отмена</button>
             </div>
-            <p style="font-size:13px; color:var(--text-secondary); line-height:1.5; margin-bottom:15px;">
-                Будут удалены все примерные операции, цели, долги и напоминания, а балансы счетов станут <strong>0 ₽</strong>. Ваш профиль, настройки синхронизации GitHub Gist и ключ Gemini сохранятся.
+            <p style="font-size:13px; color:var(--text-secondary); line-height:1.5; margin-bottom:13px;">
+                Будут безвозвратно удалены все операции, цели, долги, фонды и напоминания, а балансы счетов станут <strong>0 ₽</strong>. Ваш профиль, синхронизация GitHub Gist и ключ Gemini сохранятся.
             </p>
-            <button type="button" class="btn-danger-outline" style="margin-top:0; margin-bottom:9px; background:var(--expense); color:#fff; border-color:var(--expense);" onclick="confirmResetAllData()">🗑️ Да, очистить всё и начать с нуля</button>
+            <label class="check-row" style="margin-bottom:12px;">
+                <span style="padding-right:8px; line-height:1.35;">1. Подтверждаю полную очистку бюджета</span>
+                <input type="checkbox" switch class="ios-switch" id="resetConfirmSwitch" onchange="updateResetConfirmBtn()">
+            </label>
+            <div class="form-group" style="margin-bottom:14px;">
+                <label class="form-label">2. Введите слово <strong>СБРОС</strong> для разблокировки</label>
+                <input type="text" id="resetConfirmWordInput" class="form-input" placeholder="СБРОС" autocomplete="off" autocapitalize="characters" oninput="updateResetConfirmBtn()">
+            </div>
+            <button type="button" id="confirmResetSubmitBtn" class="btn-danger-outline" disabled style="margin-top:0; margin-bottom:9px; background:var(--expense); color:#fff; border-color:var(--expense); opacity:0.42; cursor:not-allowed;" onclick="confirmResetAllData()">🗑️ Очистить всё и начать с нуля</button>
             <button type="button" class="chip-btn" style="width:100%; padding:12px; text-align:center;" onclick="closeModal('modal-reset-confirm')">Отмена</button>
         </div>
     </div>
@@ -2607,6 +2621,7 @@
                     { id: 'tx_103', type: 'expense', amount: 650, category: 'Кафе и Доставка', accountId: 'acc_1', note: 'Кофе с собой', tags: [], author: 'Владелец', date: new Date().toISOString() }
                 ],
                 deletedTxIds: [],
+                deletedNotifIds: [],
                 notifications: [
                     { id: 1, title: '✨ Добро пожаловать в v10', text: 'Вечная автосинхронизация через приватный GitHub Gist: подключите 1 раз — дальше бюджет синхронизируется сам без VPN и повторных входов.', time: 'Сейчас' }
                 ]
@@ -2657,6 +2672,7 @@
             if (typeof s.lastSyncId !== 'string') s.lastSyncId = '';
             if (typeof s.githubToken !== 'string') s.githubToken = '';
             if (typeof s.gistId !== 'string') s.gistId = '';
+            if (!Array.isArray(s.deletedNotifIds)) s.deletedNotifIds = [];
             if (!Array.isArray(s.notifications)) s.notifications = def.notifications;
             if (!Array.isArray(s.categories) || s.categories.length === 0) {
                 s.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
@@ -3467,6 +3483,14 @@
                     if (nameInp) nameInp.value = parsed.name || '';
                     openModal('modal-onboarding');
                     return;
+                }
+            } catch (e) {}
+
+            try {
+                const curUrl = new URL(window.location.href);
+                if (curUrl.searchParams.has('upd')) {
+                    curUrl.searchParams.delete('upd');
+                    window.history.replaceState({}, document.title, curUrl.pathname + (curUrl.search || '') + (curUrl.hash || ''));
                 }
             } catch (e) {}
 
@@ -4774,7 +4798,15 @@
                         + '</div></div>';
                 }).join('') || '<p style="font-size:12.5px; color:var(--text-muted);">Нет участников</p>';
 
-                // 9. Аналитика, история и контролы сверки PDF
+                // 9. Аналитика, история, уведомления и контролы сверки PDF
+                const notifBadgeEl = document.getElementById('notifBadge');
+                if (notifBadgeEl && (!state.notifications || state.notifications.length === 0)) {
+                    notifBadgeEl.classList.remove('active');
+                }
+                const notifsModalEl = document.getElementById('modal-notifs');
+                if (notifsModalEl && notifsModalEl.classList.contains('open')) {
+                    renderNotificationsList();
+                }
                 renderAnalyticsView();
                 populateHistoryFilters();
                 renderHistoryList();
@@ -10277,14 +10309,63 @@
             saveState(true); showToast('✅ Долг закрыт!');
         }
 
-        function openNotifications() {
-            document.getElementById('notifBadge').classList.remove('active');
-            document.getElementById('notificationsContainer').innerHTML = state.notifications.map(function(n) {
-                return '<div style="padding:11px; background:var(--bg-subtle); border-radius:13px; margin-bottom:8px;">'
-                    + '<div style="font-size:13px; font-weight:800; margin-bottom:3px;">' + n.title + '</div>'
-                    + '<div style="font-size:12px; color:var(--text-secondary);">' + n.text + '</div></div>';
+        function renderNotificationsList() {
+            const container = document.getElementById('notificationsContainer');
+            const clearBtn = document.getElementById('clearAllNotifsBtn');
+            const list = Array.isArray(state.notifications) ? state.notifications : [];
+            if (clearBtn) {
+                clearBtn.style.display = list.length > 0 ? 'inline-block' : 'none';
+            }
+            if (!container) return;
+            if (list.length === 0) {
+                container.innerHTML = '<div style="text-align:center; padding:22px 12px; color:var(--text-muted); font-size:13px;">🔔 Уведомлений нет</div>';
+                return;
+            }
+            container.innerHTML = list.map(function(n) {
+                const encId = encodeURIComponent(String(n.id));
+                const timeHtml = n.time ? '<div style="font-size:10.5px; color:var(--text-muted); margin-top:4px;">' + escapeHtmlSimple(String(n.time)) + '</div>' : '';
+                return '<div style="padding:11px 12px; background:var(--bg-subtle); border-radius:13px; margin-bottom:8px; display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">'
+                    + '<div style="flex:1; min-width:0;">'
+                    + '<div style="font-size:13px; font-weight:800; margin-bottom:3px; line-height:1.3;">' + escapeHtmlSimple(String(n.title || '')) + '</div>'
+                    + '<div style="font-size:12px; color:var(--text-secondary); line-height:1.4;">' + escapeHtmlSimple(String(n.text || '')) + '</div>'
+                    + timeHtml
+                    + '</div>'
+                    + '<button type="button" class="tx-act-btn del" title="Удалить уведомление" style="flex-shrink:0;" onclick="deleteNotification(decodeURIComponent(\'' + encId + '\'))">✕</button>'
+                    + '</div>';
             }).join('');
+        }
+
+        function openNotifications() {
+            const badge = document.getElementById('notifBadge');
+            if (badge) badge.classList.remove('active');
+            renderNotificationsList();
             openModal('modal-notifs');
+        }
+
+        function deleteNotification(notifId) {
+            const idStr = String(notifId);
+            if (!Array.isArray(state.deletedNotifIds)) state.deletedNotifIds = [];
+            if (state.deletedNotifIds.indexOf(idStr) === -1) state.deletedNotifIds.push(idStr);
+            state.notifications = (state.notifications || []).filter(function(n) { return String(n.id) !== idStr; });
+            saveState(true);
+            renderNotificationsList();
+            showToast('🗑️ Уведомление удалено');
+        }
+
+        function clearAllNotifications() {
+            const list = Array.isArray(state.notifications) ? state.notifications : [];
+            if (list.length === 0) return;
+            if (!Array.isArray(state.deletedNotifIds)) state.deletedNotifIds = [];
+            list.forEach(function(n) {
+                const idStr = String(n.id);
+                if (state.deletedNotifIds.indexOf(idStr) === -1) state.deletedNotifIds.push(idStr);
+            });
+            state.notifications = [];
+            const badge = document.getElementById('notifBadge');
+            if (badge) badge.classList.remove('active');
+            saveState(true);
+            renderNotificationsList();
+            showToast('🧹 Все уведомления очищены');
         }
 
         // ==================== ВЕЧНАЯ СИНХРОНИЗАЦИЯ GITHUB GIST И SMART MERGE (v10) ====================
@@ -10416,6 +10497,16 @@
                 mergedRadarDis[mk] = Array.from(new Set((mergedRadarDis[mk] || []).concat((localDb.radarDismissed || {})[mk] || [])));
             });
             base.radarDismissed = mergedRadarDis;
+            const delNotifSet = new Set((base.deletedNotifIds || []).concat(localDb.deletedNotifIds || []).map(String));
+            base.deletedNotifIds = Array.from(delNotifSet);
+            const seenNotifIds = new Set();
+            base.notifications = (base.notifications || []).concat(localDb.notifications || []).filter(function(n) {
+                if (!n) return false;
+                const nid = String(n.id);
+                if (delNotifSet.has(nid) || seenNotifIds.has(nid)) return false;
+                seenNotifIds.add(nid);
+                return true;
+            }).slice(0, 60);
             syncLinkedGoalsBalances(base);
             base.localUnsyncedTxIds = [];
             base.localUnsyncedDeletedTxIds = [];
@@ -10727,10 +10818,34 @@
         }
 
         function openResetModal() {
+            const sw = document.getElementById('resetConfirmSwitch');
+            const inp = document.getElementById('resetConfirmWordInput');
+            if (sw) sw.checked = false;
+            if (inp) inp.value = '';
+            updateResetConfirmBtn();
             openModal('modal-reset-confirm');
         }
 
+        function updateResetConfirmBtn() {
+            const sw = document.getElementById('resetConfirmSwitch');
+            const inp = document.getElementById('resetConfirmWordInput');
+            const btn = document.getElementById('confirmResetSubmitBtn');
+            if (!btn) return;
+            const checked = Boolean(sw && sw.checked);
+            const wordOk = Boolean(inp && String(inp.value || '').trim().toUpperCase() === 'СБРОС');
+            const unlocked = checked && wordOk;
+            btn.disabled = !unlocked;
+            btn.style.opacity = unlocked ? '1' : '0.42';
+            btn.style.cursor = unlocked ? 'pointer' : 'not-allowed';
+        }
+
         function confirmResetAllData() {
+            const sw = document.getElementById('resetConfirmSwitch');
+            const inp = document.getElementById('resetConfirmWordInput');
+            if (!(sw && sw.checked && inp && String(inp.value || '').trim().toUpperCase() === 'СБРОС')) {
+                showToast('⚠️ Включите тумблер и введите слово СБРОС');
+                return;
+            }
             const keep = {
                 themeMode: state.themeMode || 'auto',
                 githubToken: state.githubToken || '',
@@ -10741,7 +10856,7 @@
                 currentUser: state.currentUser,
                 members: state.members
             };
-            ['family_finance_pro_v15', 'family_finance_pro_v14', 'family_finance_pro_v13', 'family_finance_pro_v12', 'family_finance_pro_v11', 'family_finance_pro_v10', 'family_finance_pro_v9', 'family_finance_pro_v8', 'family_finance_pro_v7', 'family_finance_pro_v6'].forEach(function(k) {
+            ['family_finance_pro_v17', 'family_finance_pro_v16', 'family_finance_pro_v15', 'family_finance_pro_v14', 'family_finance_pro_v13', 'family_finance_pro_v12', 'family_finance_pro_v11', 'family_finance_pro_v10', 'family_finance_pro_v9', 'family_finance_pro_v8', 'family_finance_pro_v7', 'family_finance_pro_v6'].forEach(function(k) {
                 try { localStorage.removeItem(k); } catch (e) {}
             });
             state = getDefaultDb();
@@ -10770,6 +10885,7 @@
             state.budgetCutovers = [];
             state.monthlyLimitOverrides = {};
             state.deletedTxIds = [];
+            state.deletedNotifIds = [];
             state.pendingSyncCount = 1;
             state.localUnsyncedTxIds = [];
             state.localUnsyncedDeletedTxIds = [];
@@ -10781,6 +10897,7 @@
         }
 
         async function clearPwaCache() {
+            showToast('🧹 Сбрасываю кэш и загружаю свежую версию...');
             try {
                 if ('caches' in window) {
                     const names = await caches.keys();
@@ -10790,11 +10907,21 @@
                     const regs = await navigator.serviceWorker.getRegistrations();
                     await Promise.all(regs.map(function(r) { return r.unregister(); }));
                 }
-                showToast('🧹 Кэш очищен! Перезагружаю...');
-                setTimeout(function() { window.location.reload(true); }, 900);
-            } catch (e) {
-                window.location.reload();
-            }
+                // Принудительно обновляем HTTP-кэш Safari для index.html и корня сайта
+                await Promise.all([
+                    fetch(window.location.pathname, { cache: 'reload' }).catch(function() {}),
+                    fetch('./index.html', { cache: 'reload' }).catch(function() {})
+                ]);
+            } catch (e) {}
+            setTimeout(function() {
+                try {
+                    const u = new URL(window.location.href);
+                    u.searchParams.set('upd', String(Date.now()));
+                    window.location.replace(u.toString());
+                } catch (e) {
+                    window.location.reload();
+                }
+            }, 500);
         }
 
         // Вечная автосинхронизация: при появлении сети, открытии, возврате из фона и каждые 30 сек
