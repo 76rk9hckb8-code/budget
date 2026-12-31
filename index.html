@@ -9,7 +9,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>Family Finance Pro v17.8</title>
+    <title>Family Finance Pro v17.9</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -1103,7 +1103,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v17.8</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v17.9</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1290,7 +1290,7 @@
                     <span class="section-title" style="white-space:nowrap;">Лимиты периода</span>
                     <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
                         <button type="button" class="section-link" style="white-space:nowrap; font-size:11.5px; padding:4px 7px; border-radius:8px; background:var(--bg-subtle);" onclick="openLimitHistoryModal()">🕘 История</button>
-                        <button type="button" class="section-link" style="white-space:nowrap; font-size:11.5px; padding:4px 7px; border-radius:8px; background:var(--bg-subtle);" onclick="openRebalanceModal()">⚖️ Выровнять</button>
+                        <button type="button" class="section-link" style="white-space:nowrap; font-size:11.5px; padding:4px 7px; border-radius:8px; background:var(--bg-subtle);" onclick="openRebalanceModal('analytics')">⚖️ Выровнять</button>
                         <button type="button" class="section-link" style="white-space:nowrap; font-size:11.5px; padding:4px 7px; border-radius:8px; background:var(--bg-subtle);" onclick="openCategoriesModal()">⚙ Категории</button>
                     </div>
                 </div>
@@ -1579,7 +1579,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v17.8</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v17.9</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -2269,8 +2269,10 @@
                 <span>⚖️ Выравнивание лимитов</span>
                 <button type="button" class="btn-text" onclick="closeModal('modal-rebalance')">Закрыть</button>
             </div>
+            <input type="hidden" id="rebalancePeriodKeyField" value="">
+            <div id="rebalancePeriodBadge" style="display:inline-block; margin-bottom:9px; padding:4px 9px; border-radius:9px; font-size:11.5px; font-weight:800; background:rgba(20,184,166,0.14); color:var(--accent);">📅 Период</div>
             <p style="font-size:12px; color:var(--text-secondary); line-height:1.45; margin-bottom:10px;">
-                Нужно, если до конца месяца больше не будет поступлений и требуется ужать лимиты <strong>только на текущий месяц</strong> под остаток на картах и в наличных (базовые лимиты на следующий месяц не изменятся).
+                Меняет лимиты <strong>только для выбранного периода</strong> (базовые лимиты категорий на другие периоды не изменятся).
             </p>
             <div id="rebalanceContextInfo" style="background:var(--bg-subtle); padding:9px 11px; border-radius:12px; font-size:11.5px; color:var(--text-secondary); line-height:1.45; margin-bottom:10px;"></div>
             <div class="form-group">
@@ -3194,6 +3196,8 @@
         function getBudgetPeriodByKey(pKey) {
             const keyStr = String(pKey || '');
             if (!keyStr || keyStr === 'all') return null;
+            const now = new Date();
+            const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
             if (keyStr.indexOf('custom_') === 0 || keyStr.indexOf('per_') === 0) {
                 const prefixLen = keyStr.indexOf('custom_') === 0 ? 7 : 4;
                 const rest = keyStr.slice(prefixLen).split('_');
@@ -3203,12 +3207,18 @@
                     if (sDt && eDt) {
                         const sMid = new Date(sDt.getFullYear(), sDt.getMonth(), sDt.getDate());
                         const eMid = new Date(eDt.getFullYear(), eDt.getMonth(), eDt.getDate());
-                        const lbl = formatShortDateRu(sDt) + ' — ' + formatShortDateRu(eDt);
+                        const daysTotal = Math.max(1, Math.round((eMid.getTime() - sMid.getTime()) / 86400000) + 1);
+                        const elapsedDays = Math.round((todayMid.getTime() - sMid.getTime()) / 86400000) + 1;
+                        const fullLbl = formatPeriodRangeLabel(sDt, eDt);
+                        const shortLbl = formatShortDateRu(sDt) + ' — ' + formatShortDateRu(eDt);
                         return {
                             key: keyStr, mode: 'custom', year: sDt.getFullYear(), month0: sDt.getMonth(),
-                            start: sDt, end: eDt, startMs: sDt.getTime(), endMs: eDt.getTime(),
-                            daysTotal: Math.max(1, Math.round((eMid.getTime() - sMid.getTime()) / 86400000) + 1),
-                            label: lbl, shortLabel: lbl
+                            start: sDt, end: eDt, startYmd: rest[0], endYmd: rest[1],
+                            startMs: sDt.getTime(), endMs: eDt.getTime(),
+                            daysTotal: daysTotal,
+                            dayIndex: Math.min(daysTotal, Math.max(1, elapsedDays)),
+                            daysRemaining: Math.max(1, Math.round((eMid.getTime() - todayMid.getTime()) / 86400000) + 1),
+                            label: fullLbl, shortLabel: shortLbl
                         };
                     }
                 }
@@ -3220,7 +3230,13 @@
                 const m = parseInt(parts[1], 10);
                 if (y && m) {
                     const mode = (state.safeSpendMode === 'payday') ? 'payday' : 'month';
-                    return buildStandardBudgetPeriod(y, m - 1, mode, state.payday, state.budgetCutovers);
+                    const p = buildStandardBudgetPeriod(y, m - 1, mode, state.payday, state.budgetCutovers);
+                    const sMid = new Date(p.start.getFullYear(), p.start.getMonth(), p.start.getDate());
+                    const eMid = new Date(p.end.getFullYear(), p.end.getMonth(), p.end.getDate());
+                    const elapsedDays = Math.round((todayMid.getTime() - sMid.getTime()) / 86400000) + 1;
+                    p.dayIndex = Math.min(p.daysTotal, Math.max(1, elapsedDays));
+                    p.daysRemaining = Math.max(1, Math.round((eMid.getTime() - todayMid.getTime()) / 86400000) + 1);
+                    return p;
                 }
             }
             return getBudgetPeriod(0);
@@ -5061,7 +5077,7 @@
             } else if (actionType === 'close_month') {
                 openCloseMonthModal(param);
             } else if (actionType === 'rebalance') {
-                openRebalanceModal();
+                openRebalanceModal('current');
             } else if (actionType === 'analytics_charts') {
                 openAnalyticsChartsTab();
             }
@@ -7025,12 +7041,35 @@
             return computePeriodSpentMap(currentBudgetPeriod());
         }
 
-        function openRebalanceModal() {
-            const mKey = currentMonthKey();
-            const spentMap = getCurrentMonthSpentByCatMap();
+        function getRebalanceTargetPeriod() {
+            const inp = document.getElementById('rebalancePeriodKeyField');
+            const pKey = inp ? String(inp.value || '').trim() : '';
+            if (pKey) {
+                const bp = getBudgetPeriodByKey(pKey);
+                if (bp) return bp;
+            }
+            return currentBudgetPeriod();
+        }
+
+        function openRebalanceModal(targetMode) {
+            const analyticsView = document.getElementById('view-analytics');
+            const useAnalytics = targetMode === 'analytics'
+                || (targetMode !== 'current' && analyticsView && analyticsView.classList.contains('active'));
+            const targetPeriod = useAnalytics ? getBudgetPeriod(analyticsMonthOffset) : currentBudgetPeriod();
+            const mKey = targetPeriod.key;
+            const isCurrentP = mKey === currentMonthKey();
+
+            const keyField = document.getElementById('rebalancePeriodKeyField');
+            if (keyField) keyField.value = mKey;
+            const badgeEl = document.getElementById('rebalancePeriodBadge');
+            if (badgeEl) {
+                badgeEl.innerText = '📅 ' + targetPeriod.label + (isCurrentP ? ' • текущий' : '');
+            }
+
+            const spentMap = computePeriodSpentMap(targetPeriod);
             const pool = getCardsAndCashPool();
             const poolBal = pool.total;
-            const unpaidOblig = getUnpaidRemindersForPeriod(currentBudgetPeriod()).reduce(function(s, x) { return s + Number(x.amount || 0); }, 0)
+            const unpaidOblig = getUnpaidRemindersForPeriod(targetPeriod).reduce(function(s, x) { return s + Number(x.amount || 0); }, 0)
                 + (state.autoOps || []).filter(function(op) { return op.active && op.type === 'expense' && op.lastExecutedMonthKey !== mKey; }).reduce(function(s, x) { return s + Number(x.amount || 0); }, 0);
             const suggestedBudget = Math.max(0, Math.round(poolBal - unpaidOblig));
             const totalSpent = state.categories.reduce(function(s, c) { return s + (spentMap[c.name] || 0); }, 0);
@@ -7043,7 +7082,7 @@
                 'Карты и наличные: <strong>' + formatMoney(poolBal) + '</strong>'
                 + ' • Обязат. платежи: <strong>' + formatMoney(unpaidOblig) + '</strong><br>'
                 + '<span style="font-size:10.5px; color:var(--text-muted);">' + poolNames + '</span><br>'
-                + 'Уже потрачено по категориям в этом мес.: <strong>' + formatMoney(totalSpent) + '</strong>';
+                + 'Потрачено за период <strong>' + escapeHtmlSimple(targetPeriod.shortLabel) + '</strong>: <strong>' + formatMoney(totalSpent) + '</strong>';
 
             const aiBox = document.getElementById('rebalanceAiSummary');
             aiBox.style.display = 'none';
@@ -7052,13 +7091,14 @@
             const hasAnyOverride = state.categories.some(function(c) { return hasMonthLimitOverride(c.id, mKey); });
             document.getElementById('resetRebalanceBtn').style.display = hasAnyOverride ? 'block' : 'none';
 
-            renderRebalanceList(spentMap, null);
+            renderRebalanceList(spentMap, null, targetPeriod);
             openModal('modal-rebalance');
         }
 
-        function renderRebalanceList(spentMap, reasonsMap) {
-            const mKey = currentMonthKey();
-            const map = spentMap || getCurrentMonthSpentByCatMap();
+        function renderRebalanceList(spentMap, reasonsMap, targetPeriodOpt) {
+            const targetPeriod = targetPeriodOpt || getRebalanceTargetPeriod();
+            const mKey = targetPeriod.key;
+            const map = spentMap || computePeriodSpentMap(targetPeriod);
             const rMap = reasonsMap || {};
             document.getElementById('rebalanceItemsList').innerHTML = state.categories.map(function(c) {
                 const spent = Math.round(map[c.name] || 0);
@@ -7092,14 +7132,15 @@
                 ? ('<span style="color:var(--income); font-weight:700;">✅ укладывается в бюджет (запас +' + formatMoney(diff) + ')</span>')
                 : ('<span style="color:var(--expense); font-weight:700;">выше карт и наличных на ' + formatMoney(Math.abs(diff)) + ' — нажмите «Пропорционально» или «Совет ИИ»</span>');
             document.getElementById('rebalanceTotalsBox').innerHTML =
-                '<div>План по категориям на месяц: <strong>' + formatMoney(totalNewLim) + '</strong> (потрачено ' + formatMoney(totalSpent) + ')</div>'
-                + '<div>Остаток по лимитам до конца мес.: <strong>' + formatMoney(totalRem) + '</strong></div>'
+                '<div>План по категориям на период: <strong>' + formatMoney(totalNewLim) + '</strong> (потрачено ' + formatMoney(totalSpent) + ')</div>'
+                + '<div>Остаток по лимитам периода: <strong>' + formatMoney(totalRem) + '</strong></div>'
                 + '<div style="margin-top:3px;">Сверка с картами и наличными: ' + diffStr + '</div>';
         }
 
         function applyProportionalRebalance() {
             const avail = Math.max(0, Math.round(parseFloat(document.getElementById('rebalanceBudgetInput').value) || 0));
-            const spentMap = getCurrentMonthSpentByCatMap();
+            const targetPeriod = getRebalanceTargetPeriod();
+            const spentMap = computePeriodSpentMap(targetPeriod);
 
             const items = state.categories.map(function(c) {
                 return {
@@ -7114,11 +7155,9 @@
 
             const results = {};
             if (avail >= sumBaseRem) {
-                // Денег хватает на все базовые лимиты
                 items.forEach(function(it) { results[it.id] = Math.max(it.base, it.spent); });
                 showToast('✅ Денег на карте хватает на все базовые лимиты!');
             } else {
-                // Итеративное пропорциональное выравнивание с гарантией newLimit >= spent
                 const targetTotal = totalSpent + avail;
                 const locked = {};
                 let changed = true;
@@ -7185,8 +7224,9 @@
             aiBox.style.display = 'block';
             aiBox.innerHTML = '🤖 Gemini анализирует ваши траты, приоритеты категорий и остаток бюджета...';
 
-            const spentMap = getCurrentMonthSpentByCatMap();
-            const daysLeft = currentBudgetPeriod().daysRemaining;
+            const targetPeriod = getRebalanceTargetPeriod();
+            const spentMap = computePeriodSpentMap(targetPeriod);
+            const daysLeft = targetPeriod.daysRemaining || 1;
             const catsPayload = state.categories.map(function(c) {
                 return {
                     id: c.id,
@@ -7198,9 +7238,9 @@
             });
 
             try {
-                const prompt = 'Пользователь начал учёт не с дня зарплаты и хочет выровнять лимиты ТОЛЬКО на текущий месяц под остаток свободных денег на карте.'
-                    + ' Осталось дней в месяце: ' + daysLeft + '.'
-                    + ' Свободный бюджет на карте на остаток месяца (сверх уже потраченного): ' + avail + ' ₽.'
+                const prompt = 'Пользователь хочет выровнять лимиты ТОЛЬКО для выбранного периода (' + targetPeriod.label + ') под остаток свободных денег на карте.'
+                    + ' Осталось дней в периоде: ' + daysLeft + '.'
+                    + ' Свободный бюджет на карте на остаток периода (сверх уже потраченного): ' + avail + ' ₽.'
                     + ' Категории: ' + JSON.stringify(catsPayload) + '.'
                     + ' ПРАВИЛА: 1) Для каждой категории newLimit обязан быть >= spentThisMonth и <= baseLimit (кроме случая, если spentThisMonth уже > baseLimit — тогда newLimit = spentThisMonth).'
                     + ' 2) Сумма оставшихся трат sum(newLimit - spentThisMonth) должна быть <= ' + avail + ' ₽ и максимально близка к этой сумме.'
@@ -7218,12 +7258,12 @@
                     }
                 });
 
-                renderRebalanceList(spentMap, reasonsMap);
+                renderRebalanceList(spentMap, reasonsMap, targetPeriod);
                 document.querySelectorAll('.reb-lim-inp').forEach(function(inp) {
                     const cid = inp.getAttribute('data-cid');
                     if (aiLimitsMap[cid] !== undefined) inp.value = aiLimitsMap[cid] > 0 ? aiLimitsMap[cid] : '';
                 });
-                aiBox.innerHTML = '<strong>🤖 Совет Gemini:</strong> ' + escapeHtmlSimple(ai.summary || 'Лимиты оптимизированы под текущий остаток карты с учётом приоритетов.');
+                aiBox.innerHTML = '<strong>🤖 Совет Gemini:</strong> ' + escapeHtmlSimple(ai.summary || 'Лимиты оптимизированы под остаток карты с учётом приоритетов.');
                 updateRebalanceTotals();
             } catch (e) {
                 aiBox.innerHTML = '<span style="color:var(--expense);">⚠️ Не удалось связаться с Gemini (' + escapeHtmlSimple(e.message) + '). Применено пропорциональное выравнивание.</span>';
@@ -7232,7 +7272,8 @@
         }
 
         function saveRebalancedMonthLimits() {
-            const mKey = currentMonthKey();
+            const targetPeriod = getRebalanceTargetPeriod();
+            const mKey = targetPeriod.key;
             if (!state.monthlyLimitOverrides || typeof state.monthlyLimitOverrides !== 'object') {
                 state.monthlyLimitOverrides = {};
             }
@@ -7257,11 +7298,12 @@
             }
             saveState(true);
             closeModal('modal-rebalance');
-            showToast('⚖️ Лимиты на текущий месяц выровнены!');
+            showToast('⚖️ Лимиты на «' + targetPeriod.shortLabel + '» выровнены!');
         }
 
         function resetRebalancedMonthLimits() {
-            const mKey = currentMonthKey();
+            const targetPeriod = getRebalanceTargetPeriod();
+            const mKey = targetPeriod.key;
             if (state.monthlyLimitOverrides && state.monthlyLimitOverrides[mKey]) {
                 const ov = state.monthlyLimitOverrides[mKey];
                 state.categories.forEach(function(c) {
@@ -7273,10 +7315,10 @@
             }
             saveState(true);
             closeModal('modal-rebalance');
-            showToast('↩️ Возвращены базовые лимиты месяца');
+            showToast('↩️ Возвращены базовые лимиты для «' + targetPeriod.shortLabel + '»');
         }
 
-        function openLimitHistoryModal(catIdFilter) {
+                function openLimitHistoryModal(catIdFilter) {
             haptic();
             const sel = document.getElementById('limitHistoryCatFilter');
             if (sel) {
