@@ -9,7 +9,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>Family Finance Pro v17.5</title>
+    <title>Family Finance Pro v17.6</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -1103,7 +1103,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v17.5</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v17.6</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1269,14 +1269,14 @@
             </div>
 
             <div id="analytics-sub-charts">
-                <!-- 1. Переключатель месяца + Кольцевая диаграмма -->
+                <!-- 1. Переключатель периода + Кольцевая диаграмма -->
                 <div class="card">
-                    <div class="month-nav" style="gap:6px;">
+                    <div class="month-nav" style="gap:8px; margin-bottom:8px;">
                         <button type="button" class="month-nav-btn" onclick="shiftAnalyticsMonth(-1)">‹</button>
                         <div style="flex:1; min-width:0; text-align:center;">
                             <div id="analyticsMonthLabel" style="font-size:14.5px; font-weight:800; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Декабрь 2026</div>
+                            <div id="analyticsPeriodSub" style="font-size:11px; color:var(--text-secondary); font-weight:600; margin-top:2px;"></div>
                         </div>
-                        <button type="button" class="chip-btn selected" style="padding:6px 9px; font-size:11.5px; flex-shrink:0;" onclick="openSafeSpendModal()">+ Период</button>
                         <button type="button" class="month-nav-btn" onclick="shiftAnalyticsMonth(1)">›</button>
                     </div>
                     <div id="analyticsSavedPeriodsBar" style="display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin-bottom:8px; scrollbar-width:none;"></div>
@@ -1284,12 +1284,12 @@
                 </div>
 
                 <!-- 2. Лимиты месяца и правила переноса -->
-                <div class="section-header">
-                    <span class="section-title">Лимиты периода</span>
-                    <div style="display:flex; gap:6px; align-items:center;">
-                        <button type="button" class="section-link" onclick="openLimitHistoryModal()">🕘 История</button>
-                        <button type="button" class="section-link" onclick="openRebalanceModal()">⚖️ Выровнять</button>
-                        <button type="button" class="section-link" onclick="openCategoriesModal()">⚙ Категории</button>
+                <div class="section-header" style="flex-wrap:wrap; gap:6px;">
+                    <span class="section-title" style="white-space:nowrap;">Лимиты периода</span>
+                    <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+                        <button type="button" class="section-link" style="white-space:nowrap; font-size:11.5px; padding:4px 7px; border-radius:8px; background:var(--bg-subtle);" onclick="openLimitHistoryModal()">🕘 История</button>
+                        <button type="button" class="section-link" style="white-space:nowrap; font-size:11.5px; padding:4px 7px; border-radius:8px; background:var(--bg-subtle);" onclick="openRebalanceModal()">⚖️ Выровнять</button>
+                        <button type="button" class="section-link" style="white-space:nowrap; font-size:11.5px; padding:4px 7px; border-radius:8px; background:var(--bg-subtle);" onclick="openCategoriesModal()">⚙ Категории</button>
                     </div>
                 </div>
                 <div class="card" id="categoryLimitsCard">
@@ -1577,7 +1577,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v17.5</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v17.6</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -2857,6 +2857,21 @@
             return dt.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
         }
 
+        function formatPeriodRangeLabel(startDt, endDt) {
+            const s = startDt instanceof Date ? startDt : new Date(startDt);
+            const e = endDt instanceof Date ? endDt : new Date(endDt);
+            const sy = s.getFullYear();
+            const ey = e.getFullYear();
+            if (s.getDate() === 1 && sy === ey && s.getMonth() === e.getMonth() && e.getDate() === daysInYM(ey, e.getMonth())) {
+                const rawM = s.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+                return rawM.charAt(0).toUpperCase() + rawM.slice(1);
+            }
+            if (sy !== ey) {
+                return formatShortDateRu(s) + ' ' + sy + ' — ' + formatShortDateRu(e) + ' ' + ey;
+            }
+            return formatShortDateRu(s) + ' — ' + formatShortDateRu(e) + ' ' + ey;
+        }
+
         function toLocalDateInputValue(d) {
             const dt = (d instanceof Date && !isNaN(d.getTime())) ? d : new Date();
             const y = dt.getFullYear();
@@ -2960,31 +2975,65 @@
 
             let period;
             if (mode === 'custom') {
-                const savedList = Array.isArray(state.savedPeriods) ? state.savedPeriods : [];
+                const rawSaved = Array.isArray(state.savedPeriods) ? state.savedPeriods : [];
+                const savedList = rawSaved.length > 0 ? rawSaved : [{
+                    id: 'per_' + (state.customPeriodStart || toLocalDateInputValue(new Date(now.getFullYear(), now.getMonth(), 1))) + '_' + (state.customPeriodEnd || toLocalDateInputValue(new Date(now.getFullYear(), now.getMonth() + 1, 0))),
+                    startYmd: state.customPeriodStart || toLocalDateInputValue(new Date(now.getFullYear(), now.getMonth(), 1)),
+                    endYmd: state.customPeriodEnd || toLocalDateInputValue(new Date(now.getFullYear(), now.getMonth() + 1, 0))
+                }];
                 let activeIdx = savedList.findIndex(function(p) { return p && p.id === state.activePeriodId; });
-                if (activeIdx === -1 && savedList.length > 0) activeIdx = savedList.length - 1;
+                if (activeIdx === -1) activeIdx = savedList.length - 1;
 
+                const targetIdx = activeIdx + off;
                 let pStart;
                 let pEnd;
                 let key;
-                if (savedList.length > 0) {
-                    const idx = Math.max(0, Math.min(savedList.length - 1, activeIdx + off));
-                    const sp = savedList[idx];
+                let isSavedPeriod = false;
+
+                if (targetIdx >= 0 && targetIdx < savedList.length) {
+                    const sp = savedList[targetIdx];
                     pStart = parseYmdLocal(sp.startYmd, false) || new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
                     pEnd = parseYmdLocal(sp.endYmd, true) || new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
                     key = sp.id || ('per_' + sp.startYmd + '_' + sp.endYmd);
+                    isSavedPeriod = rawSaved.length > 0;
+                } else if (targetIdx < 0) {
+                    const stepsBack = -targetIdx;
+                    const firstSp = savedList[0];
+                    const firstStart = parseYmdLocal(firstSp.startYmd, false) || new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+                    const dayBefore = new Date(firstStart.getFullYear(), firstStart.getMonth(), firstStart.getDate() - 1);
+                    if (stepsBack === 1) {
+                        pStart = new Date(dayBefore.getFullYear(), dayBefore.getMonth(), 1, 0, 0, 0, 0);
+                        pEnd = new Date(dayBefore.getFullYear(), dayBefore.getMonth(), dayBefore.getDate(), 23, 59, 59, 999);
+                    } else {
+                        const ym = addMonthsYM(dayBefore.getFullYear(), dayBefore.getMonth(), -(stepsBack - 1));
+                        pStart = new Date(ym.y, ym.m0, 1, 0, 0, 0, 0);
+                        pEnd = new Date(ym.y, ym.m0, daysInYM(ym.y, ym.m0), 23, 59, 59, 999);
+                    }
+                    key = 'per_' + toLocalDateInputValue(pStart) + '_' + toLocalDateInputValue(pEnd);
                 } else {
-                    pStart = parseYmdLocal(state.customPeriodStart, false) || new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
-                    pEnd = parseYmdLocal(state.customPeriodEnd, true) || new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+                    const stepsFwd = targetIdx - (savedList.length - 1);
+                    const lastSp = savedList[savedList.length - 1];
+                    const lastEnd = parseYmdLocal(lastSp.endYmd, true) || new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+                    const dayAfter = new Date(lastEnd.getFullYear(), lastEnd.getMonth(), lastEnd.getDate() + 1);
+                    if (stepsFwd === 1) {
+                        pStart = new Date(dayAfter.getFullYear(), dayAfter.getMonth(), dayAfter.getDate(), 0, 0, 0, 0);
+                        pEnd = new Date(dayAfter.getFullYear(), dayAfter.getMonth(), daysInYM(dayAfter.getFullYear(), dayAfter.getMonth()), 23, 59, 59, 999);
+                    } else {
+                        const ym = addMonthsYM(dayAfter.getFullYear(), dayAfter.getMonth(), stepsFwd - 1);
+                        pStart = new Date(ym.y, ym.m0, 1, 0, 0, 0, 0);
+                        pEnd = new Date(ym.y, ym.m0, daysInYM(ym.y, ym.m0), 23, 59, 59, 999);
+                    }
                     key = 'per_' + toLocalDateInputValue(pStart) + '_' + toLocalDateInputValue(pEnd);
                 }
+
                 if (pEnd.getTime() < pStart.getTime()) {
                     pEnd = new Date(pStart.getFullYear(), pStart.getMonth() + 1, pStart.getDate() - 1, 23, 59, 59, 999);
                 }
                 const baseStartMid = new Date(pStart.getFullYear(), pStart.getMonth(), pStart.getDate());
                 const baseEndMid = new Date(pEnd.getFullYear(), pEnd.getMonth(), pEnd.getDate());
                 const spanDays = Math.max(1, Math.round((baseEndMid.getTime() - baseStartMid.getTime()) / 86400000) + 1);
-                const lbl = formatShortDateRu(pStart) + ' — ' + formatShortDateRu(pEnd);
+                const fullLbl = formatPeriodRangeLabel(pStart, pEnd);
+                const shortLbl = formatShortDateRu(pStart) + ' — ' + formatShortDateRu(pEnd);
                 period = {
                     key: key,
                     mode: 'custom',
@@ -2992,12 +3041,15 @@
                     month0: pStart.getMonth(),
                     start: pStart,
                     end: pEnd,
+                    startYmd: toLocalDateInputValue(pStart),
+                    endYmd: toLocalDateInputValue(pEnd),
                     startMs: pStart.getTime(),
                     endMs: pEnd.getTime(),
                     natEnd: pEnd,
                     daysTotal: spanDays,
-                    label: lbl,
-                    shortLabel: lbl,
+                    label: fullLbl,
+                    shortLabel: shortLbl,
+                    isSaved: isSavedPeriod,
                     isEarlyStart: false,
                     isEarlyClosed: false,
                     activeCutover: null
@@ -5125,28 +5177,65 @@
             renderAnalyticsView();
         }
 
+        function resetAnalyticsMonthOffset() {
+            analyticsMonthOffset = 0;
+            renderAnalyticsView();
+        }
+
+        function saveViewedPeriodToSaved(startYmd, endYmd) {
+            if (!startYmd || !endYmd || endYmd < startYmd) return;
+            if (!Array.isArray(state.savedPeriods)) state.savedPeriods = [];
+            const pid = 'per_' + startYmd + '_' + endYmd;
+            state.deletedEntityIds = (state.deletedEntityIds || []).filter(function(x) { return x !== pid; });
+            if (!state.savedPeriods.some(function(p) { return p && p.id === pid; })) {
+                state.savedPeriods.push({ id: pid, startYmd: startYmd, endYmd: endYmd });
+                state.savedPeriods.sort(function(a, b) { return String(a.startYmd).localeCompare(String(b.startYmd)); });
+            }
+            if (state.safeSpendMode === 'custom') {
+                const actIdx = state.savedPeriods.findIndex(function(p) { return p && p.id === state.activePeriodId; });
+                const newIdx = state.savedPeriods.findIndex(function(p) { return p && p.id === pid; });
+                if (actIdx !== -1 && newIdx !== -1) {
+                    analyticsMonthOffset = newIdx - actIdx;
+                }
+            }
+            saveState(true);
+            showToast('💾 Период сохранён');
+        }
+
         function renderAnalyticsView() {
             const now = new Date();
             const selectedPeriod = getBudgetPeriod(analyticsMonthOffset);
             const selectedMKey = selectedPeriod.key;
             document.getElementById('analyticsMonthLabel').innerText = selectedPeriod.label;
+
+            const subEl = document.getElementById('analyticsPeriodSub');
+            if (subEl) {
+                if (analyticsMonthOffset === 0) {
+                    subEl.innerHTML = 'Активный период • ' + selectedPeriod.daysTotal + ' дн.';
+                } else {
+                    subEl.innerHTML = 'Просмотр периода (' + selectedPeriod.daysTotal + ' дн.) • <button type="button" class="btn-text" style="padding:0; font-size:11px;" onclick="resetAnalyticsMonthOffset()">↩ К текущему</button>';
+                }
+            }
+
             const spBar = document.getElementById('analyticsSavedPeriodsBar');
             if (spBar) {
                 const spList = Array.isArray(state.savedPeriods) ? state.savedPeriods : [];
-                if (spList.length > 0) {
-                    spBar.style.display = 'flex';
-                    spBar.innerHTML = spList.map(function(p) {
-                        const sDt = parseYmdLocal(p.startYmd, false);
-                        const eDt = parseYmdLocal(p.endYmd, true);
-                        const lbl = (sDt && eDt) ? (formatShortDateRu(sDt) + ' — ' + formatShortDateRu(eDt)) : (p.startYmd + ' — ' + p.endYmd);
-                        const isAct = (state.safeSpendMode === 'custom' && p.id === selectedPeriod.key);
-                        const encId = encodeURIComponent(p.id);
-                        return '<button type="button" class="chip-btn' + (isAct ? ' selected' : '') + '" onclick="selectSavedPeriod(decodeURIComponent(\'' + encId + '\'))">' + escapeHtmlSimple(lbl) + '</button>';
-                    }).join('');
-                } else {
-                    spBar.style.display = 'none';
-                    spBar.innerHTML = '';
+                const chips = ['<button type="button" class="chip-btn" style="border-style:dashed; color:var(--accent); border-color:var(--accent);" onclick="openSafeSpendModal()">+ Период</button>'];
+                spList.forEach(function(p) {
+                    const sDt = parseYmdLocal(p.startYmd, false);
+                    const eDt = parseYmdLocal(p.endYmd, true);
+                    const lbl = (sDt && eDt) ? (formatShortDateRu(sDt) + ' — ' + formatShortDateRu(eDt)) : (p.startYmd + ' — ' + p.endYmd);
+                    const isAct = (state.safeSpendMode === 'custom' && p.id === selectedPeriod.key);
+                    const encId = encodeURIComponent(p.id);
+                    chips.push('<button type="button" class="chip-btn' + (isAct ? ' selected' : '') + '" onclick="selectSavedPeriod(decodeURIComponent(\'' + encId + '\'))">' + escapeHtmlSimple(lbl) + '</button>');
+                });
+                if (state.safeSpendMode === 'custom' && !selectedPeriod.isSaved && selectedPeriod.startYmd && selectedPeriod.endYmd) {
+                    const encS = encodeURIComponent(selectedPeriod.startYmd);
+                    const encE = encodeURIComponent(selectedPeriod.endYmd);
+                    chips.push('<button type="button" class="chip-btn selected" onclick="saveViewedPeriodToSaved(decodeURIComponent(\'' + encS + '\'), decodeURIComponent(\'' + encE + '\'))">💾 Сохранить этот</button>');
                 }
+                spBar.style.display = 'flex';
+                spBar.innerHTML = chips.join('');
             }
 
             const mTxs = getPeriodTxs(selectedPeriod).filter(function(t) {
@@ -5168,7 +5257,13 @@
             }).sort(function(a, b) { return b.val - a.val; });
 
             if (totalExp <= 0) {
-                donutEl.innerHTML = '<div style="font-size:13px; color:var(--text-muted); padding:16px 0;">За этот месяц расходов пока нет</div>';
+                const prevCheckP = getBudgetPeriod(analyticsMonthOffset - 1);
+                const prevCheckExp = getPeriodTxs(prevCheckP).filter(function(t) { return t.type === 'expense' && !isTransferTx(t); })
+                    .reduce(function(acc, t) { return acc + Number(t.amount || 0); }, 0);
+                const prevHintHtml = prevCheckExp > 0
+                    ? '<div style="margin-top:8px;"><button type="button" class="chip-btn" onclick="shiftAnalyticsMonth(-1)">‹ Посмотреть ' + escapeHtmlSimple(prevCheckP.label) + ' (' + formatMoney(prevCheckExp) + ')</button></div>'
+                    : '';
+                donutEl.innerHTML = '<div style="text-align:center; font-size:13px; color:var(--text-muted); padding:14px 0;">За период <strong>' + escapeHtmlSimple(selectedPeriod.label) + '</strong> расходов пока нет' + prevHintHtml + '</div>';
             } else {
                 const r = 46;
                 const circ = 2 * Math.PI * r;
@@ -5225,7 +5320,8 @@
                 });
                 if (inc > maxBar) maxBar = inc;
                 if (exp > maxBar) maxBar = exp;
-                const bLbl = bp.mode === 'month'
+                const isFullCalM = bp.start.getDate() === 1 && bp.start.getMonth() === bp.end.getMonth() && bp.end.getDate() === daysInYM(bp.end.getFullYear(), bp.end.getMonth());
+                const bLbl = isFullCalM
                     ? new Date(bp.year, bp.month0, 1).toLocaleDateString('ru-RU', { month: 'short' }).replace('.', '')
                     : formatShortDateRu(bp.start);
                 monthsData.push({ label: bLbl, inc: inc, exp: exp });
@@ -5469,6 +5565,9 @@
                 regPeriodKey(currentBudgetPeriod().key);
                 regPeriodKey(getBudgetPeriod(analyticsMonthOffset).key);
                 regPeriodKey(getBudgetPeriod(-1).key);
+                (state.savedPeriods || []).forEach(function(sp) {
+                    if (sp && sp.id) regPeriodKey(sp.id);
+                });
                 state.transactions.forEach(function(t) {
                     const pk = monthKeyFromDate(t.date);
                     regPeriodKey(pk);
@@ -6305,8 +6404,11 @@
             const prevP = getBudgetPeriod(-1);
 
             const sel = document.getElementById('closeMonthPeriodSelect');
-            sel.innerHTML = '<option value="' + escapeHtmlSimple(curP.key) + '">Текущий: ' + escapeHtmlSimple(curP.label) + '</option>'
-                + '<option value="' + escapeHtmlSimple(prevP.key) + '">Прошлый: ' + escapeHtmlSimple(prevP.label) + '</option>';
+            const cmOpts = ['<option value="' + escapeHtmlSimple(curP.key) + '">Текущий: ' + escapeHtmlSimple(curP.label) + '</option>'];
+            if (prevP && prevP.key !== curP.key) {
+                cmOpts.push('<option value="' + escapeHtmlSimple(prevP.key) + '">Прошлый: ' + escapeHtmlSimple(prevP.label) + '</option>');
+            }
+            sel.innerHTML = cmOpts.join('');
             if (curP.dayIndex <= 5 && !(state.closedMonthKeys || []).includes(prevP.key)) {
                 sel.value = prevP.key;
             }
