@@ -9,7 +9,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>Family Finance Pro v17.6</title>
+    <title>Family Finance Pro v17.7</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -1103,7 +1103,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v17.6</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v17.7</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1280,6 +1280,7 @@
                         <button type="button" class="month-nav-btn" onclick="shiftAnalyticsMonth(1)">›</button>
                     </div>
                     <div id="analyticsSavedPeriodsBar" style="display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin-bottom:8px; scrollbar-width:none;"></div>
+                    <div id="analyticsSavePeriodWrap" style="display:none; margin-bottom:10px;"></div>
                     <div id="donutChartContainer" class="donut-wrap"></div>
                 </div>
 
@@ -1577,7 +1578,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v17.6</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v17.7</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -2517,6 +2518,28 @@
         </div>
     </div>
 
+
+    <!-- 15e. Контекстное меню сохранённого периода (удержание, v17.7) -->
+    <div id="modal-period-context" class="modal-backdrop" onclick="closeModalOnBg(event, 'modal-period-context')">
+        <div class="bottom-sheet">
+            <div class="sheet-handle"></div>
+            <div class="sheet-title">
+                <span>📅 Действия с периодом</span>
+                <button type="button" class="btn-text" onclick="closeModal('modal-period-context')">Закрыть</button>
+            </div>
+            <input type="hidden" id="ctxPeriodIdField" value="">
+            <div id="ctxPeriodPreviewBox" class="tx-ctx-preview"></div>
+            <button type="button" class="tx-ctx-btn" onclick="selectContextPeriod()">
+                <span>✓ Выбрать этот период</span>
+                <span style="font-size:12px; color:var(--accent);">Активный</span>
+            </button>
+            <button type="button" class="tx-ctx-btn danger" onclick="deleteContextPeriod()">
+                <span>🗑️ Удалить период</span>
+                <span style="font-size:12px;">✕</span>
+            </button>
+        </div>
+    </div>
+
     <!-- 16. Уведомления (с удалением по одному и полной очисткой) -->
     <div id="modal-notifs" class="modal-backdrop" onclick="closeModalOnBg(event, 'modal-notifs')">
         <div class="bottom-sheet">
@@ -2815,6 +2838,10 @@
         let isDraggingAccount = false;
         let txLongPressTimer = null;
         let txLongPressTriggered = false;
+        let periodLongPressTimer = null;
+        let periodLongPressTriggered = false;
+        let periodTouchStartX = 0;
+        let periodTouchStartY = 0;
         let txTouchStartY = 0;
         let lastVoiceParsed = [];
         let lastDeletedTx = null;
@@ -4083,6 +4110,77 @@
             showToast('🗑️ Период удалён');
         }
 
+
+        function onPeriodChipTouchStart(e, periodId) {
+            periodLongPressTriggered = false;
+            if (periodLongPressTimer) { clearTimeout(periodLongPressTimer); periodLongPressTimer = null; }
+            if (!e || !e.touches || e.touches.length !== 1) return;
+            periodTouchStartX = e.touches[0].clientX;
+            periodTouchStartY = e.touches[0].clientY;
+            periodLongPressTimer = setTimeout(function() {
+                periodLongPressTriggered = true;
+                openPeriodContextMenu(periodId);
+            }, 520);
+        }
+
+        function onPeriodChipTouchMove(e) {
+            if (!periodLongPressTimer || !e || !e.touches || e.touches.length !== 1) return;
+            const dx = Math.abs(e.touches[0].clientX - periodTouchStartX);
+            const dy = Math.abs(e.touches[0].clientY - periodTouchStartY);
+            if (dx > 10 || dy > 10) {
+                clearTimeout(periodLongPressTimer);
+                periodLongPressTimer = null;
+            }
+        }
+
+        function onPeriodChipTouchEnd() {
+            if (periodLongPressTimer) {
+                clearTimeout(periodLongPressTimer);
+                periodLongPressTimer = null;
+            }
+        }
+
+        function onPeriodChipClick(periodId) {
+            if (periodLongPressTriggered) {
+                periodLongPressTriggered = false;
+                return;
+            }
+            selectSavedPeriod(periodId);
+        }
+
+        function openPeriodContextMenu(periodId, e) {
+            if (e && e.preventDefault) e.preventDefault();
+            if (e && e.stopPropagation) e.stopPropagation();
+            const sp = (state.savedPeriods || []).find(function(p) { return p && p.id === periodId; });
+            if (!sp) return;
+            haptic();
+            document.getElementById('ctxPeriodIdField').value = sp.id;
+            const sDt = parseYmdLocal(sp.startYmd, false);
+            const eDt = parseYmdLocal(sp.endYmd, true);
+            const fullLbl = (sDt && eDt) ? formatPeriodRangeLabel(sDt, eDt) : (sp.startYmd + ' — ' + sp.endYmd);
+            const isAct = (state.safeSpendMode === 'custom' && sp.id === state.activePeriodId);
+            const box = document.getElementById('ctxPeriodPreviewBox');
+            if (box) {
+                box.innerHTML = '<div style="min-width:0;">'
+                    + '<div style="font-size:14px; font-weight:800; color:var(--text-primary);">' + escapeHtmlSimple(fullLbl) + '</div>'
+                    + '<div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">' + (isAct ? 'Сейчас выбран как активный' : 'Сохранённый период') + '</div>'
+                    + '</div><span style="font-size:20px;">📅</span>';
+            }
+            openModal('modal-period-context');
+        }
+
+        function selectContextPeriod() {
+            const pid = document.getElementById('ctxPeriodIdField').value;
+            closeModal('modal-period-context');
+            if (pid) selectSavedPeriod(pid);
+        }
+
+        function deleteContextPeriod() {
+            const pid = document.getElementById('ctxPeriodIdField').value;
+            closeModal('modal-period-context');
+            if (pid) deleteSavedPeriod(pid);
+        }
+
         function renderSavedPeriodsModalList() {
             const box = document.getElementById('savedPeriodsListModal');
             if (!box) return;
@@ -5227,15 +5325,30 @@
                     const lbl = (sDt && eDt) ? (formatShortDateRu(sDt) + ' — ' + formatShortDateRu(eDt)) : (p.startYmd + ' — ' + p.endYmd);
                     const isAct = (state.safeSpendMode === 'custom' && p.id === selectedPeriod.key);
                     const encId = encodeURIComponent(p.id);
-                    chips.push('<button type="button" class="chip-btn' + (isAct ? ' selected' : '') + '" onclick="selectSavedPeriod(decodeURIComponent(\'' + encId + '\'))">' + escapeHtmlSimple(lbl) + '</button>');
+                    chips.push('<button type="button" class="chip-btn' + (isAct ? ' selected' : '') + '"'
+                        + ' onclick="onPeriodChipClick(decodeURIComponent(\'' + encId + '\'))"'
+                        + ' ontouchstart="onPeriodChipTouchStart(event, decodeURIComponent(\'' + encId + '\'))"'
+                        + ' ontouchmove="onPeriodChipTouchMove(event)"'
+                        + ' ontouchend="onPeriodChipTouchEnd()"'
+                        + ' ontouchcancel="onPeriodChipTouchEnd()"'
+                        + ' oncontextmenu="openPeriodContextMenu(decodeURIComponent(\'' + encId + '\'), event)">'
+                        + escapeHtmlSimple(lbl) + '</button>');
                 });
+                spBar.style.display = 'flex';
+                spBar.innerHTML = chips.join('');
+            }
+
+            const savePerWrap = document.getElementById('analyticsSavePeriodWrap');
+            if (savePerWrap) {
                 if (state.safeSpendMode === 'custom' && !selectedPeriod.isSaved && selectedPeriod.startYmd && selectedPeriod.endYmd) {
                     const encS = encodeURIComponent(selectedPeriod.startYmd);
                     const encE = encodeURIComponent(selectedPeriod.endYmd);
-                    chips.push('<button type="button" class="chip-btn selected" onclick="saveViewedPeriodToSaved(decodeURIComponent(\'' + encS + '\'), decodeURIComponent(\'' + encE + '\'))">💾 Сохранить этот</button>');
+                    savePerWrap.style.display = 'block';
+                    savePerWrap.innerHTML = '<button type="button" class="chip-btn selected" style="width:100%; padding:9px 12px; text-align:center;" onclick="saveViewedPeriodToSaved(decodeURIComponent(\'' + encS + '\'), decodeURIComponent(\'' + encE + '\'))">💾 Сохранить период «' + escapeHtmlSimple(selectedPeriod.label) + '»</button>';
+                } else {
+                    savePerWrap.style.display = 'none';
+                    savePerWrap.innerHTML = '';
                 }
-                spBar.style.display = 'flex';
-                spBar.innerHTML = chips.join('');
             }
 
             const mTxs = getPeriodTxs(selectedPeriod).filter(function(t) {
