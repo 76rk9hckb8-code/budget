@@ -9,7 +9,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>Family Finance Pro v17.7</title>
+    <title>Family Finance Pro v17.8</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -1103,7 +1103,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v17.7</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v17.8</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1203,7 +1203,7 @@
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                     <div style="display:flex; align-items:center; gap:6px; min-width:0; flex-wrap:wrap;">
                         <span class="section-title">Итоги периода</span>
-                        <select id="homePeriodSelect" class="tx-tag hash" style="border:none; cursor:pointer; padding:3px 8px; font-size:11px; font-weight:700; outline:none;" onclick="event.stopPropagation();" onchange="event.stopPropagation(); selectSavedPeriod(this.value);"></select>
+                        <span id="homePeriodBadge" class="tx-tag hash" style="padding:3px 8px; font-size:11px; font-weight:700;">—</span>
                     </div>
                     <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
                         <span id="savingsRateBadge" style="font-size:11px; font-weight:700; color:var(--accent); background:var(--bg-subtle); padding:4px 8px; border-radius:8px;">Сбережения: 0%</span>
@@ -1269,18 +1269,19 @@
             </div>
 
             <div id="analytics-sub-charts">
+                <div id="analyticsNextPeriodBanner" class="card" style="display:none; padding:13px 15px; background:rgba(20,184,166,0.1); border:1px solid rgba(20,184,166,0.32);"></div>
+
                 <!-- 1. Переключатель периода + Кольцевая диаграмма -->
                 <div class="card">
                     <div class="month-nav" style="gap:8px; margin-bottom:8px;">
-                        <button type="button" class="month-nav-btn" onclick="shiftAnalyticsMonth(-1)">‹</button>
+                        <button type="button" id="analyticsPrevBtn" class="month-nav-btn" onclick="shiftAnalyticsMonth(-1)">‹</button>
                         <div style="flex:1; min-width:0; text-align:center;">
                             <div id="analyticsMonthLabel" style="font-size:14.5px; font-weight:800; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Декабрь 2026</div>
                             <div id="analyticsPeriodSub" style="font-size:11px; color:var(--text-secondary); font-weight:600; margin-top:2px;"></div>
                         </div>
-                        <button type="button" class="month-nav-btn" onclick="shiftAnalyticsMonth(1)">›</button>
+                        <button type="button" id="analyticsNextBtn" class="month-nav-btn" onclick="shiftAnalyticsMonth(1)">›</button>
                     </div>
                     <div id="analyticsSavedPeriodsBar" style="display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin-bottom:8px; scrollbar-width:none;"></div>
-                    <div id="analyticsSavePeriodWrap" style="display:none; margin-bottom:10px;"></div>
                     <div id="donutChartContainer" class="donut-wrap"></div>
                 </div>
 
@@ -1578,7 +1579,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v17.7</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v17.8</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -1776,13 +1777,14 @@
         <div class="bottom-sheet">
             <div class="sheet-handle"></div>
             <div class="sheet-title">
-                <span>📅 Бюджетный период</span>
+                <span id="safeSpendModalTitle">📅 Новый период</span>
                 <button type="button" class="btn-text" onclick="closeModal('modal-safespend')">Закрыть</button>
             </div>
             <div id="savedPeriodsListModal" style="margin-bottom:12px;"></div>
             <form onsubmit="submitSafeSpendSettings(event)">
-                <div class="form-group">
-                    <label class="form-label">Создать / настроить период</label>
+                <input type="hidden" id="editPeriodIdField" value="">
+                <div class="form-group" id="safeModeSelectGroup">
+                    <label class="form-label">Режим периодов</label>
                     <select id="safeModeSelect" class="form-select" onchange="togglePaydayInput()">
                         <option value="custom">🗓️ Фиксированный период (даты, не сдвигается)</option>
                         <option value="month">📅 Календарный месяц (1–31)</option>
@@ -1809,7 +1811,7 @@
                     </div>
                 </div>
                 <div id="budgetPeriodPreviewBox" style="background:var(--bg-subtle); border-radius:12px; padding:9px 11px; font-size:12px; color:var(--text-secondary); line-height:1.45; margin-bottom:12px;"></div>
-                <button type="submit" class="btn-primary">Сохранить период</button>
+                <button type="submit" id="safeSpendSubmitBtn" class="btn-primary">💾 Сохранить период</button>
             </form>
 
             <!-- Досрочный старт нового периода (например, закрыли декабрь раньше и получили ЗП до праздников) -->
@@ -2302,16 +2304,6 @@
             <div id="closeMonthAlreadyBanner" style="display:none; padding:10px 12px; border-radius:12px; background:rgba(245,158,11,0.14); color:#D97706; font-size:12px; font-weight:700; margin-bottom:10px;">
                 ⚠️ Этот период уже был закрыт ранее. Повторное закрытие добавит остатки ещё раз.
             </div>
-            <div id="closeMonthStartNewWrap" style="display:none; padding:10px 12px; border-radius:12px; background:rgba(20,184,166,0.09); border:1px solid rgba(20,184,166,0.26); margin-bottom:10px;">
-                <label style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12.5px; font-weight:700; color:var(--text-primary); cursor:pointer;">
-                    <span>🚀 Начать новый период сразу (обнулить лимиты)</span>
-                    <input type="checkbox" switch class="ios-switch" id="closeMonthStartNewNow" checked onchange="toggleCloseMonthNewEndUI()">
-                </label>
-                <div id="closeMonthNewEndGroup" style="margin-top:8px;">
-                    <label class="form-label" style="margin-bottom:4px;">Конец нового периода (можно изменить)</label>
-                    <input type="date" id="closeMonthNewEndInput" class="form-input" style="padding:8px 10px; font-size:13.5px; background:var(--bg-card);">
-                </div>
-            </div>
             <label class="check-row">
                 <span id="closeMonthTransferLabel">Перевести остаток на Счёт-сейф</span>
                 <input type="checkbox" switch class="ios-switch" id="closeMonthDoTransfer" checked>
@@ -2529,9 +2521,9 @@
             </div>
             <input type="hidden" id="ctxPeriodIdField" value="">
             <div id="ctxPeriodPreviewBox" class="tx-ctx-preview"></div>
-            <button type="button" class="tx-ctx-btn" onclick="selectContextPeriod()">
-                <span>✓ Выбрать этот период</span>
-                <span style="font-size:12px; color:var(--accent);">Активный</span>
+            <button type="button" class="tx-ctx-btn" onclick="editContextPeriod()">
+                <span>✏️ Редактировать даты</span>
+                <span style="font-size:12px; color:var(--accent);">›</span>
             </button>
             <button type="button" class="tx-ctx-btn danger" onclick="deleteContextPeriod()">
                 <span>🗑️ Удалить период</span>
@@ -2992,6 +2984,112 @@
             };
         }
 
+        function getCurrentSavedPeriodIndex(savedList, refDate) {
+            if (!Array.isArray(savedList) || savedList.length === 0) return -1;
+            const now = refDate instanceof Date ? refDate : new Date();
+            const todayTs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0).getTime();
+
+            // 1. Сначала ищем период, в который попадает сегодняшняя дата
+            let matchIdx = -1;
+            for (let i = 0; i < savedList.length; i++) {
+                const sp = savedList[i];
+                if (!sp || !sp.startYmd || !sp.endYmd) continue;
+                const sDt = parseYmdLocal(sp.startYmd, false);
+                const eDt = parseYmdLocal(sp.endYmd, true);
+                if (sDt && eDt && todayTs >= sDt.getTime() && todayTs <= eDt.getTime()) {
+                    matchIdx = i;
+                }
+            }
+            if (matchIdx !== -1) return matchIdx;
+
+            // 2. Фолбэк, если сегодня между периодами / после последнего / до первого: берём ближайший по дате
+            let bestIdx = savedList.length - 1;
+            let bestDist = Infinity;
+            for (let i = 0; i < savedList.length; i++) {
+                const sp = savedList[i];
+                if (!sp || !sp.startYmd || !sp.endYmd) continue;
+                const sDt = parseYmdLocal(sp.startYmd, false);
+                const eDt = parseYmdLocal(sp.endYmd, true);
+                if (!sDt || !eDt) continue;
+                const dist = todayTs < sDt.getTime()
+                    ? (sDt.getTime() - todayTs)
+                    : (todayTs > eDt.getTime() ? (todayTs - eDt.getTime()) : 0);
+                if (dist <= bestDist) {
+                    bestDist = dist;
+                    bestIdx = i;
+                }
+            }
+            return bestIdx;
+        }
+
+        function suggestNextPeriodDates(basePeriodOpt) {
+            const now = new Date();
+            const savedList = Array.isArray(state.savedPeriods) ? state.savedPeriods : [];
+            let baseStartYmd = '';
+            let baseEndYmd = '';
+            if (basePeriodOpt && basePeriodOpt.startYmd && basePeriodOpt.endYmd) {
+                baseStartYmd = basePeriodOpt.startYmd;
+                baseEndYmd = basePeriodOpt.endYmd;
+            } else if (basePeriodOpt && basePeriodOpt.start && basePeriodOpt.end) {
+                baseStartYmd = toLocalDateInputValue(basePeriodOpt.start);
+                baseEndYmd = toLocalDateInputValue(basePeriodOpt.end);
+            } else if (savedList.length > 0) {
+                const last = savedList[savedList.length - 1];
+                baseStartYmd = last.startYmd;
+                baseEndYmd = last.endYmd;
+            } else if (state.customPeriodStart && state.customPeriodEnd) {
+                baseStartYmd = state.customPeriodStart;
+                baseEndYmd = state.customPeriodEnd;
+            }
+
+            if (!baseStartYmd || !baseEndYmd) {
+                const sDt = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+                const eDt = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+                const daysT = Math.max(1, Math.round((new Date(eDt.getFullYear(), eDt.getMonth(), eDt.getDate()).getTime() - new Date(sDt.getFullYear(), sDt.getMonth(), sDt.getDate()).getTime()) / 86400000) + 1);
+                return {
+                    startYmd: toLocalDateInputValue(sDt),
+                    endYmd: toLocalDateInputValue(eDt),
+                    label: formatPeriodRangeLabel(sDt, eDt),
+                    shortLabel: formatShortDateRu(sDt) + ' — ' + formatShortDateRu(eDt),
+                    daysTotal: daysT
+                };
+            }
+
+            const sDt = parseYmdLocal(baseStartYmd, false) || new Date(now.getFullYear(), now.getMonth(), 1);
+            const eDt = parseYmdLocal(baseEndYmd, true) || new Date(now.getFullYear(), now.getMonth() + 1, 0);
+            const sMid = new Date(sDt.getFullYear(), sDt.getMonth(), sDt.getDate());
+            const eMid = new Date(eDt.getFullYear(), eDt.getMonth(), eDt.getDate());
+            const spanDays = Math.max(1, Math.round((eMid.getTime() - sMid.getTime()) / 86400000) + 1);
+
+            const nextStart = new Date(eDt.getFullYear(), eDt.getMonth(), eDt.getDate() + 1, 0, 0, 0, 0);
+            let nextEnd;
+            if (spanDays < 20) {
+                nextEnd = new Date(nextStart.getFullYear(), nextStart.getMonth(), nextStart.getDate() + spanDays - 1, 23, 59, 59, 999);
+            } else if (nextStart.getDate() === 1) {
+                nextEnd = new Date(nextStart.getFullYear(), nextStart.getMonth() + 1, 0, 23, 59, 59, 999);
+            } else {
+                const nextYM = addMonthsYM(nextStart.getFullYear(), nextStart.getMonth(), 1);
+                const anchorDay = Math.min(nextStart.getDate(), daysInYM(nextYM.y, nextYM.m0));
+                const nextAnchor = new Date(nextYM.y, nextYM.m0, anchorDay, 0, 0, 0, 0);
+                nextEnd = new Date(nextAnchor.getTime() - 1);
+                if (nextEnd.getTime() < nextStart.getTime()) {
+                    nextEnd = new Date(nextStart.getFullYear(), nextStart.getMonth() + 1, 0, 23, 59, 59, 999);
+                }
+            }
+
+            const nsMid = new Date(nextStart.getFullYear(), nextStart.getMonth(), nextStart.getDate());
+            const neMid = new Date(nextEnd.getFullYear(), nextEnd.getMonth(), nextEnd.getDate());
+            const nextDaysTotal = Math.max(1, Math.round((neMid.getTime() - nsMid.getTime()) / 86400000) + 1);
+
+            return {
+                startYmd: toLocalDateInputValue(nextStart),
+                endYmd: toLocalDateInputValue(nextEnd),
+                label: formatPeriodRangeLabel(nextStart, nextEnd),
+                shortLabel: formatShortDateRu(nextStart) + ' — ' + formatShortDateRu(nextEnd),
+                daysTotal: nextDaysTotal
+            };
+        }
+
         function getBudgetPeriod(offset, refDate) {
             const off = Number(offset) || 0;
             const now = refDate instanceof Date ? refDate : new Date();
@@ -3008,50 +3106,13 @@
                     startYmd: state.customPeriodStart || toLocalDateInputValue(new Date(now.getFullYear(), now.getMonth(), 1)),
                     endYmd: state.customPeriodEnd || toLocalDateInputValue(new Date(now.getFullYear(), now.getMonth() + 1, 0))
                 }];
-                let activeIdx = savedList.findIndex(function(p) { return p && p.id === state.activePeriodId; });
-                if (activeIdx === -1) activeIdx = savedList.length - 1;
+                const activeIdx = getCurrentSavedPeriodIndex(savedList, now);
+                const targetIdx = Math.max(0, Math.min(savedList.length - 1, activeIdx + off));
+                const sp = savedList[targetIdx];
 
-                const targetIdx = activeIdx + off;
-                let pStart;
-                let pEnd;
-                let key;
-                let isSavedPeriod = false;
-
-                if (targetIdx >= 0 && targetIdx < savedList.length) {
-                    const sp = savedList[targetIdx];
-                    pStart = parseYmdLocal(sp.startYmd, false) || new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
-                    pEnd = parseYmdLocal(sp.endYmd, true) || new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-                    key = sp.id || ('per_' + sp.startYmd + '_' + sp.endYmd);
-                    isSavedPeriod = rawSaved.length > 0;
-                } else if (targetIdx < 0) {
-                    const stepsBack = -targetIdx;
-                    const firstSp = savedList[0];
-                    const firstStart = parseYmdLocal(firstSp.startYmd, false) || new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
-                    const dayBefore = new Date(firstStart.getFullYear(), firstStart.getMonth(), firstStart.getDate() - 1);
-                    if (stepsBack === 1) {
-                        pStart = new Date(dayBefore.getFullYear(), dayBefore.getMonth(), 1, 0, 0, 0, 0);
-                        pEnd = new Date(dayBefore.getFullYear(), dayBefore.getMonth(), dayBefore.getDate(), 23, 59, 59, 999);
-                    } else {
-                        const ym = addMonthsYM(dayBefore.getFullYear(), dayBefore.getMonth(), -(stepsBack - 1));
-                        pStart = new Date(ym.y, ym.m0, 1, 0, 0, 0, 0);
-                        pEnd = new Date(ym.y, ym.m0, daysInYM(ym.y, ym.m0), 23, 59, 59, 999);
-                    }
-                    key = 'per_' + toLocalDateInputValue(pStart) + '_' + toLocalDateInputValue(pEnd);
-                } else {
-                    const stepsFwd = targetIdx - (savedList.length - 1);
-                    const lastSp = savedList[savedList.length - 1];
-                    const lastEnd = parseYmdLocal(lastSp.endYmd, true) || new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-                    const dayAfter = new Date(lastEnd.getFullYear(), lastEnd.getMonth(), lastEnd.getDate() + 1);
-                    if (stepsFwd === 1) {
-                        pStart = new Date(dayAfter.getFullYear(), dayAfter.getMonth(), dayAfter.getDate(), 0, 0, 0, 0);
-                        pEnd = new Date(dayAfter.getFullYear(), dayAfter.getMonth(), daysInYM(dayAfter.getFullYear(), dayAfter.getMonth()), 23, 59, 59, 999);
-                    } else {
-                        const ym = addMonthsYM(dayAfter.getFullYear(), dayAfter.getMonth(), stepsFwd - 1);
-                        pStart = new Date(ym.y, ym.m0, 1, 0, 0, 0, 0);
-                        pEnd = new Date(ym.y, ym.m0, daysInYM(ym.y, ym.m0), 23, 59, 59, 999);
-                    }
-                    key = 'per_' + toLocalDateInputValue(pStart) + '_' + toLocalDateInputValue(pEnd);
-                }
+                let pStart = parseYmdLocal(sp.startYmd, false) || new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+                let pEnd = parseYmdLocal(sp.endYmd, true) || new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+                const key = sp.id || ('per_' + sp.startYmd + '_' + sp.endYmd);
 
                 if (pEnd.getTime() < pStart.getTime()) {
                     pEnd = new Date(pStart.getFullYear(), pStart.getMonth() + 1, pStart.getDate() - 1, 23, 59, 59, 999);
@@ -3076,7 +3137,12 @@
                     daysTotal: spanDays,
                     label: fullLbl,
                     shortLabel: shortLbl,
-                    isSaved: isSavedPeriod,
+                    isSaved: rawSaved.length > 0,
+                    savedIdx: targetIdx,
+                    activeSavedIdx: activeIdx,
+                    savedCount: savedList.length,
+                    canShiftPrev: targetIdx > 0,
+                    canShiftNext: targetIdx < savedList.length - 1,
                     isEarlyStart: false,
                     isEarlyClosed: false,
                     activeCutover: null
@@ -3119,6 +3185,8 @@
             const elapsedDays = Math.round((todayMid.getTime() - pStartMid.getTime()) / 86400000) + 1;
             period.dayIndex = Math.min(period.daysTotal, Math.max(1, elapsedDays));
             period.daysRemaining = Math.max(1, Math.round((pEndMid.getTime() - todayMid.getTime()) / 86400000) + 1);
+            if (period.canShiftPrev === undefined) period.canShiftPrev = true;
+            if (period.canShiftNext === undefined) period.canShiftNext = true;
             period.offset = off;
             return period;
         }
@@ -3377,6 +3445,10 @@
             const btn = document.querySelector('.nav-tab[data-tab="' + tab + '"]');
             if (view) view.classList.add('active');
             if (btn) btn.classList.add('active');
+            if (tab === 'analytics') {
+                analyticsMonthOffset = 0;
+                renderAnalyticsView();
+            }
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -3486,8 +3558,12 @@
             document.getElementById('analytics-sub-charts').style.display = sub === 'charts' ? 'block' : 'none';
             document.getElementById('analytics-sub-history').style.display = sub === 'history' ? 'block' : 'none';
             syncSegmentedThumbs();
-            if (sub === 'history') renderHistoryList();
-            else renderAnalyticsView();
+            if (sub === 'history') {
+                renderHistoryList();
+            } else {
+                analyticsMonthOffset = 0;
+                renderAnalyticsView();
+            }
         }
 
         function updateBodyModalOpenState() {
@@ -3932,27 +4008,105 @@
             };
         }
 
-        function openSafeSpendModal(focusEarly) {
-            const now = new Date();
-            document.getElementById('safeModeSelect').value = state.safeSpendMode || 'month';
+        function openSafeSpendModal(focusEarly, prefillStartYmd, prefillEndYmd, editPeriodId) {
+            const isEdit = Boolean(editPeriodId);
+            const editInp = document.getElementById('editPeriodIdField');
+            if (editInp) editInp.value = isEdit ? editPeriodId : '';
+
+            const titleEl = document.getElementById('safeSpendModalTitle');
+            const subBtn = document.getElementById('safeSpendSubmitBtn');
+            const modeGrp = document.getElementById('safeModeSelectGroup');
+            const savedListBox = document.getElementById('savedPeriodsListModal');
+
+            if (titleEl) titleEl.innerText = isEdit ? '✏️ Редактировать период' : '📅 Новый период';
+            if (subBtn) subBtn.innerText = isEdit ? '💾 Сохранить изменения' : '💾 Сохранить период';
+            if (modeGrp) modeGrp.style.display = isEdit ? 'none' : 'block';
+
+            const hasSaved = Array.isArray(state.savedPeriods) && state.savedPeriods.length > 0;
+            const defaultMode = (isEdit || prefillStartYmd || hasSaved) ? 'custom' : (state.safeSpendMode || 'custom');
+            document.getElementById('safeModeSelect').value = defaultMode;
             document.getElementById('safePaydayInput').value = state.payday || 5;
-            const defStart = state.customPeriodStart || toLocalDateInputValue(new Date(now.getFullYear(), now.getMonth(), 1));
-            const defEnd = state.customPeriodEnd || toLocalDateInputValue(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+
+            let defStart = '';
+            let defEnd = '';
+            if (isEdit) {
+                const sp = (state.savedPeriods || []).find(function(p) { return p && p.id === editPeriodId; });
+                if (sp) {
+                    defStart = sp.startYmd;
+                    defEnd = sp.endYmd;
+                }
+            } else if (prefillStartYmd && prefillEndYmd) {
+                defStart = prefillStartYmd;
+                defEnd = prefillEndYmd;
+            } else {
+                const sug = suggestNextPeriodDates();
+                defStart = sug.startYmd;
+                defEnd = sug.endYmd;
+            }
+
             const cStartEl = document.getElementById('customPeriodStartInput');
             const cEndEl = document.getElementById('customPeriodEndInput');
             if (cStartEl) cStartEl.value = defStart;
             if (cEndEl) cEndEl.value = defEnd;
 
-            renderSavedPeriodsModalList();
+            if (savedListBox) {
+                if (isEdit) {
+                    savedListBox.innerHTML = '';
+                } else {
+                    renderSavedPeriodsModalList();
+                }
+            }
             togglePaydayInput();
             renderEarlyStartPanel();
             openModal('modal-safespend');
-            if (focusEarly) {
+            if (focusEarly && !isEdit) {
                 const earlySec = document.getElementById('earlyStartPeriodSection');
                 if (earlySec && earlySec.scrollIntoView) {
                     setTimeout(function() { earlySec.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 150);
                 }
             }
+        }
+
+        function openCreatePeriodWithDates(startYmd, endYmd) {
+            openSafeSpendModal(false, startYmd, endYmd, '');
+        }
+
+        function openEditPeriodModal(periodId) {
+            if (!periodId) return;
+            openSafeSpendModal(false, '', '', periodId);
+        }
+
+        function createSuggestedNextPeriod(startYmd, endYmd) {
+            if (!startYmd || !endYmd || endYmd < startYmd) return;
+            if (!Array.isArray(state.savedPeriods)) state.savedPeriods = [];
+
+            // Если до этого жили в режиме month/payday и сохранённых периодов ещё не было — сохраним и текущий закрытый период тоже
+            if (state.savedPeriods.length === 0) {
+                const curP = currentBudgetPeriod();
+                const curS = toLocalDateInputValue(curP.start);
+                const curE = toLocalDateInputValue(curP.end);
+                const curPid = 'per_' + curS + '_' + curE;
+                state.savedPeriods.push({ id: curPid, startYmd: curS, endYmd: curE });
+                if ((state.closedMonthKeys || []).includes(curP.key) && !state.closedMonthKeys.includes(curPid)) {
+                    state.closedMonthKeys.push(curPid);
+                }
+            }
+
+            const pid = 'per_' + startYmd + '_' + endYmd;
+            state.deletedEntityIds = (state.deletedEntityIds || []).filter(function(x) { return x !== pid; });
+            if (!state.savedPeriods.some(function(p) { return p && p.id === pid; })) {
+                state.savedPeriods.push({ id: pid, startYmd: startYmd, endYmd: endYmd });
+                state.savedPeriods.sort(function(a, b) { return String(a.startYmd).localeCompare(String(b.startYmd)); });
+            }
+            state.safeSpendMode = 'custom';
+            state.customPeriodStart = startYmd;
+            state.customPeriodEnd = endYmd;
+            state.activePeriodId = pid;
+            analyticsMonthOffset = 0;
+            saveState(true);
+            const sDt = parseYmdLocal(startYmd, false);
+            const eDt = parseYmdLocal(endYmd, true);
+            showToast('✅ Создан период: ' + ((sDt && eDt) ? formatPeriodRangeLabel(sDt, eDt) : (startYmd + ' — ' + endYmd)));
         }
 
         function togglePaydayInput() {
@@ -4079,29 +4233,62 @@
             showToast('↩️ Ранний старт периода отменён');
         }
 
-        function selectSavedPeriod(periodId) {
+        function viewSavedPeriodInAnalytics(periodId) {
             if (!periodId) return;
-            const sp = (state.savedPeriods || []).find(function(p) { return p && p.id === periodId; });
-            if (!sp) return;
-            state.safeSpendMode = 'custom';
-            state.activePeriodId = sp.id;
-            state.customPeriodStart = sp.startYmd;
-            state.customPeriodEnd = sp.endYmd;
-            analyticsMonthOffset = 0;
-            saveState(true);
-            showToast('📅 Период: ' + currentBudgetPeriod().label);
+            const list = Array.isArray(state.savedPeriods) ? state.savedPeriods : [];
+            const targetIdx = list.findIndex(function(p) { return p && p.id === periodId; });
+            if (targetIdx === -1) return;
+            const curIdx = getCurrentSavedPeriodIndex(list, new Date());
+            analyticsMonthOffset = targetIdx - curIdx;
+            renderAnalyticsView();
+        }
+
+        function migratePeriodKeyReferences(oldKey, newKey) {
+            if (!oldKey || !newKey || oldKey === newKey) return;
+            if (Array.isArray(state.closedMonthKeys)) {
+                state.closedMonthKeys = Array.from(new Set(state.closedMonthKeys.map(function(k) { return k === oldKey ? newKey : k; })));
+            }
+            if (state.monthlyLimitOverrides && state.monthlyLimitOverrides[oldKey]) {
+                state.monthlyLimitOverrides[newKey] = Object.assign({}, state.monthlyLimitOverrides[oldKey], state.monthlyLimitOverrides[newKey] || {});
+                delete state.monthlyLimitOverrides[oldKey];
+            }
+            if (state.radarDismissed && state.radarDismissed[oldKey]) {
+                state.radarDismissed[newKey] = Array.from(new Set((state.radarDismissed[newKey] || []).concat(state.radarDismissed[oldKey])));
+                delete state.radarDismissed[oldKey];
+            }
+            (state.limitHistory || []).forEach(function(item) {
+                if (item && item.periodKey === oldKey) item.periodKey = newKey;
+            });
+            (state.subscriptions || []).forEach(function(sub) {
+                if (sub && sub.paidMonthKey === oldKey) sub.paidMonthKey = newKey;
+            });
+            (state.autoOps || []).forEach(function(op) {
+                if (op && op.lastExecutedMonthKey === oldKey) op.lastExecutedMonthKey = newKey;
+            });
+            (state.categories || []).forEach(function(c) {
+                if (c && c.fundMonthlyLog && c.fundMonthlyLog[oldKey] !== undefined) {
+                    c.fundMonthlyLog[newKey] = (Number(c.fundMonthlyLog[newKey]) || 0) + (Number(c.fundMonthlyLog[oldKey]) || 0);
+                    delete c.fundMonthlyLog[oldKey];
+                }
+            });
         }
 
         function deleteSavedPeriod(periodId) {
             if (!Array.isArray(state.deletedEntityIds)) state.deletedEntityIds = [];
             if (state.deletedEntityIds.indexOf(periodId) === -1) state.deletedEntityIds.push(periodId);
             state.savedPeriods = (state.savedPeriods || []).filter(function(p) { return p && p.id !== periodId; });
-            if (state.activePeriodId === periodId) {
-                const last = state.savedPeriods[state.savedPeriods.length - 1];
-                state.activePeriodId = last ? last.id : '';
-                if (last) {
-                    state.customPeriodStart = last.startYmd;
-                    state.customPeriodEnd = last.endYmd;
+            if (state.savedPeriods.length === 0) {
+                state.activePeriodId = '';
+                state.customPeriodStart = '';
+                state.customPeriodEnd = '';
+                if (state.safeSpendMode === 'custom') state.safeSpendMode = 'month';
+            } else {
+                const curIdx = getCurrentSavedPeriodIndex(state.savedPeriods, new Date());
+                const sp = state.savedPeriods[curIdx];
+                if (sp) {
+                    state.activePeriodId = sp.id;
+                    state.customPeriodStart = sp.startYmd;
+                    state.customPeriodEnd = sp.endYmd;
                 }
             }
             analyticsMonthOffset = 0;
@@ -4109,7 +4296,6 @@
             renderSavedPeriodsModalList();
             showToast('🗑️ Период удалён');
         }
-
 
         function onPeriodChipTouchStart(e, periodId) {
             periodLongPressTriggered = false;
@@ -4145,7 +4331,7 @@
                 periodLongPressTriggered = false;
                 return;
             }
-            selectSavedPeriod(periodId);
+            viewSavedPeriodInAnalytics(periodId);
         }
 
         function openPeriodContextMenu(periodId, e) {
@@ -4158,21 +4344,24 @@
             const sDt = parseYmdLocal(sp.startYmd, false);
             const eDt = parseYmdLocal(sp.endYmd, true);
             const fullLbl = (sDt && eDt) ? formatPeriodRangeLabel(sDt, eDt) : (sp.startYmd + ' — ' + sp.endYmd);
-            const isAct = (state.safeSpendMode === 'custom' && sp.id === state.activePeriodId);
+            const curP = currentBudgetPeriod();
+            const isTodayP = (state.safeSpendMode === 'custom' && sp.id === curP.key);
+            const isClosed = (state.closedMonthKeys || []).includes(sp.id);
+            const metaText = isClosed ? 'Период закрыт' : (isTodayP ? 'Текущий период по дате' : 'Сохранённый период');
             const box = document.getElementById('ctxPeriodPreviewBox');
             if (box) {
                 box.innerHTML = '<div style="min-width:0;">'
                     + '<div style="font-size:14px; font-weight:800; color:var(--text-primary);">' + escapeHtmlSimple(fullLbl) + '</div>'
-                    + '<div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">' + (isAct ? 'Сейчас выбран как активный' : 'Сохранённый период') + '</div>'
+                    + '<div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">' + escapeHtmlSimple(metaText) + '</div>'
                     + '</div><span style="font-size:20px;">📅</span>';
             }
             openModal('modal-period-context');
         }
 
-        function selectContextPeriod() {
+        function editContextPeriod() {
             const pid = document.getElementById('ctxPeriodIdField').value;
             closeModal('modal-period-context');
-            if (pid) selectSavedPeriod(pid);
+            if (pid) openEditPeriodModal(pid);
         }
 
         function deleteContextPeriod() {
@@ -4189,26 +4378,32 @@
                 box.innerHTML = '';
                 return;
             }
+            const curKey = currentBudgetPeriod().key;
             box.innerHTML = '<div class="form-label" style="margin-bottom:6px;">Сохранённые периоды</div>'
                 + list.map(function(p) {
-                    const active = p.id === state.activePeriodId && state.safeSpendMode === 'custom';
+                    const isCur = p.id === curKey && state.safeSpendMode === 'custom';
+                    const isClosed = (state.closedMonthKeys || []).includes(p.id);
                     const sDt = parseYmdLocal(p.startYmd, false);
                     const eDt = parseYmdLocal(p.endYmd, true);
-                    const lbl = (sDt && eDt) ? (formatShortDateRu(sDt) + ' — ' + formatShortDateRu(eDt)) : (p.startYmd + ' — ' + p.endYmd);
+                    const lbl = (sDt && eDt) ? formatPeriodRangeLabel(sDt, eDt) : (p.startYmd + ' — ' + p.endYmd);
                     const encId = encodeURIComponent(p.id);
-                    return '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:12px; background:' + (active ? 'rgba(20,184,166,0.14)' : 'var(--bg-subtle)') + '; border:1px solid ' + (active ? 'var(--accent)' : 'var(--border)') + '; margin-bottom:6px;">'
-                        + '<button type="button" class="btn-text" style="padding:0; text-align:left; flex:1; color:var(--text-primary); font-weight:800;" onclick="selectSavedPeriod(decodeURIComponent(\'' + encId + '\')); renderSavedPeriodsModalList();">'
-                        + (active ? '✓ ' : '') + escapeHtmlSimple(lbl) + '</button>'
-                        + '<button type="button" class="tx-act-btn del" onclick="deleteSavedPeriod(decodeURIComponent(\'' + encId + '\'))">✕</button>'
+                    const badge = isCur ? ' <span class="tx-tag hash">Сегодня</span>' : (isClosed ? ' <span class="tx-tag">Закрыт</span>' : '');
+                    return '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding:8px 10px; border-radius:12px; background:' + (isCur ? 'rgba(20,184,166,0.14)' : 'var(--bg-subtle)') + '; border:1px solid ' + (isCur ? 'var(--accent)' : 'var(--border)') + '; margin-bottom:6px;">'
+                        + '<div style="flex:1; min-width:0; font-size:12.5px; font-weight:800; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">'
+                        + escapeHtmlSimple(lbl) + badge + '</div>'
+                        + '<button type="button" class="tx-act-btn" title="Редактировать" onclick="openEditPeriodModal(decodeURIComponent(\'' + encId + '\'))">✎</button>'
+                        + '<button type="button" class="tx-act-btn del" title="Удалить" onclick="deleteSavedPeriod(decodeURIComponent(\'' + encId + '\'))">✕</button>'
                         + '</div>';
                 }).join('');
         }
 
         function submitSafeSpendSettings(e) {
             e.preventDefault();
-            const mode = document.getElementById('safeModeSelect').value;
+            const editId = document.getElementById('editPeriodIdField') ? document.getElementById('editPeriodIdField').value.trim() : '';
+            const mode = editId ? 'custom' : document.getElementById('safeModeSelect').value;
             state.safeSpendMode = mode;
             state.payday = Math.min(31, Math.max(1, parseInt(document.getElementById('safePaydayInput').value, 10) || 5));
+
             if (mode === 'custom') {
                 const sYmd = document.getElementById('customPeriodStartInput').value;
                 const eYmd = document.getElementById('customPeriodEndInput').value;
@@ -4216,22 +4411,54 @@
                     showToast('⚠️ Укажите корректные даты начала и конца');
                     return;
                 }
-                state.customPeriodStart = sYmd;
-                state.customPeriodEnd = eYmd;
                 if (!Array.isArray(state.savedPeriods)) state.savedPeriods = [];
-                const pid = 'per_' + sYmd + '_' + eYmd;
-                state.deletedEntityIds = (state.deletedEntityIds || []).filter(function(x) { return x !== pid; });
-                const existing = state.savedPeriods.find(function(p) { return p && p.id === pid; });
-                if (!existing) {
-                    state.savedPeriods.push({ id: pid, startYmd: sYmd, endYmd: eYmd });
-                    state.savedPeriods.sort(function(a, b) { return String(a.startYmd).localeCompare(String(b.startYmd)); });
+                const newPid = 'per_' + sYmd + '_' + eYmd;
+                state.deletedEntityIds = (state.deletedEntityIds || []).filter(function(x) { return x !== newPid; });
+
+                if (editId) {
+                    const idx = state.savedPeriods.findIndex(function(p) { return p && p.id === editId; });
+                    if (idx !== -1) {
+                        const dupIdx = state.savedPeriods.findIndex(function(p, i) { return i !== idx && p && p.id === newPid; });
+                        if (dupIdx !== -1) {
+                            showToast('⚠️ Период с такими датами уже существует');
+                            return;
+                        }
+                        if (editId !== newPid) {
+                            migratePeriodKeyReferences(editId, newPid);
+                            if (state.deletedEntityIds.indexOf(editId) === -1) state.deletedEntityIds.push(editId);
+                        }
+                        state.savedPeriods[idx] = { id: newPid, startYmd: sYmd, endYmd: eYmd };
+                    }
+                } else {
+                    const existing = state.savedPeriods.find(function(p) { return p && p.id === newPid; });
+                    if (!existing) {
+                        state.savedPeriods.push({ id: newPid, startYmd: sYmd, endYmd: eYmd });
+                    }
                 }
-                state.activePeriodId = pid;
+
+                state.savedPeriods.sort(function(a, b) { return String(a.startYmd).localeCompare(String(b.startYmd)); });
+                const curIdx = getCurrentSavedPeriodIndex(state.savedPeriods, new Date());
+                const curSp = state.savedPeriods[curIdx];
+                if (curSp) {
+                    state.activePeriodId = curSp.id;
+                    state.customPeriodStart = curSp.startYmd;
+                    state.customPeriodEnd = curSp.endYmd;
+                }
+                if (editId) document.getElementById('editPeriodIdField').value = '';
+                analyticsMonthOffset = 0;
+                saveState(true);
+                closeModal('modal-safespend');
+                const sDt = parseYmdLocal(sYmd, false);
+                const eDt = parseYmdLocal(eYmd, true);
+                const savedLbl = (sDt && eDt) ? formatPeriodRangeLabel(sDt, eDt) : (sYmd + ' — ' + eYmd);
+                showToast(editId ? ('✅ Период обновлён: ' + savedLbl) : ('✅ Период сохранён: ' + savedLbl));
+                return;
             }
+
             analyticsMonthOffset = 0;
             saveState(true);
             closeModal('modal-safespend');
-            showToast('✅ Период сохранён: ' + currentBudgetPeriod().label);
+            showToast('✅ Режим периода обновлён: ' + currentBudgetPeriod().label);
         }
 
         // ==================== ФИНАНСОВЫЙ РАДАР: КАРУСЕЛЬ И ШТОРКА (v15.2) ====================
@@ -4244,38 +4471,32 @@
         function buildFinancialRadarData(safe, monthExp, prevMonthExp, catTotals, currentDay, daysInMonth, mKey) {
             const now = new Date();
             const alerts = [];
+            const closedSet = new Set(state.closedMonthKeys || []);
+            const curPeriodObj = currentBudgetPeriod();
+            const isCurrentClosed = closedSet.has(curPeriodObj.key);
 
-            // 1. Риск кассового разрыва
-            if (safe.cashGap) {
-                alerts.push({
-                    id: 'cashgap',
-                    severity: 'danger',
-                    icon: '🚨',
-                    title: 'Риск кассового разрыва',
-                    text: 'На свободных счетах ' + formatMoney(safe.liquidBalance) + ', а обязательных платежей впереди на ' + formatMoney(safe.unpaidSubs) + '.',
-                    actionType: 'rebalance',
-                    actionLabel: '⚖️ Выровнять',
-                    dismissible: true
-                });
-            }
-
-            // 2. Незакрытый прошлый период (при ручном режиме)
+            // 1. Незакрытый прошлый период (показываем, пока не закрыт; после закрытия исчезает автоматически)
             if (state.monthCloseMode === 'manual') {
-                const prevP = getBudgetPeriod(-1);
-                const prevKey = prevP.key;
-                if (!(state.closedMonthKeys || []).includes(prevKey)) {
+                let prevP = null;
+                if (state.safeSpendMode === 'custom') {
+                    if (curPeriodObj.canShiftPrev) prevP = getBudgetPeriod(-1);
+                } else {
+                    prevP = getBudgetPeriod(-1);
+                }
+                if (prevP && prevP.key !== curPeriodObj.key && !closedSet.has(prevP.key)) {
                     const hasPrevTx = getPeriodTxs(prevP).length > 0;
                     if (hasPrevTx) {
                         const prevLeftovers = computePeriodCategoryLeftovers(prevP);
                         const prevSum = prevLeftovers.reduce(function(sum, it) { return sum + it.leftover; }, 0);
                         if (prevSum > 0) {
                             alerts.push({
-                                id: 'closeprev_' + prevKey,
+                                id: 'closeprev_' + prevP.key,
                                 severity: 'info',
                                 icon: '♻️',
                                 title: 'Не закрыт прошлый период',
                                 text: 'За ' + prevP.label + ' осталось ' + formatMoney(prevSum) + ' к переносу в фонды и резерв.',
                                 actionType: 'close_month',
+                                actionParam: prevP.key,
                                 actionLabel: 'Закрыть',
                                 dismissible: true
                             });
@@ -4284,162 +4505,180 @@
                 }
             }
 
-            const curPeriodObj = currentBudgetPeriod();
-            const curPeriodTxs = getPeriodTxs(curPeriodObj);
-            const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-            const pStartMid = new Date(curPeriodObj.start.getFullYear(), curPeriodObj.start.getMonth(), curPeriodObj.start.getDate());
-            const pEndMid = new Date(curPeriodObj.end.getFullYear(), curPeriodObj.end.getMonth(), curPeriodObj.end.getDate());
-
-            // 3. Ручные напоминания (по реальной дате внутри активного периода + сверка с историей операций)
-            (state.subscriptions || []).forEach(function(sub) {
-                if (isReminderPaidInPeriod(sub, curPeriodObj, curPeriodTxs)) return;
-                const dueDate = getReminderDueDateForPeriod(sub.day, curPeriodObj);
-                const dueMid = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate());
-                const diffDays = Math.round((dueMid.getTime() - todayMid.getTime()) / 86400000);
-                const inCurrentPeriod = dueMid.getTime() >= pStartMid.getTime() && dueMid.getTime() <= pEndMid.getTime();
-                const dueLabel = formatShortDateRu(dueDate);
-
-                if (diffDays < 0 && inCurrentPeriod) {
-                    alerts.push({
-                        id: 'sub_' + sub.id,
-                        severity: 'danger',
-                        icon: '🔔',
-                        title: 'Просрочен платёж: ' + sub.name,
-                        text: 'Срок был ' + dueLabel + ' • ' + formatMoney(sub.amount) + '. Отметьте оплату.',
-                        actionType: 'pay_sub',
-                        actionParam: sub.id,
-                        actionLabel: 'Оплатить',
-                        dismissible: true
-                    });
-                } else if (diffDays >= 0 && diffDays <= 5) {
-                    const whenTxt = diffDays === 0 ? 'Сегодня' : (diffDays === 1 ? 'Завтра' : ('Через ' + diffDays + ' дн. (' + dueLabel + ')'));
-                    alerts.push({
-                        id: 'sub_' + sub.id,
-                        severity: 'warn',
-                        icon: '🔔',
-                        title: whenTxt + ': ' + sub.name,
-                        text: 'К оплате ' + formatMoney(sub.amount) + '. Сумма зарезервирована в лимите.',
-                        actionType: 'pay_sub',
-                        actionParam: sub.id,
-                        actionLabel: 'Оплатить',
-                        dismissible: true
-                    });
-                }
-            });
-
-            // 4. Предстоящие автосписания (по реальной дате в активном периоде, ближайшие 5 дней)
-            (state.autoOps || []).forEach(function(op) {
-                if (!op.active || op.type !== 'expense' || op.lastExecutedMonthKey === mKey) return;
-                const dueDate = getReminderDueDateForPeriod(op.day, curPeriodObj);
-                const dueMid = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate());
-                const diffDays = Math.round((dueMid.getTime() - todayMid.getTime()) / 86400000);
-                if (diffDays >= 0 && diffDays <= 5) {
-                    const whenTxt = diffDays === 0 ? 'Сегодня' : (diffDays === 1 ? 'Завтра' : formatShortDateRu(dueDate));
-                    alerts.push({
-                        id: 'auto_' + op.id,
-                        severity: 'info',
-                        icon: '⚡',
-                        title: 'Автосписание (' + whenTxt + ')',
-                        text: '«' + op.name + '» на ' + formatMoney(op.amount) + ' спишется автоматически.',
-                        actionType: 'run_auto',
-                        actionParam: op.id,
-                        actionLabel: 'Провести',
-                        dismissible: true
-                    });
-                }
-            });
-
-            // 5. Категории: уже превышен лимит (сначала самые крупные перерасходы)
-            const overCats = [];
-            const paceCats = [];
-            state.categories.forEach(function(catObj) {
-                const lim = getEffectiveCategoryLimit(catObj, mKey);
-                const spent = Math.round(catTotals[catObj.name] || 0);
-                if (lim <= 0 || spent <= 0) return;
-                if (spent > lim) {
-                    overCats.push({ cat: catObj, lim: lim, spent: spent, diff: spent - lim });
-                } else {
-                    const projected = Math.round((spent / currentDay) * daysInMonth);
-                    if (projected > lim) {
-                        paceCats.push({ cat: catObj, lim: lim, spent: spent, projected: projected, diff: projected - lim });
-                    }
-                }
-            });
-
-            overCats.sort(function(a, b) { return b.diff - a.diff; });
-            paceCats.sort(function(a, b) { return b.diff - a.diff; });
-
-            // Общий план месяца и сверка с картами
+            // Если текущий период ещё не закрыт — анализируем кассу, напоминания, автосписания и лимиты строго за текущий период
             const totalLimitsMonth = safe.totalPlan || 0;
             const totalRegularExp = safe.totalSpentReg || 0;
             const openLimitsRemaining = safe.openLimitsRemaining || 0;
             const planPct = safe.planPct || 0;
-            const planExceeded = Boolean(safe.planExceeded);
+            const planExceeded = !isCurrentClosed && Boolean(safe.planExceeded);
 
-            if (planExceeded) {
-                const overTotal = Math.round(totalRegularExp - totalLimitsMonth);
-                alerts.unshift({
-                    id: 'total_plan_over_' + mKey,
-                    severity: 'danger',
-                    icon: '🔥',
-                    title: 'Общий план превышен (' + planPct + '%)',
-                    text: 'Потрачено ' + formatMoney(totalRegularExp) + ' из ' + formatMoney(totalLimitsMonth) + ' (+' + formatMoney(overTotal) + ').'
-                        + (openLimitsRemaining > 0 ? (' В открытых категориях осталось ' + formatMoney(openLimitsRemaining) + '.') : ' Лимиты всех категорий исчерпаны.'),
-                    actionType: 'analytics_charts',
-                    actionLabel: '📊 Лимиты ›',
-                    dismissible: true
+            if (!isCurrentClosed) {
+                // 2. Риск кассового разрыва
+                if (safe.cashGap) {
+                    alerts.push({
+                        id: 'cashgap',
+                        severity: 'danger',
+                        icon: '🚨',
+                        title: 'Риск кассового разрыва',
+                        text: 'На свободных счетах ' + formatMoney(safe.liquidBalance) + ', а обязательных платежей впереди на ' + formatMoney(safe.unpaidSubs) + '.',
+                        actionType: 'rebalance',
+                        actionLabel: '⚖️ Выровнять',
+                        dismissible: true
+                    });
+                }
+
+                const curPeriodTxs = getPeriodTxs(curPeriodObj);
+                const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                const pStartMid = new Date(curPeriodObj.start.getFullYear(), curPeriodObj.start.getMonth(), curPeriodObj.start.getDate());
+                const pEndMid = new Date(curPeriodObj.end.getFullYear(), curPeriodObj.end.getMonth(), curPeriodObj.end.getDate());
+
+                // 3. Ручные напоминания (строго по дате внутри активного периода + сверка с историей операций)
+                (state.subscriptions || []).forEach(function(sub) {
+                    if (isReminderPaidInPeriod(sub, curPeriodObj, curPeriodTxs)) return;
+                    const dueDate = getReminderDueDateForPeriod(sub.day, curPeriodObj);
+                    const dueMid = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate());
+                    const diffDays = Math.round((dueMid.getTime() - todayMid.getTime()) / 86400000);
+                    const inCurrentPeriod = dueMid.getTime() >= pStartMid.getTime() && dueMid.getTime() <= pEndMid.getTime();
+                    if (!inCurrentPeriod) return;
+                    const dueLabel = formatShortDateRu(dueDate);
+
+                    if (diffDays < 0) {
+                        alerts.push({
+                            id: 'sub_' + sub.id,
+                            severity: 'danger',
+                            icon: '🔔',
+                            title: 'Просрочен платёж: ' + sub.name,
+                            text: 'Срок был ' + dueLabel + ' • ' + formatMoney(sub.amount) + '. Отметьте оплату.',
+                            actionType: 'pay_sub',
+                            actionParam: sub.id,
+                            actionLabel: 'Оплатить',
+                            dismissible: true
+                        });
+                    } else if (diffDays <= 5) {
+                        const whenTxt = diffDays === 0 ? 'Сегодня' : (diffDays === 1 ? 'Завтра' : ('Через ' + diffDays + ' дн. (' + dueLabel + ')'));
+                        alerts.push({
+                            id: 'sub_' + sub.id,
+                            severity: 'warn',
+                            icon: '🔔',
+                            title: whenTxt + ': ' + sub.name,
+                            text: 'К оплате ' + formatMoney(sub.amount) + '. Сумма зарезервирована в лимите.',
+                            actionType: 'pay_sub',
+                            actionParam: sub.id,
+                            actionLabel: 'Оплатить',
+                            dismissible: true
+                        });
+                    }
+                });
+
+                // 4. Предстоящие автосписания (строго в активном периоде, ближайшие 5 дней)
+                (state.autoOps || []).forEach(function(op) {
+                    if (!op.active || op.type !== 'expense' || op.lastExecutedMonthKey === mKey) return;
+                    const dueDate = getReminderDueDateForPeriod(op.day, curPeriodObj);
+                    const dueMid = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate());
+                    const inCurrentPeriod = dueMid.getTime() >= pStartMid.getTime() && dueMid.getTime() <= pEndMid.getTime();
+                    if (!inCurrentPeriod) return;
+                    const diffDays = Math.round((dueMid.getTime() - todayMid.getTime()) / 86400000);
+                    if (diffDays >= 0 && diffDays <= 5) {
+                        const whenTxt = diffDays === 0 ? 'Сегодня' : (diffDays === 1 ? 'Завтра' : formatShortDateRu(dueDate));
+                        alerts.push({
+                            id: 'auto_' + op.id,
+                            severity: 'info',
+                            icon: '⚡',
+                            title: 'Автосписание (' + whenTxt + ')',
+                            text: '«' + op.name + '» на ' + formatMoney(op.amount) + ' спишется автоматически.',
+                            actionType: 'run_auto',
+                            actionParam: op.id,
+                            actionLabel: 'Провести',
+                            dismissible: true
+                        });
+                    }
+                });
+
+                // 5. Категории: уже превышен лимит и темп трат (только по текущему периоду)
+                const overCats = [];
+                const paceCats = [];
+                state.categories.forEach(function(catObj) {
+                    const lim = getEffectiveCategoryLimit(catObj, mKey);
+                    const spent = Math.round(catTotals[catObj.name] || 0);
+                    if (lim <= 0 || spent <= 0) return;
+                    if (spent > lim) {
+                        overCats.push({ cat: catObj, lim: lim, spent: spent, diff: spent - lim });
+                    } else {
+                        const projected = Math.round((spent / currentDay) * daysInMonth);
+                        if (projected > lim) {
+                            paceCats.push({ cat: catObj, lim: lim, spent: spent, projected: projected, diff: projected - lim });
+                        }
+                    }
+                });
+
+                overCats.sort(function(a, b) { return b.diff - a.diff; });
+                paceCats.sort(function(a, b) { return b.diff - a.diff; });
+
+                if (planExceeded) {
+                    const overTotal = Math.round(totalRegularExp - totalLimitsMonth);
+                    alerts.unshift({
+                        id: 'total_plan_over_' + mKey,
+                        severity: 'danger',
+                        icon: '🔥',
+                        title: 'Общий план превышен (' + planPct + '%)',
+                        text: 'Потрачено ' + formatMoney(totalRegularExp) + ' из ' + formatMoney(totalLimitsMonth) + ' (+' + formatMoney(overTotal) + ').'
+                            + (openLimitsRemaining > 0 ? (' В открытых категориях осталось ' + formatMoney(openLimitsRemaining) + '.') : ' Лимиты всех категорий исчерпаны.'),
+                        actionType: 'analytics_charts',
+                        actionLabel: '📊 Лимиты ›',
+                        dismissible: true
+                    });
+                }
+
+                const cardsPool = getCardsAndCashPool();
+                const freeCardsPool = Math.max(0, Math.round(cardsPool.total - safe.unpaidSubs));
+                const cardsShortfall = !safe.cashGap && openLimitsRemaining > 0 && freeCardsPool < openLimitsRemaining;
+                if (cardsShortfall) {
+                    alerts.push({
+                        id: 'cards_shortfall_' + mKey,
+                        severity: 'warn',
+                        icon: '💳',
+                        title: 'Карты не перекрывают остаток',
+                        text: 'На картах и в наличных свободно ' + formatMoney(freeCardsPool) + ', а остаток лимитов ' + formatMoney(openLimitsRemaining) + ' (не хватает ' + formatMoney(openLimitsRemaining - freeCardsPool) + ').',
+                        actionType: 'rebalance',
+                        actionLabel: '⚖️ Выровнять',
+                        dismissible: true
+                    });
+                }
+
+                overCats.forEach(function(o) {
+                    alerts.push({
+                        id: 'cat_over_' + o.cat.id,
+                        severity: 'danger',
+                        icon: o.cat.icon || '⚠️',
+                        title: 'Превышен лимит: ' + o.cat.name,
+                        text: 'Потрачено ' + formatMoney(o.spent) + ' из ' + formatMoney(o.lim) + ' (перерасход +' + formatMoney(o.diff) + ').',
+                        actionType: 'cat_history',
+                        actionParam: o.cat.name,
+                        actionLabel: 'Траты ›',
+                        dismissible: true
+                    });
+                });
+
+                paceCats.forEach(function(p) {
+                    alerts.push({
+                        id: 'cat_pace_' + p.cat.id,
+                        severity: 'warn',
+                        icon: p.cat.icon || '📈',
+                        title: 'Темп трат: ' + p.cat.name,
+                        text: 'Потрачено ' + formatMoney(p.spent) + ' из ' + formatMoney(p.lim) + '. Прогноз: ' + formatMoney(p.projected) + ' (+' + formatMoney(p.diff) + ').',
+                        actionType: 'cat_history',
+                        actionParam: p.cat.name,
+                        actionLabel: 'Траты ›',
+                        dismissible: true
+                    });
                 });
             }
-
-            const cardsPool = getCardsAndCashPool();
-            const freeCardsPool = Math.max(0, Math.round(cardsPool.total - safe.unpaidSubs));
-            const cardsShortfall = !safe.cashGap && openLimitsRemaining > 0 && freeCardsPool < openLimitsRemaining;
-            if (cardsShortfall) {
-                alerts.push({
-                    id: 'cards_shortfall_' + mKey,
-                    severity: 'warn',
-                    icon: '💳',
-                    title: 'Карты не перекрывают остаток',
-                    text: 'На картах и в наличных свободно ' + formatMoney(freeCardsPool) + ', а остаток лимитов ' + formatMoney(openLimitsRemaining) + ' (не хватает ' + formatMoney(openLimitsRemaining - freeCardsPool) + ').',
-                    actionType: 'rebalance',
-                    actionLabel: '⚖️ Выровнять',
-                    dismissible: true
-                });
-            }
-
-            overCats.forEach(function(o) {
-                alerts.push({
-                    id: 'cat_over_' + o.cat.id,
-                    severity: 'danger',
-                    icon: o.cat.icon || '⚠️',
-                    title: 'Превышен лимит: ' + o.cat.name,
-                    text: 'Потрачено ' + formatMoney(o.spent) + ' из ' + formatMoney(o.lim) + ' (перерасход +' + formatMoney(o.diff) + ').',
-                    actionType: 'cat_history',
-                    actionParam: o.cat.name,
-                    actionLabel: 'Траты ›',
-                    dismissible: true
-                });
-            });
-
-            paceCats.forEach(function(p) {
-                alerts.push({
-                    id: 'cat_pace_' + p.cat.id,
-                    severity: 'warn',
-                    icon: p.cat.icon || '📈',
-                    title: 'Темп трат: ' + p.cat.name,
-                    text: 'Потрачено ' + formatMoney(p.spent) + ' из ' + formatMoney(p.lim) + '. Прогноз: ' + formatMoney(p.projected) + ' (+' + formatMoney(p.diff) + ').',
-                    actionType: 'cat_history',
-                    actionParam: p.cat.name,
-                    actionLabel: 'Траты ›',
-                    dismissible: true
-                });
-            });
 
             const dismissedIds = new Set(getRadarDismissedList(mKey));
             const activeAlerts = alerts.filter(function(a) { return !dismissedIds.has(a.id); });
             const hiddenAlerts = alerts.filter(function(a) { return dismissedIds.has(a.id); });
 
-            // Пульс месяца (общий прогноз и сравнение с прошлым месяцем)
+            // Пульс периода
             const projectedTotalExp = Math.round((monthExp / Math.max(1, currentDay)) * daysInMonth);
             const cmpDiff = prevMonthExp > 0 ? (monthExp - prevMonthExp) : 0;
             const cmpPct = prevMonthExp > 0 ? Math.round((Math.abs(cmpDiff) / prevMonthExp) * 100) : 0;
@@ -4447,8 +4686,8 @@
             let cmpShort = '';
             if (prevMonthExp > 0) {
                 cmpShort = cmpDiff > 0
-                    ? (' Траты выше прошлого месяца на ' + formatMoney(cmpDiff) + ' (+' + cmpPct + '%).')
-                    : (' Экономия ' + formatMoney(Math.abs(cmpDiff)) + ' (−' + cmpPct + '%) к прошлому месяцу!');
+                    ? (' Траты выше прошлого периода на ' + formatMoney(cmpDiff) + ' (+' + cmpPct + '%).')
+                    : (' Экономия ' + formatMoney(Math.abs(cmpDiff)) + ' (−' + cmpPct + '%) к прошлому периоду!');
             }
 
             const hasHiddenDanger = hiddenAlerts.some(function(a) { return a.severity === 'danger'; });
@@ -4456,7 +4695,19 @@
 
             let okFallback;
             let statusMode = 'ok';
-            if (safe.cashGap || planExceeded || hasHiddenDanger) {
+            if (isCurrentClosed) {
+                statusMode = 'ok';
+                okFallback = {
+                    id: 'period_closed_status',
+                    severity: 'ok',
+                    icon: '✅',
+                    title: 'Период закрыт',
+                    text: 'Итоги за ' + curPeriodObj.label + ' подведены. Создайте следующий период в разделе «Аналитика».',
+                    actionType: 'analytics_charts',
+                    actionLabel: '📊 Аналитика ›',
+                    dismissible: false
+                };
+            } else if (safe.cashGap || planExceeded || hasHiddenDanger) {
                 statusMode = safe.cashGap ? 'danger' : 'warn';
                 okFallback = {
                     id: 'hidden_overspend_status',
@@ -4808,7 +5059,7 @@
             } else if (actionType === 'run_auto' && param) {
                 runSingleAutoOpNow(param);
             } else if (actionType === 'close_month') {
-                openCloseMonthModal();
+                openCloseMonthModal(param);
             } else if (actionType === 'rebalance') {
                 openRebalanceModal();
             } else if (actionType === 'analytics_charts') {
@@ -4934,32 +5185,17 @@
                 const currentDay = activePeriod.dayIndex;
                 const mKey = activePeriod.key;
 
-                const homePeriodSel = document.getElementById('homePeriodSelect');
-                if (homePeriodSel) {
-                    const spList = Array.isArray(state.savedPeriods) ? state.savedPeriods : [];
-                    const opts = [];
-                    if (spList.length > 0) {
-                        spList.forEach(function(p) {
-                            const sDt = parseYmdLocal(p.startYmd, false);
-                            const eDt = parseYmdLocal(p.endYmd, true);
-                            const lbl = (sDt && eDt) ? (formatShortDateRu(sDt) + ' — ' + formatShortDateRu(eDt)) : (p.startYmd + ' — ' + p.endYmd);
-                            opts.push('<option value="' + escapeHtmlSimple(p.id) + '">' + escapeHtmlSimple(lbl) + '</option>');
-                        });
-                    } else {
-                        opts.push('<option value="' + escapeHtmlSimple(activePeriod.key) + '">' + escapeHtmlSimple(activePeriod.shortLabel) + '</option>');
-                    }
-                    homePeriodSel.innerHTML = opts.join('');
-                    const targetVal = (state.safeSpendMode === 'custom' && state.activePeriodId) ? state.activePeriodId : activePeriod.key;
-                    if (Array.from(homePeriodSel.options).some(function(o) { return o.value === targetVal; })) {
-                        homePeriodSel.value = targetVal;
-                    }
+                const homePeriodBadgeEl = document.getElementById('homePeriodBadge');
+                if (homePeriodBadgeEl) {
+                    homePeriodBadgeEl.innerText = activePeriod.shortLabel;
                 }
 
                 const monthTxs = getPeriodTxs(activePeriod);
-                const prevCutoffMs = prevPeriod.startMs + (currentDay * 86400000);
-                const prevMonthExp = getPeriodTxs(prevPeriod).filter(function(t) {
+                const hasDistinctPrev = prevPeriod && prevPeriod.key !== activePeriod.key;
+                const prevCutoffMs = hasDistinctPrev ? (prevPeriod.startMs + (currentDay * 86400000)) : 0;
+                const prevMonthExp = hasDistinctPrev ? getPeriodTxs(prevPeriod).filter(function(t) {
                     return t.type === 'expense' && !isTransferTx(t) && new Date(t.date).getTime() <= prevCutoffMs;
-                }).reduce(function(s, t) { return s + Number(t.amount || 0); }, 0);
+                }).reduce(function(s, t) { return s + Number(t.amount || 0); }, 0) : 0;
 
                 const monthInc = monthTxs.filter(function(t) { return t.type === 'income'; }).reduce(function(s, t) { return s + Number(t.amount || 0); }, 0);
                 const monthExp = monthTxs.filter(function(t) { return t.type === 'expense' && !isTransferTx(t); }).reduce(function(s, t) { return s + Number(t.amount || 0); }, 0);
@@ -5271,7 +5507,19 @@
                 + '</div></div></div>';
         }
         function shiftAnalyticsMonth(delta) {
-            analyticsMonthOffset += delta;
+            if (state.safeSpendMode === 'custom') {
+                const list = Array.isArray(state.savedPeriods) ? state.savedPeriods : [];
+                if (list.length <= 1) {
+                    analyticsMonthOffset = 0;
+                    renderAnalyticsView();
+                    return;
+                }
+                const curIdx = getCurrentSavedPeriodIndex(list, new Date());
+                const nextIdx = Math.max(0, Math.min(list.length - 1, curIdx + analyticsMonthOffset + delta));
+                analyticsMonthOffset = nextIdx - curIdx;
+            } else {
+                analyticsMonthOffset += delta;
+            }
             renderAnalyticsView();
         }
 
@@ -5280,38 +5528,73 @@
             renderAnalyticsView();
         }
 
-        function saveViewedPeriodToSaved(startYmd, endYmd) {
-            if (!startYmd || !endYmd || endYmd < startYmd) return;
-            if (!Array.isArray(state.savedPeriods)) state.savedPeriods = [];
-            const pid = 'per_' + startYmd + '_' + endYmd;
-            state.deletedEntityIds = (state.deletedEntityIds || []).filter(function(x) { return x !== pid; });
-            if (!state.savedPeriods.some(function(p) { return p && p.id === pid; })) {
-                state.savedPeriods.push({ id: pid, startYmd: startYmd, endYmd: endYmd });
-                state.savedPeriods.sort(function(a, b) { return String(a.startYmd).localeCompare(String(b.startYmd)); });
-            }
-            if (state.safeSpendMode === 'custom') {
-                const actIdx = state.savedPeriods.findIndex(function(p) { return p && p.id === state.activePeriodId; });
-                const newIdx = state.savedPeriods.findIndex(function(p) { return p && p.id === pid; });
-                if (actIdx !== -1 && newIdx !== -1) {
-                    analyticsMonthOffset = newIdx - actIdx;
-                }
-            }
-            saveState(true);
-            showToast('💾 Период сохранён');
-        }
-
         function renderAnalyticsView() {
             const now = new Date();
             const selectedPeriod = getBudgetPeriod(analyticsMonthOffset);
             const selectedMKey = selectedPeriod.key;
             document.getElementById('analyticsMonthLabel').innerText = selectedPeriod.label;
 
+            const prevBtn = document.getElementById('analyticsPrevBtn');
+            const nextBtn = document.getElementById('analyticsNextBtn');
+            if (prevBtn) {
+                prevBtn.disabled = !selectedPeriod.canShiftPrev;
+                prevBtn.style.opacity = selectedPeriod.canShiftPrev ? '1' : '0.35';
+            }
+            if (nextBtn) {
+                nextBtn.disabled = !selectedPeriod.canShiftNext;
+                nextBtn.style.opacity = selectedPeriod.canShiftNext ? '1' : '0.35';
+            }
+
             const subEl = document.getElementById('analyticsPeriodSub');
             if (subEl) {
+                const isSelClosed = (state.closedMonthKeys || []).includes(selectedMKey);
+                const closedSuffix = isSelClosed ? ' • закрыт' : '';
                 if (analyticsMonthOffset === 0) {
-                    subEl.innerHTML = 'Активный период • ' + selectedPeriod.daysTotal + ' дн.';
+                    subEl.innerHTML = 'Текущий период • ' + selectedPeriod.daysTotal + ' дн.' + closedSuffix;
                 } else {
-                    subEl.innerHTML = 'Просмотр периода (' + selectedPeriod.daysTotal + ' дн.) • <button type="button" class="btn-text" style="padding:0; font-size:11px;" onclick="resetAnalyticsMonthOffset()">↩ К текущему</button>';
+                    subEl.innerHTML = 'Просмотр (' + selectedPeriod.daysTotal + ' дн.' + closedSuffix + ') • <button type="button" class="btn-text" style="padding:0; font-size:11px;" onclick="resetAnalyticsMonthOffset()">↩ К текущему</button>';
+                }
+            }
+
+            // Баннер предложения следующего периода после закрытия (Вариант 2)
+            const nextBannerEl = document.getElementById('analyticsNextPeriodBanner');
+            if (nextBannerEl) {
+                const closedSet = new Set(state.closedMonthKeys || []);
+                const spListAll = Array.isArray(state.savedPeriods) ? state.savedPeriods : [];
+                let closedBase = null;
+                if (spListAll.length > 0) {
+                    const lastSp = spListAll[spListAll.length - 1];
+                    if (lastSp && closedSet.has(lastSp.id)) {
+                        closedBase = lastSp;
+                    }
+                } else {
+                    const curPNow = currentBudgetPeriod();
+                    if (closedSet.has(curPNow.key)) {
+                        closedBase = curPNow;
+                    }
+                }
+
+                if (closedBase) {
+                    const sug = suggestNextPeriodDates(closedBase);
+                    const sugId = 'per_' + sug.startYmd + '_' + sug.endYmd;
+                    const alreadyExists = spListAll.some(function(p) { return p && p.id === sugId; });
+                    if (!alreadyExists) {
+                        const encS = encodeURIComponent(sug.startYmd);
+                        const encE = encodeURIComponent(sug.endYmd);
+                        nextBannerEl.style.display = 'block';
+                        nextBannerEl.innerHTML = '<div style="font-size:12.5px; font-weight:800; color:var(--text-primary); margin-bottom:3px;">♻️ Период закрыт — создать следующий?</div>'
+                            + '<div style="font-size:12px; color:var(--text-secondary); margin-bottom:10px; line-height:1.4;">Предлагаемые даты: <strong style="color:var(--text-primary);">' + escapeHtmlSimple(sug.label) + '</strong> (' + sug.daysTotal + ' дн.)</div>'
+                            + '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">'
+                            + '<button type="button" class="btn-primary" style="padding:9px 10px; font-size:12.5px;" onclick="createSuggestedNextPeriod(decodeURIComponent(\'' + encS + '\'), decodeURIComponent(\'' + encE + '\'))">✅ Создать</button>'
+                            + '<button type="button" class="chip-btn" style="padding:9px 10px; font-size:12.5px; text-align:center;" onclick="openCreatePeriodWithDates(decodeURIComponent(\'' + encS + '\'), decodeURIComponent(\'' + encE + '\'))">✎ Изменить даты</button>'
+                            + '</div>';
+                    } else {
+                        nextBannerEl.style.display = 'none';
+                        nextBannerEl.innerHTML = '';
+                    }
+                } else {
+                    nextBannerEl.style.display = 'none';
+                    nextBannerEl.innerHTML = '';
                 }
             }
 
@@ -5338,19 +5621,6 @@
                 spBar.innerHTML = chips.join('');
             }
 
-            const savePerWrap = document.getElementById('analyticsSavePeriodWrap');
-            if (savePerWrap) {
-                if (state.safeSpendMode === 'custom' && !selectedPeriod.isSaved && selectedPeriod.startYmd && selectedPeriod.endYmd) {
-                    const encS = encodeURIComponent(selectedPeriod.startYmd);
-                    const encE = encodeURIComponent(selectedPeriod.endYmd);
-                    savePerWrap.style.display = 'block';
-                    savePerWrap.innerHTML = '<button type="button" class="chip-btn selected" style="width:100%; padding:9px 12px; text-align:center;" onclick="saveViewedPeriodToSaved(decodeURIComponent(\'' + encS + '\'), decodeURIComponent(\'' + encE + '\'))">💾 Сохранить период «' + escapeHtmlSimple(selectedPeriod.label) + '»</button>';
-                } else {
-                    savePerWrap.style.display = 'none';
-                    savePerWrap.innerHTML = '';
-                }
-            }
-
             const mTxs = getPeriodTxs(selectedPeriod).filter(function(t) {
                 return t.type === 'expense' && !isTransferTx(t);
             });
@@ -5370,13 +5640,7 @@
             }).sort(function(a, b) { return b.val - a.val; });
 
             if (totalExp <= 0) {
-                const prevCheckP = getBudgetPeriod(analyticsMonthOffset - 1);
-                const prevCheckExp = getPeriodTxs(prevCheckP).filter(function(t) { return t.type === 'expense' && !isTransferTx(t); })
-                    .reduce(function(acc, t) { return acc + Number(t.amount || 0); }, 0);
-                const prevHintHtml = prevCheckExp > 0
-                    ? '<div style="margin-top:8px;"><button type="button" class="chip-btn" onclick="shiftAnalyticsMonth(-1)">‹ Посмотреть ' + escapeHtmlSimple(prevCheckP.label) + ' (' + formatMoney(prevCheckExp) + ')</button></div>'
-                    : '';
-                donutEl.innerHTML = '<div style="text-align:center; font-size:13px; color:var(--text-muted); padding:14px 0;">За период <strong>' + escapeHtmlSimple(selectedPeriod.label) + '</strong> расходов пока нет' + prevHintHtml + '</div>';
+                donutEl.innerHTML = '<div style="text-align:center; font-size:13px; color:var(--text-muted); padding:14px 0;">За период <strong>' + escapeHtmlSimple(selectedPeriod.label) + '</strong> расходов пока нет</div>';
             } else {
                 const r = 46;
                 const circ = 2 * Math.PI * r;
@@ -5421,11 +5685,21 @@
                 ? 'На накопительных счетах ' + formatMoney(cushionSum) + '. При ваших средних тратах ' + formatMoney(avgMonthlyExp) + '/мес этого хватит на ' + cushionMonths + ' мес. жизни без доходов.'
                 : 'Добавьте накопительный счёт в цель и несколько расходов, чтобы рассчитать запас прочности в месяцах.';
 
-            // 3. Столбчатый график за 6 периодов
+            // 3. Столбчатый график за последние периоды (без дублей в режиме сохранённых периодов)
             const monthsData = [];
             let maxBar = 1000;
-            for (let i = 5; i >= 0; i--) {
-                const bp = getBudgetPeriod(-i);
+            const chartPeriods = [];
+            if (state.safeSpendMode === 'custom' && Array.isArray(state.savedPeriods) && state.savedPeriods.length > 0) {
+                state.savedPeriods.slice(-6).forEach(function(sp) {
+                    const bp = getBudgetPeriodByKey(sp.id);
+                    if (bp) chartPeriods.push(bp);
+                });
+            } else {
+                for (let i = 5; i >= 0; i--) {
+                    chartPeriods.push(getBudgetPeriod(-i));
+                }
+            }
+            chartPeriods.forEach(function(bp) {
                 let inc = 0; let exp = 0;
                 getPeriodTxs(bp).forEach(function(t) {
                     if (t.type === 'income') inc += Number(t.amount || 0);
@@ -5438,8 +5712,9 @@
                     ? new Date(bp.year, bp.month0, 1).toLocaleDateString('ru-RU', { month: 'short' }).replace('.', '')
                     : formatShortDateRu(bp.start);
                 monthsData.push({ label: bLbl, inc: inc, exp: exp });
-            }
-            document.getElementById('sixMonthChartContainer').innerHTML = '<div style="display:grid; grid-template-columns:repeat(6,1fr); gap:6px; align-items:end; height:118px; padding-top:8px;">'
+            });
+            const colCnt = Math.max(1, monthsData.length);
+            document.getElementById('sixMonthChartContainer').innerHTML = '<div style="display:grid; grid-template-columns:repeat(' + colCnt + ',1fr); gap:6px; align-items:end; height:118px; padding-top:8px;">'
                 + monthsData.map(function(m) {
                     const hInc = Math.max(4, Math.round((m.inc / maxBar) * 86));
                     const hExp = Math.max(4, Math.round((m.exp / maxBar) * 86));
@@ -5561,11 +5836,7 @@
             const limitsSummaryEl = document.getElementById('limitsSummaryBox');
             if (limitsSummaryEl) {
                 let statusLines = [];
-                if (analyticsMonthOffset === 0 && state.safeSpendMode !== 'custom' && (state.closedMonthKeys || []).includes(selectedMKey)) {
-                    statusLines.push('<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-bottom:6px; margin-bottom:6px; border-bottom:1px solid var(--border);">'
-                        + '<span style="color:var(--accent); font-weight:700;">♻️ Период закрыт — можно обнулить лимиты</span>'
-                        + '<button type="button" class="chip-btn selected" style="padding:5px 9px; font-size:11px; flex-shrink:0;" onclick="openSafeSpendModal(true)">🚀 Новый период</button></div>');
-                }
+
                 if (totalMonthOverrun > 0) {
                     statusLines.push('<div style="color:var(--expense); font-weight:700;">⚠️ Перерасход по категориям: +' + formatMoney(totalMonthOverrun) + '</div>');
                 }
@@ -6512,9 +6783,9 @@
             return { list: list, totalOverrun: totalOverrun };
         }
 
-        function openCloseMonthModal() {
+        function openCloseMonthModal(preselectKey) {
             const curP = currentBudgetPeriod();
-            const prevP = getBudgetPeriod(-1);
+            const prevP = (state.safeSpendMode !== 'custom' || curP.canShiftPrev) ? getBudgetPeriod(-1) : null;
 
             const sel = document.getElementById('closeMonthPeriodSelect');
             const cmOpts = ['<option value="' + escapeHtmlSimple(curP.key) + '">Текущий: ' + escapeHtmlSimple(curP.label) + '</option>'];
@@ -6522,7 +6793,9 @@
                 cmOpts.push('<option value="' + escapeHtmlSimple(prevP.key) + '">Прошлый: ' + escapeHtmlSimple(prevP.label) + '</option>');
             }
             sel.innerHTML = cmOpts.join('');
-            if (curP.dayIndex <= 5 && !(state.closedMonthKeys || []).includes(prevP.key)) {
+            if (preselectKey && Array.from(sel.options).some(function(o) { return o.value === preselectKey; })) {
+                sel.value = preselectKey;
+            } else if (prevP && prevP.key !== curP.key && curP.dayIndex <= 5 && !(state.closedMonthKeys || []).includes(prevP.key)) {
                 sel.value = prevP.key;
             }
             const src = state.accounts.find(function(a) { return a.id === state.fundsSourceAccountId; });
@@ -6542,35 +6815,11 @@
             openModal('modal-close-month');
         }
 
-        function toggleCloseMonthNewEndUI() {
-            const chk = document.getElementById('closeMonthStartNewNow');
-            const grp = document.getElementById('closeMonthNewEndGroup');
-            if (grp) grp.style.display = (chk && chk.checked) ? 'block' : 'none';
-        }
-
         function renderCloseMonthPreview() {
             const mKey = document.getElementById('closeMonthPeriodSelect').value;
             const targetP = getBudgetPeriodByKey(mKey) || currentBudgetPeriod();
-            const curP = currentBudgetPeriod();
             const alreadyClosed = (state.closedMonthKeys || []).includes(mKey);
             document.getElementById('closeMonthAlreadyBanner').style.display = alreadyClosed ? 'block' : 'none';
-
-            // Показываем опцию «Начать новый период сразу» при закрытии текущего периода раньше срока
-            const startWrap = document.getElementById('closeMonthStartNewWrap');
-            const startChk = document.getElementById('closeMonthStartNewNow');
-            const endInp = document.getElementById('closeMonthNewEndInput');
-            if (startWrap && startChk && endInp) {
-                const isClosingCurrent = (mKey === curP.key) && state.safeSpendMode !== 'custom';
-                if (isClosingCurrent) {
-                    startWrap.style.display = 'block';
-                    startChk.checked = true;
-                    endInp.value = getDefaultNextEndYmd(curP);
-                    toggleCloseMonthNewEndUI();
-                } else {
-                    startWrap.style.display = 'none';
-                    startChk.checked = false;
-                }
-            }
 
             const items = computePeriodCategoryLeftovers(targetP);
             const over = computePeriodCategoryOverruns(targetP);
@@ -6653,17 +6902,12 @@
         function executeCloseMonth() {
             const mKey = document.getElementById('closeMonthPeriodSelect').value;
             const targetP = getBudgetPeriodByKey(mKey) || currentBudgetPeriod();
-            const curP = currentBudgetPeriod();
             const doTr = document.getElementById('closeMonthDoTransfer').checked;
             const overChk = document.getElementById('closeMonthDeductOverrun');
             const doDeduct = Boolean(overChk && overChk.checked && currentCloseMonthOverrun > 0);
             if (currentCloseMonthOverrun > 0 && overChk) {
                 state.deductOverrunOnClose = Boolean(overChk.checked);
             }
-
-            const startNewChk = document.getElementById('closeMonthStartNewNow');
-            const doStartNew = Boolean(startNewChk && startNewChk.checked && mKey === curP.key && state.safeSpendMode !== 'custom');
-            const newEndYmd = document.getElementById('closeMonthNewEndInput') ? document.getElementById('closeMonthNewEndInput').value : '';
 
             let toFunds = 0; let toReserveRaw = 0;
             document.querySelectorAll('.cm-chk').forEach(function(chk) {
@@ -6692,40 +6936,23 @@
             }
             const totalMoved = toFunds + netReserve;
 
-            const nowMs = Date.now();
-            const trIso = doStartNew ? new Date(nowMs - 1000).toISOString() : new Date(nowMs).toISOString();
-
             if (!(state.closedMonthKeys || []).includes(mKey)) {
                 state.closedMonthKeys.push(mKey);
             }
             if (doTr && totalMoved > 0) {
-                transferCloseMonthParts(toFunds, netReserve, targetP.label, false, trIso);
-            }
-
-            if (doStartNew) {
-                const nxtYM = addMonthsYM(curP.year, curP.month0, 1);
-                const nextKey = nxtYM.y + '-' + (nxtYM.m0 + 1);
-                if (!Array.isArray(state.budgetCutovers)) state.budgetCutovers = [];
-                state.budgetCutovers = state.budgetCutovers.filter(function(c) { return c.closedKey !== curP.key && c.nextKey !== nextKey; });
-                state.budgetCutovers.push({
-                    closedKey: curP.key,
-                    nextKey: nextKey,
-                    cutoffIso: new Date(nowMs).toISOString(),
-                    nextEndYmd: newEndYmd || ''
-                });
-                analyticsMonthOffset = 0;
+                transferCloseMonthParts(toFunds, netReserve, targetP.label, false, new Date().toISOString());
             }
 
             const dedTxt = deducted > 0 ? (' (вычтен перерасход −' + formatMoney(deducted) + ')') : '';
             state.notifications.unshift({
                 id: Date.now(),
                 title: '♻️ Период ' + targetP.label + ' закрыт',
-                text: 'В фонды категорий: ' + formatMoney(toFunds) + ', в Общий резерв: ' + formatMoney(netReserve) + dedTxt + (doStartNew ? ' • Запущен новый период.' : '.'),
+                text: 'В фонды категорий: ' + formatMoney(toFunds) + ', в Общий резерв: ' + formatMoney(netReserve) + dedTxt + '.',
                 time: new Date().toLocaleDateString('ru-RU')
             });
             saveState(true);
             closeModal('modal-close-month');
-            showToast(doStartNew ? ('🚀 Закрыто и начат новый период (' + currentBudgetPeriod().label + ')') : ('♻️ Период закрыт! Перенесено ' + formatMoney(totalMoved)));
+            showToast('♻️ Период закрыт! Перенесено ' + formatMoney(totalMoved));
         }
 
         function processAutoMonthClose() {
