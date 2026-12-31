@@ -9,7 +9,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>Family Finance Pro v17.9</title>
+    <title>Family Finance Pro v18.0</title>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
@@ -1103,7 +1103,7 @@
         <button type="button" class="user-pill" onclick="switchTab('settings')" title="Профиль и доступ">
             <div id="headerAvatar" class="avatar-circle">Я</div>
             <div class="header-brand">
-                <div class="header-title">Family Finance <span class="ver-badge">v17.9</span></div>
+                <div class="header-title">Family Finance <span class="ver-badge">v18.0</span></div>
                 <div class="header-sub" id="headerUserName">Владелец</div>
             </div>
         </button>
@@ -1151,7 +1151,7 @@
                     <span id="heroDebtsWrap" style="display:none;">💳 Долги: <strong id="heroDebtsVal">0 ₽</strong></span>
                 </div>
 
-                <button type="button" class="safe-spend-box" id="safeSpendBox" onclick="openAnalyticsChartsTab()">
+                <button type="button" class="safe-spend-box" id="safeSpendBox" onclick="openSafeLimitModal()">
                     <div class="safe-spend-left">
                         <strong id="safeSpendTitle">Безопасный лимит на сегодня ⚙</strong><br>
                         <span id="safeSpendSub" style="opacity:0.86;">За вычетом целей и платежей</span>
@@ -1579,7 +1579,7 @@
             <div id="onboardingNormalView">
                 <div style="text-align:center; margin-bottom:14px;">
                     <div style="font-size:40px; margin-bottom:6px;">💎</div>
-                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v17.9</div>
+                    <div style="font-size:20px; font-weight:800; margin-bottom:4px;">Family Finance Pro v18.0</div>
                     <p style="font-size:13px; color:var(--text-secondary); line-height:1.45;">
                         Приватный семейный бюджет с вечной автосинхронизацией через GitHub Gist (без VPN и повторных входов), офлайн-режимом, голосом и ИИ.
                     </p>
@@ -1835,6 +1835,36 @@
                     <button type="button" class="chip-btn selected" style="width:100%; padding:11px; text-align:center;" onclick="startNewBudgetPeriodEarly()">🚀 Начать новый период сейчас</button>
                 </div>
             </div>
+        </div>
+    </div>
+
+
+    <!-- 4b. Шторка безопасного лимита (горизонт до аванса + запланированные платежи, v18.0) -->
+    <div id="modal-safelimit" class="modal-backdrop" onclick="closeModalOnBg(event, 'modal-safelimit')">
+        <div class="bottom-sheet">
+            <div class="sheet-handle"></div>
+            <div class="sheet-title">
+                <span>🛡️ Безопасный лимит</span>
+                <button type="button" class="btn-text" onclick="closeModal('modal-safelimit')">Закрыть</button>
+            </div>
+            <div id="safeLimitBreakdownBox" style="background:var(--bg-subtle); border-radius:15px; padding:12px 13px; margin-bottom:13px; font-size:12.5px; line-height:1.55;"></div>
+            <form onsubmit="submitSafeLimitSettings(event)">
+                <div class="form-group">
+                    <label class="form-label">До какого дня считать дневной лимит?</label>
+                    <select id="safeLimitHorizonSelect" class="form-select" onchange="onSafeLimitHorizonChange()">
+                        <option value="period">📅 До конца текущего периода</option>
+                        <option value="custom_date">📆 До выбранной даты (например, до аванса)</option>
+                    </select>
+                </div>
+                <div class="form-group" id="safeLimitDateGroup" style="display:none;">
+                    <label class="form-label">Считать включительно по дату</label>
+                    <input type="date" id="safeLimitUntilInput" class="form-input" onchange="updateSafeLimitModalPreview()">
+                    <div style="font-size:11px; color:var(--text-secondary); margin-top:5px; line-height:1.4;">
+                        В резерв попадут только запланированные платежи со сроком до этой даты. После её прохождения расчёт сам вернётся к концу периода.
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary">✅ Сохранить</button>
+            </form>
         </div>
     </div>
 
@@ -2101,13 +2131,17 @@
                 <div class="form-group" style="margin-bottom:8px;">
                     <input type="number" inputmode="decimal" id="newCatLimit" class="form-input" placeholder="Месячный лимит (₽, напр. 15000)">
                 </div>
-                <div class="form-group" style="margin-bottom:10px;">
+                <div class="form-group" style="margin-bottom:8px;">
                     <select id="newCatRolloverMode" class="form-select" style="font-size:13.5px; padding:9px 11px;">
                         <option value="fund">📦 В фонд категории</option>
                         <option value="reserve">🏦 В общий резерв</option>
                         <option value="none">⏭ Не переносить</option>
                     </select>
                 </div>
+                <label class="check-row" style="margin-bottom:10px; background:var(--bg-card); padding:8px 10px; font-size:12px;">
+                    <span>📌 Фиксированная (ипотека, ЖКУ, связь)</span>
+                    <input type="checkbox" switch class="ios-switch" id="newCatIsFixed">
+                </label>
                 <button type="submit" class="btn-primary" style="padding:11px; font-size:13.5px;">Добавить категорию</button>
             </form>
         </div>
@@ -2576,13 +2610,13 @@
     <script>
         // ==================== СОСТОЯНИЕ И БЕЗОПАСНАЯ ИНИЦИАЛИЗАЦИЯ v9 ====================
         const DEFAULT_CATEGORIES = [
-            { id: 'cat_food', name: 'Продукты', icon: '🛒', limit: 35000, color: '#0F766E', rolloverMode: 'reserve', fundBalance: 0, fundMonthlyLog: {} },
-            { id: 'cat_cafe', name: 'Кафе и Доставка', icon: '☕', limit: 12000, color: '#F59E0B', rolloverMode: 'reserve', fundBalance: 0, fundMonthlyLog: {} },
-            { id: 'cat_trans', name: 'Транспорт', icon: '🚕', limit: 10000, color: '#3B82F6', rolloverMode: 'fund', fundBalance: 0, fundMonthlyLog: {} },
-            { id: 'cat_home', name: 'Покупки и Дом', icon: '🛍️', limit: 15000, color: '#8B5CF6', rolloverMode: 'fund', fundBalance: 0, fundMonthlyLog: {} },
-            { id: 'cat_bills', name: 'Связь и Счета', icon: '🏠', limit: 10000, color: '#EC4899', rolloverMode: 'none', fundBalance: 0, fundMonthlyLog: {} },
-            { id: 'cat_health', name: 'Здоровье и Аптека', icon: '💊', limit: 8000, color: '#10B981', rolloverMode: 'fund', fundBalance: 0, fundMonthlyLog: {} },
-            { id: 'cat_fun', name: 'Развлечения', icon: '🎬', limit: 10000, color: '#EF4444', rolloverMode: 'reserve', fundBalance: 0, fundMonthlyLog: {} }
+            { id: 'cat_food', name: 'Продукты', icon: '🛒', limit: 35000, color: '#0F766E', rolloverMode: 'reserve', fundBalance: 0, fundMonthlyLog: {}, isFixed: false },
+            { id: 'cat_cafe', name: 'Кафе и Доставка', icon: '☕', limit: 12000, color: '#F59E0B', rolloverMode: 'reserve', fundBalance: 0, fundMonthlyLog: {}, isFixed: false },
+            { id: 'cat_trans', name: 'Транспорт', icon: '🚕', limit: 10000, color: '#3B82F6', rolloverMode: 'fund', fundBalance: 0, fundMonthlyLog: {}, isFixed: false },
+            { id: 'cat_home', name: 'Покупки и Дом', icon: '🛍️', limit: 15000, color: '#8B5CF6', rolloverMode: 'fund', fundBalance: 0, fundMonthlyLog: {}, isFixed: false },
+            { id: 'cat_bills', name: 'Связь и Счета', icon: '🏠', limit: 10000, color: '#EC4899', rolloverMode: 'none', fundBalance: 0, fundMonthlyLog: {}, isFixed: true },
+            { id: 'cat_health', name: 'Здоровье и Аптека', icon: '💊', limit: 8000, color: '#10B981', rolloverMode: 'fund', fundBalance: 0, fundMonthlyLog: {}, isFixed: false },
+            { id: 'cat_fun', name: 'Развлечения', icon: '🎬', limit: 10000, color: '#EF4444', rolloverMode: 'reserve', fundBalance: 0, fundMonthlyLog: {}, isFixed: false }
         ];
 
         function getDefaultDb() {
@@ -2600,6 +2634,7 @@
                 payday: 10,
                 customPeriodStart: '',
                 customPeriodEnd: '',
+                safeLimitUntilYmd: '',
                 budgetCutovers: [],
                 savedPeriods: [],
                 activePeriodId: '',
@@ -2729,7 +2764,8 @@
                 return Object.assign({}, c, {
                     rolloverMode: mode,
                     fundBalance: Number(c.fundBalance) || 0,
-                    fundMonthlyLog: (c.fundMonthlyLog && typeof c.fundMonthlyLog === 'object') ? c.fundMonthlyLog : {}
+                    fundMonthlyLog: (c.fundMonthlyLog && typeof c.fundMonthlyLog === 'object') ? c.fundMonthlyLog : {},
+                    isFixed: Boolean(c.isFixed)
                 });
             });
             if (typeof s.generalReserve !== 'number' || isNaN(s.generalReserve)) s.generalReserve = Number(s.generalReserve) || 0;
@@ -2777,6 +2813,7 @@
             s.budgetCutovers = s.budgetCutovers.filter(function(c) { return c && c.closedKey && c.nextKey && c.cutoffIso; });
             if (typeof s.customPeriodStart !== 'string') s.customPeriodStart = '';
             if (typeof s.customPeriodEnd !== 'string') s.customPeriodEnd = '';
+            if (typeof s.safeLimitUntilYmd !== 'string') s.safeLimitUntilYmd = '';
             if (s.safeSpendMode !== 'month' && s.safeSpendMode !== 'payday' && s.safeSpendMode !== 'custom') s.safeSpendMode = 'month';
             if (s.safeSpendMode === 'custom' && s.customPeriodStart && s.customPeriodEnd && s.savedPeriods.length === 0) {
                 const migId = 'per_' + s.customPeriodStart + '_' + s.customPeriodEnd;
@@ -3877,7 +3914,7 @@
             const pStartMid = new Date(p.start.getFullYear(), p.start.getMonth(), p.start.getDate());
             const pEndMid = new Date(p.end.getFullYear(), p.end.getMonth(), p.end.getDate());
             const candidates = [];
-            [-1, 0, 1].forEach(function(off) {
+            [-1, 0, 1, 2].forEach(function(off) {
                 const ym = addMonthsYM(p.year, p.month0, off);
                 const maxD = daysInYM(ym.y, ym.m0);
                 candidates.push(new Date(ym.y, ym.m0, Math.min(day, maxD)));
@@ -3918,7 +3955,69 @@
             });
         }
 
-        function calculateSafeToSpend(catTotalsOpt) {
+        function getSafeLimitHorizon(period, overrideUntilYmd) {
+            const p = period || currentBudgetPeriod();
+            const now = new Date();
+            const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const pEndMid = new Date(p.end.getFullYear(), p.end.getMonth(), p.end.getDate());
+            const rawYmd = overrideUntilYmd !== undefined ? String(overrideUntilYmd || '') : String(state.safeLimitUntilYmd || '');
+
+            if (rawYmd) {
+                const cEnd = parseYmdLocal(rawYmd, true);
+                if (cEnd) {
+                    const cEndMid = new Date(cEnd.getFullYear(), cEnd.getMonth(), cEnd.getDate());
+                    if (cEndMid.getTime() >= todayMid.getTime() && cEndMid.getTime() < pEndMid.getTime()) {
+                        const dRem = Math.max(1, Math.round((cEndMid.getTime() - todayMid.getTime()) / 86400000) + 1);
+                        return {
+                            isCustomUntil: true,
+                            untilDate: cEnd,
+                            untilMid: cEndMid,
+                            untilYmd: rawYmd,
+                            daysRemaining: dRem,
+                            modeLabel: 'до ' + formatShortDateRu(cEnd)
+                        };
+                    }
+                }
+            }
+
+            let modeLabel = 'до ' + formatShortDateRu(p.end);
+            if (state.safeSpendMode === 'month' && !p.isEarlyStart) {
+                modeLabel = 'до конца месяца';
+            }
+            return {
+                isCustomUntil: false,
+                untilDate: p.end,
+                untilMid: pEndMid,
+                untilYmd: toLocalDateInputValue(p.end),
+                daysRemaining: p.daysRemaining,
+                modeLabel: modeLabel
+            };
+        }
+
+        function getPlannedPaymentsTotal(period, untilMidOpt) {
+            const p = period || currentBudgetPeriod();
+            const mKey = p.key;
+            const limitTs = (untilMidOpt instanceof Date && !isNaN(untilMidOpt.getTime())) ? untilMidOpt.getTime() : null;
+
+            const unpaidSubsManual = getUnpaidRemindersForPeriod(p).filter(function(sub) {
+                if (limitTs === null) return true;
+                const dueDt = getReminderDueDateForPeriod(sub.day, p);
+                const dueMid = new Date(dueDt.getFullYear(), dueDt.getMonth(), dueDt.getDate());
+                return dueMid.getTime() <= limitTs;
+            }).reduce(function(sum, item) { return sum + Number(item.amount || 0); }, 0);
+
+            const unpaidAutoExp = (state.autoOps || []).filter(function(op) {
+                if (!op.active || op.type !== 'expense' || op.lastExecutedMonthKey === mKey) return false;
+                if (limitTs === null) return true;
+                const dueDt = getReminderDueDateForPeriod(op.day, p);
+                const dueMid = new Date(dueDt.getFullYear(), dueDt.getMonth(), dueDt.getDate());
+                return dueMid.getTime() <= limitTs;
+            }).reduce(function(sum, op) { return sum + Number(op.amount || 0); }, 0);
+
+            return Math.round(unpaidSubsManual + unpaidAutoExp);
+        }
+
+        function calculateSafeToSpend(catTotalsOpt, overrideUntilYmd) {
             const protectedAccIds = new Set(state.goals.map(function(g) { return g.linkedAccountId; }));
             if (state.fundsAccountId && state.fundsAccountId !== state.fundsSourceAccountId) {
                 protectedAccIds.add(state.fundsAccountId);
@@ -3932,20 +4031,10 @@
 
             const period = currentBudgetPeriod();
             const mKey = period.key;
-            const unpaidSubsManual = getUnpaidRemindersForPeriod(period)
-                .reduce(function(s, item) { return s + Number(item.amount || 0); }, 0);
-            const unpaidAutoExp = (state.autoOps || [])
-                .filter(function(op) { return op.active && op.type === 'expense' && op.lastExecutedMonthKey !== mKey; })
-                .reduce(function(s, op) { return s + Number(op.amount || 0); }, 0);
-            const unpaidSubs = unpaidSubsManual + unpaidAutoExp;
-
-            const daysRemaining = period.daysRemaining;
-            let modeLabel = 'до ' + formatShortDateRu(period.end);
-            if (state.safeSpendMode === 'month' && !period.isEarlyStart) {
-                modeLabel = 'до конца месяца';
-            } else if (state.safeSpendMode === 'payday' && !period.isEarlyStart) {
-                modeLabel = 'до ' + formatShortDateRu(period.end);
-            }
+            const horizon = getSafeLimitHorizon(period, overrideUntilYmd);
+            const unpaidSubs = getPlannedPaymentsTotal(period, horizon.isCustomUntil ? horizon.untilMid : null);
+            const daysRemaining = horizon.daysRemaining;
+            const modeLabel = horizon.modeLabel;
 
             const catTotals = catTotalsOpt || getCurrentMonthSpentByCatMap();
             let totalPlan = 0;
@@ -3965,44 +4054,44 @@
 
             const cashGap = liquidBalance < unpaidSubs;
             const availablePool = Math.max(0, liquidBalance - unpaidSubs);
+            const plannedPart = unpaidSubs > 0 ? (' • платежи: ' + formatMoney(unpaidSubs)) : '';
 
             let dailySafe = 0;
             let mode = 'ok';
             let title = 'Безопасный лимит на сегодня ⚙';
-            let sub = 'На ' + daysRemaining + ' дн. ' + modeLabel;
+            let sub = 'На ' + daysRemaining + ' дн. ' + modeLabel + plannedPart;
 
             if (availablePool <= 0 || cashGap) {
                 dailySafe = 0;
                 mode = 'danger';
                 title = cashGap ? 'Риск кассового разрыва ⚙' : 'Нет свободных средств ⚙';
                 sub = cashGap
-                    ? ('На картах ' + formatMoney(liquidBalance) + ', платежей впереди: ' + formatMoney(unpaidSubs))
+                    ? ('На картах ' + formatMoney(liquidBalance) + ' • платежи: ' + formatMoney(unpaidSubs))
                     : ('На ' + daysRemaining + ' дн. ' + modeLabel + ' • на картах 0 ₽');
             } else if (totalPlan <= 0) {
                 dailySafe = Math.round(availablePool / daysRemaining);
                 mode = 'ok';
                 title = 'Безопасный лимит на сегодня ⚙';
-                sub = 'На ' + daysRemaining + ' дн. ' + modeLabel + (unpaidSubs > 0 ? (' (резерв: ' + formatMoney(unpaidSubs) + ')') : ' • по картам');
+                sub = 'На ' + daysRemaining + ' дн. ' + modeLabel + plannedPart + ' • по картам (' + formatMoney(availablePool) + ')';
             } else if (!planExceeded && openLimitsRemaining > 0) {
                 const effPool = Math.min(availablePool, openLimitsRemaining);
                 dailySafe = Math.round(effPool / daysRemaining);
                 const limitedByCash = availablePool < openLimitsRemaining;
                 mode = limitedByCash ? 'warn' : 'ok';
                 title = 'Безопасный лимит на сегодня ⚙';
-                sub = 'На ' + daysRemaining + ' дн. ' + modeLabel
+                sub = 'На ' + daysRemaining + ' дн. ' + modeLabel + plannedPart
                     + (limitedByCash ? (' • ограничено картами (' + formatMoney(availablePool) + ')') : (' • по остатку лимитов (' + formatMoney(openLimitsRemaining) + ')'));
             } else if (planExceeded && openLimitsRemaining > 0) {
                 const effPool = Math.min(availablePool, openLimitsRemaining);
                 dailySafe = Math.round(effPool / daysRemaining);
                 mode = 'warn';
                 title = 'План превышен (' + planPct + '%) • по остаткам ⚙';
-                sub = 'На ' + daysRemaining + ' дн. ' + modeLabel + ' • в открытых категориях: ' + formatMoney(openLimitsRemaining);
+                sub = 'На ' + daysRemaining + ' дн. ' + modeLabel + plannedPart + ' • по остаткам: ' + formatMoney(openLimitsRemaining);
             } else {
-                // Все лимиты исчерпаны, но живые деньги на карте есть — показываем честный дневной ориентир по карте
                 dailySafe = Math.round(availablePool / daysRemaining);
                 mode = 'danger';
                 title = 'Лимиты исчерпаны • по карте ⚙';
-                sub = 'На ' + daysRemaining + ' дн. ' + modeLabel + ' • осталось на картах: ' + formatMoney(availablePool);
+                sub = 'На ' + daysRemaining + ' дн. ' + modeLabel + plannedPart + ' • на картах: ' + formatMoney(availablePool);
             }
 
             return {
@@ -4013,6 +4102,8 @@
                 dailySafe: dailySafe,
                 cashGap: cashGap,
                 modeLabel: modeLabel,
+                isCustomUntil: horizon.isCustomUntil,
+                untilYmd: horizon.untilYmd,
                 totalPlan: totalPlan,
                 totalSpentReg: totalSpentReg,
                 openLimitsRemaining: openLimitsRemaining,
@@ -4022,6 +4113,190 @@
                 title: title,
                 sub: sub
             };
+        }
+
+        function getDefaultAdvanceDateYmd(period) {
+            const p = period || currentBudgetPeriod();
+            const now = new Date();
+            const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const pEndMid = new Date(p.end.getFullYear(), p.end.getMonth(), p.end.getDate());
+            const cands = [
+                new Date(now.getFullYear(), now.getMonth(), 20),
+                new Date(now.getFullYear(), now.getMonth() + 1, 20)
+            ];
+            for (let i = 0; i < cands.length; i++) {
+                if (cands[i].getTime() >= todayMid.getTime() && cands[i].getTime() < pEndMid.getTime()) {
+                    return toLocalDateInputValue(cands[i]);
+                }
+            }
+            const midTs = Math.round((todayMid.getTime() + pEndMid.getTime()) / 2);
+            return toLocalDateInputValue(new Date(midTs));
+        }
+
+        function openSafeLimitModal() {
+            haptic();
+            const period = currentBudgetPeriod();
+            const horizon = getSafeLimitHorizon(period);
+            const sel = document.getElementById('safeLimitHorizonSelect');
+            const inp = document.getElementById('safeLimitUntilInput');
+            if (sel) {
+                sel.options[0].text = '📅 До конца периода (' + formatShortDateRu(period.end) + ')';
+                sel.value = horizon.isCustomUntil ? 'custom_date' : 'period';
+            }
+            if (inp) {
+                const todayYmd = toLocalDateInputValue(new Date());
+                const endYmd = toLocalDateInputValue(period.end);
+                inp.min = todayYmd;
+                inp.max = endYmd;
+                inp.value = horizon.isCustomUntil ? horizon.untilYmd : getDefaultAdvanceDateYmd(period);
+            }
+            onSafeLimitHorizonChange();
+            openModal('modal-safelimit');
+        }
+
+        function onSafeLimitHorizonChange() {
+            const sel = document.getElementById('safeLimitHorizonSelect');
+            const grp = document.getElementById('safeLimitDateGroup');
+            if (grp) grp.style.display = (sel && sel.value === 'custom_date') ? 'block' : 'none';
+            updateSafeLimitModalPreview();
+        }
+
+        function updateSafeLimitModalPreview() {
+            const box = document.getElementById('safeLimitBreakdownBox');
+            if (!box) return;
+            const sel = document.getElementById('safeLimitHorizonSelect');
+            const inp = document.getElementById('safeLimitUntilInput');
+            const isCustom = Boolean(sel && sel.value === 'custom_date');
+            const previewYmd = isCustom ? (inp ? inp.value : '') : '';
+            const safe = calculateSafeToSpend(null, previewYmd);
+
+            const plannedScope = safe.isCustomUntil ? (' (' + safe.modeLabel + ')') : ' (в периоде)';
+            const availColor = safe.cashGap ? 'var(--expense)' : 'var(--income)';
+            const limRow = safe.totalPlan > 0
+                ? '<div style="display:flex; justify-content:space-between; gap:8px; margin-top:4px; color:var(--text-secondary);"><span>📊 Остаток лимитов категорий</span><strong style="color:var(--text-primary);">' + formatMoney(safe.openLimitsRemaining) + '</strong></div>'
+                : '';
+
+            box.innerHTML =
+                '<div style="display:flex; justify-content:space-between; gap:8px;"><span>💳 Карты и наличные</span><strong>' + formatMoney(safe.liquidBalance) + '</strong></div>'
+                + '<div style="display:flex; justify-content:space-between; gap:8px; margin-top:4px; color:var(--text-secondary);"><span>📌 Запланированные платежи' + escapeHtmlSimple(plannedScope) + '</span><strong style="color:' + (safe.unpaidSubs > 0 ? 'var(--warning)' : 'var(--text-primary)') + ';">' + (safe.unpaidSubs > 0 ? ('−' + formatMoney(safe.unpaidSubs)) : '0 ₽') + '</strong></div>'
+                + '<div style="display:flex; justify-content:space-between; gap:8px; margin-top:6px; padding-top:6px; border-top:1px solid var(--border);"><span>Свободный остаток</span><strong style="color:' + availColor + ';">' + formatMoney(safe.availablePool) + '</strong></div>'
+                + limRow
+                + '<div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-top:8px; padding-top:8px; border-top:1px solid var(--border);">'
+                + '<span style="font-weight:800;">Лимит на сегодня (' + safe.daysRemaining + ' дн. ' + escapeHtmlSimple(safe.modeLabel) + ')</span>'
+                + '<strong style="font-size:16px; color:var(--accent); white-space:nowrap;">' + formatMoney(safe.dailySafe) + ' / дн</strong></div>';
+        }
+
+        function submitSafeLimitSettings(e) {
+            e.preventDefault();
+            const sel = document.getElementById('safeLimitHorizonSelect');
+            const inp = document.getElementById('safeLimitUntilInput');
+            const period = currentBudgetPeriod();
+            const now = new Date();
+            const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const pEndMid = new Date(period.end.getFullYear(), period.end.getMonth(), period.end.getDate());
+
+            if (sel && sel.value === 'custom_date') {
+                const ymd = inp ? String(inp.value || '').trim() : '';
+                const dt = parseYmdLocal(ymd, true);
+                if (!dt) {
+                    showToast('⚠️ Выберите корректную дату');
+                    return;
+                }
+                const dtMid = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+                if (dtMid.getTime() < todayMid.getTime()) {
+                    showToast('⚠️ Дата не может быть в прошлом');
+                    return;
+                }
+                if (dtMid.getTime() >= pEndMid.getTime()) {
+                    state.safeLimitUntilYmd = '';
+                } else {
+                    state.safeLimitUntilYmd = ymd;
+                }
+            } else {
+                state.safeLimitUntilYmd = '';
+            }
+
+            saveState(true);
+            closeModal('modal-safelimit');
+            const sNew = calculateSafeToSpend();
+            showToast('🛡️ Лимит ' + sNew.modeLabel + ': ' + formatMoney(sNew.dailySafe) + ' / дн');
+        }
+
+        // ==================== УМНОЕ ПРОГНОЗИРОВАНИЕ КАТЕГОРИЙ И ПЕРИОДА (v18.0) ====================
+        function computeCategoryForecast(catObj, lim, catTxs, currentDay, daysInMonth) {
+            const limitNum = Math.max(0, Number(lim) || 0);
+            const txs = Array.isArray(catTxs) ? catTxs : [];
+            const dNow = Math.max(1, Math.min(Math.max(1, Number(daysInMonth) || 30), Number(currentDay) || 1));
+            const dTotal = Math.max(1, Number(daysInMonth) || 30);
+            const spentRaw = txs.reduce(function(sum, t) { return sum + Number(t.amount || 0); }, 0);
+            const spent = Math.round(spentRaw);
+
+            if (catObj && catObj.isFixed) {
+                return {
+                    spent: spent,
+                    forecast: Math.max(spent, Math.round(limitNum)),
+                    regularSum: 0,
+                    regularCount: 0,
+                    outliersSum: spent,
+                    outliersCount: txs.length,
+                    isFixed: true
+                };
+            }
+
+            const outlierThreshold = limitNum > 0 ? (limitNum * 0.4) : Infinity;
+            let outliersSum = 0;
+            let outliersCount = 0;
+            let regularSum = 0;
+            let regularCount = 0;
+
+            txs.forEach(function(t) {
+                const amt = Number(t.amount || 0);
+                if (amt <= 0) return;
+                if (amt >= outlierThreshold) {
+                    outliersSum += amt;
+                    outliersCount++;
+                } else {
+                    regularSum += amt;
+                    regularCount++;
+                }
+            });
+
+            const remainingDays = Math.max(0, dTotal - dNow);
+            let forecast = spent;
+            if (regularSum <= 0) {
+                // Нет обычных трат — разовые выбросы не экстраполируем
+                forecast = Math.round(outliersSum);
+            } else if (limitNum > 0) {
+                // Сглаживание темпа в начале периода: подмешиваем 5 дней планового расхода
+                const priorDays = 5;
+                const plannedForRegular = Math.max(0, limitNum - outliersSum);
+                const plannedDaily = plannedForRegular / dTotal;
+                const smoothedDaily = (regularSum + priorDays * plannedDaily) / (dNow + priorDays);
+                forecast = Math.round(spentRaw + smoothedDaily * remainingDays);
+            } else {
+                forecast = dNow >= 5 ? Math.round((spentRaw / dNow) * dTotal) : spent;
+            }
+
+            return {
+                spent: spent,
+                forecast: Math.max(spent, forecast),
+                regularSum: Math.round(regularSum),
+                regularCount: regularCount,
+                outliersSum: Math.round(outliersSum),
+                outliersCount: outliersCount,
+                isFixed: false
+            };
+        }
+
+        function buildRegularTxsByCategory(periodTxs) {
+            const map = {};
+            (periodTxs || []).forEach(function(t) {
+                if (!t || t.type !== 'expense' || t.fromFund || t.fromReserve || t.excludeFromLimit || isTransferTx(t)) return;
+                const key = t.category || '';
+                if (!map[key]) map[key] = [];
+                map[key].push(t);
+            });
+            return map;
         }
 
         function openSafeSpendModal(focusEarly, prefillStartYmd, prefillEndYmd, editPeriodId) {
@@ -4484,12 +4759,14 @@
             return Array.isArray(arr) ? arr : [];
         }
 
-        function buildFinancialRadarData(safe, monthExp, prevMonthExp, catTotals, currentDay, daysInMonth, mKey) {
+        function buildFinancialRadarData(safe, monthExp, curVarExp, prevVarExp, hasDistinctPrev, catTotals, periodTxs, currentDay, daysInMonth, mKey) {
             const now = new Date();
             const alerts = [];
             const closedSet = new Set(state.closedMonthKeys || []);
             const curPeriodObj = currentBudgetPeriod();
             const isCurrentClosed = closedSet.has(curPeriodObj.key);
+            const curPeriodTxs = Array.isArray(periodTxs) ? periodTxs : getPeriodTxs(curPeriodObj);
+            const regTxsByCat = buildRegularTxsByCategory(curPeriodTxs);
 
             // 1. Незакрытый прошлый период (показываем, пока не закрыт; после закрытия исчезает автоматически)
             if (state.monthCloseMode === 'manual') {
@@ -4521,7 +4798,28 @@
                 }
             }
 
-            // Если текущий период ещё не закрыт — анализируем кассу, напоминания, автосписания и лимиты строго за текущий период
+            // Рассчитываем умный прогноз по каждой категории (и общий прогноз как сумму по категориям)
+            const knownCatNames = new Set();
+            const catForecasts = {};
+            let projectedTotalExp = 0;
+
+            state.categories.forEach(function(catObj) {
+                knownCatNames.add(catObj.name);
+                const lim = getEffectiveCategoryLimit(catObj, mKey);
+                const fc = computeCategoryForecast(catObj, lim, regTxsByCat[catObj.name] || [], currentDay, daysInMonth);
+                catForecasts[catObj.id] = { cat: catObj, lim: lim, fc: fc };
+                projectedTotalExp += fc.forecast;
+            });
+
+            // Прибавляем фактические траты по нераспознанным/удалённым категориям без экстраполяции
+            Object.keys(regTxsByCat).forEach(function(catName) {
+                if (!knownCatNames.has(catName)) {
+                    const extraSum = regTxsByCat[catName].reduce(function(sum, t) { return sum + Number(t.amount || 0); }, 0);
+                    projectedTotalExp += Math.round(extraSum);
+                }
+            });
+            projectedTotalExp = Math.round(projectedTotalExp);
+
             const totalLimitsMonth = safe.totalPlan || 0;
             const totalRegularExp = safe.totalSpentReg || 0;
             const openLimitsRemaining = safe.openLimitsRemaining || 0;
@@ -4536,14 +4834,13 @@
                         severity: 'danger',
                         icon: '🚨',
                         title: 'Риск кассового разрыва',
-                        text: 'На свободных счетах ' + formatMoney(safe.liquidBalance) + ', а обязательных платежей впереди на ' + formatMoney(safe.unpaidSubs) + '.',
+                        text: 'На свободных счетах ' + formatMoney(safe.liquidBalance) + ', а запланированных платежей на ' + formatMoney(safe.unpaidSubs) + '.',
                         actionType: 'rebalance',
                         actionLabel: '⚖️ Выровнять',
                         dismissible: true
                     });
                 }
 
-                const curPeriodTxs = getPeriodTxs(curPeriodObj);
                 const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
                 const pStartMid = new Date(curPeriodObj.start.getFullYear(), curPeriodObj.start.getMonth(), curPeriodObj.start.getDate());
                 const pEndMid = new Date(curPeriodObj.end.getFullYear(), curPeriodObj.end.getMonth(), curPeriodObj.end.getDate());
@@ -4577,7 +4874,7 @@
                             severity: 'warn',
                             icon: '🔔',
                             title: whenTxt + ': ' + sub.name,
-                            text: 'К оплате ' + formatMoney(sub.amount) + '. Сумма зарезервирована в лимите.',
+                            text: 'К оплате ' + formatMoney(sub.amount) + '. Сумма учтена в запланированных платежах.',
                             actionType: 'pay_sub',
                             actionParam: sub.id,
                             actionLabel: 'Оплатить',
@@ -4610,19 +4907,24 @@
                     }
                 });
 
-                // 5. Категории: уже превышен лимит и темп трат (только по текущему периоду)
+                // 5. Категории: превышение плана (для всех) и умный «Темп трат» (только для переменных категорий по фильтру)
                 const overCats = [];
                 const paceCats = [];
                 state.categories.forEach(function(catObj) {
-                    const lim = getEffectiveCategoryLimit(catObj, mKey);
-                    const spent = Math.round(catTotals[catObj.name] || 0);
-                    if (lim <= 0 || spent <= 0) return;
-                    if (spent > lim) {
-                        overCats.push({ cat: catObj, lim: lim, spent: spent, diff: spent - lim });
-                    } else {
-                        const projected = Math.round((spent / currentDay) * daysInMonth);
-                        if (projected > lim) {
-                            paceCats.push({ cat: catObj, lim: lim, spent: spent, projected: projected, diff: projected - lim });
+                    const entry = catForecasts[catObj.id];
+                    if (!entry) return;
+                    const lim = entry.lim;
+                    const fc = entry.fc;
+                    if (lim <= 0 || fc.spent <= 0) return;
+
+                    if (fc.spent > lim) {
+                        overCats.push({ cat: catObj, lim: lim, spent: fc.spent, diff: fc.spent - lim });
+                    } else if (!catObj.isFixed) {
+                        // Алерт «Темп трат»: с 5-го дня, минимум 3 обычных чека, прогнозируемый перерасход >= 15% и >= 1 000 ₽
+                        const projOverrun = fc.forecast - lim;
+                        const minOverrun = Math.max(1000, Math.round(lim * 0.15));
+                        if (currentDay >= 5 && fc.regularCount >= 3 && projOverrun >= minOverrun) {
+                            paceCats.push({ cat: catObj, lim: lim, spent: fc.spent, projected: fc.forecast, diff: projOverrun });
                         }
                     }
                 });
@@ -4694,16 +4996,19 @@
             const activeAlerts = alerts.filter(function(a) { return !dismissedIds.has(a.id); });
             const hiddenAlerts = alerts.filter(function(a) { return dismissedIds.has(a.id); });
 
-            // Пульс периода
-            const projectedTotalExp = Math.round((monthExp / Math.max(1, currentDay)) * daysInMonth);
-            const cmpDiff = prevMonthExp > 0 ? (monthExp - prevMonthExp) : 0;
-            const cmpPct = prevMonthExp > 0 ? Math.round((Math.abs(cmpDiff) / prevMonthExp) * 100) : 0;
+            // Пульс периода: сравнение к прошлому периоду без фиксированных категорий, скрываем проценты в первые 4 дня или при базе < 2 000 ₽
+            const hasFixedCats = state.categories.some(function(c) { return Boolean(c.isFixed); });
+            const cmpTooEarly = currentDay < 5;
+            const cmpLowBase = !hasDistinctPrev || prevVarExp < 2000;
+            const cmpReady = !cmpTooEarly && !cmpLowBase;
+            const cmpDiff = cmpReady ? Math.round(curVarExp - prevVarExp) : 0;
+            const cmpPct = cmpReady ? Math.round((Math.abs(cmpDiff) / prevVarExp) * 100) : 0;
 
             let cmpShort = '';
-            if (prevMonthExp > 0) {
+            if (cmpReady) {
                 cmpShort = cmpDiff > 0
-                    ? (' Траты выше прошлого периода на ' + formatMoney(cmpDiff) + ' (+' + cmpPct + '%).')
-                    : (' Экономия ' + formatMoney(Math.abs(cmpDiff)) + ' (−' + cmpPct + '%) к прошлому периоду!');
+                    ? (' Переменные траты выше прошлого периода на ' + formatMoney(cmpDiff) + ' (+' + cmpPct + '%).')
+                    : (' Экономия по переменным тратам ' + formatMoney(Math.abs(cmpDiff)) + ' (−' + cmpPct + '%) к прошлому периоду!');
             }
 
             const hasHiddenDanger = hiddenAlerts.some(function(a) { return a.severity === 'danger'; });
@@ -4772,7 +5077,11 @@
                 pulse: {
                     dailySafe: safe.dailySafe,
                     monthExp: monthExp,
-                    prevMonthExp: prevMonthExp,
+                    curVarExp: curVarExp,
+                    prevVarExp: prevVarExp,
+                    cmpReady: cmpReady,
+                    cmpTooEarly: cmpTooEarly,
+                    hasFixedCats: hasFixedCats,
                     cmpDiff: cmpDiff,
                     cmpPct: cmpPct,
                     projectedTotalExp: projectedTotalExp,
@@ -4946,24 +5255,27 @@
             const activeEl = document.getElementById('radarModalActiveList');
             const hiddenWrap = document.getElementById('radarModalDismissedWrap');
 
-            // 1. Пульс месяца
+            // 1. Пульс периода
             const p = m.pulse;
-            let cmpHtml = '<span style="color:var(--text-muted);">Нет данных за прошлый мес.</span>';
-            if (p.prevMonthExp > 0) {
+            let cmpHtml = '<span style="color:var(--text-muted); font-size:11.5px;">Мало данных для сравнения</span>';
+            if (p.cmpTooEarly) {
+                cmpHtml = '<span style="color:var(--text-muted); font-size:11.5px;">Сравнение с 5-го дня</span>';
+            } else if (p.cmpReady) {
                 if (p.cmpDiff > 0) {
                     cmpHtml = '<strong style="color:var(--expense);">+' + formatMoney(p.cmpDiff) + ' (+' + p.cmpPct + '%)</strong>';
                 } else {
                     cmpHtml = '<strong style="color:var(--income);">−' + formatMoney(Math.abs(p.cmpDiff)) + ' (−' + p.cmpPct + '%)</strong>';
                 }
             }
+            const cmpSub = (p.cmpReady && p.hasFixedCats) ? '<div style="font-size:10px; color:var(--text-muted);">без фикс. платежей</div>' : '';
             const projOver = p.totalLimitsMonth > 0 && p.projectedTotalExp > p.totalLimitsMonth;
             if (pulseEl) {
                 pulseEl.innerHTML = '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">'
                     + '<div style="background:var(--bg-subtle); padding:9px 11px; border-radius:13px;">'
-                    + '<div style="font-size:10.5px; color:var(--text-secondary); font-weight:700;">📊 К прошлому месяцу</div>'
-                    + '<div style="font-size:13px; margin-top:3px;">' + cmpHtml + '</div></div>'
+                    + '<div style="font-size:10.5px; color:var(--text-secondary); font-weight:700;">📊 К прошлому периоду</div>'
+                    + '<div style="font-size:13px; margin-top:3px;">' + cmpHtml + '</div>' + cmpSub + '</div>'
                     + '<div style="background:var(--bg-subtle); padding:9px 11px; border-radius:13px;">'
-                    + '<div style="font-size:10.5px; color:var(--text-secondary); font-weight:700;">🔮 Прогноз трат за мес.</div>'
+                    + '<div style="font-size:10.5px; color:var(--text-secondary); font-weight:700;">🔮 Прогноз за период</div>'
                     + '<div style="font-size:13px; font-weight:800; margin-top:3px; color:' + (projOver ? 'var(--expense)' : 'var(--text-primary)') + ';">' + formatMoney(p.projectedTotalExp) + '</div>'
                     + (p.totalLimitsMonth > 0 ? '<div style="font-size:10px; color:var(--text-muted);">План: ' + formatMoney(p.totalLimitsMonth) + '</div>' : '')
                     + '</div></div>';
@@ -5207,14 +5519,16 @@
                 }
 
                 const monthTxs = getPeriodTxs(activePeriod);
-                const hasDistinctPrev = prevPeriod && prevPeriod.key !== activePeriod.key;
+                const fixedCatNames = new Set(state.categories.filter(function(c) { return Boolean(c.isFixed); }).map(function(c) { return c.name; }));
+                const hasDistinctPrev = Boolean(prevPeriod && prevPeriod.key !== activePeriod.key);
                 const prevCutoffMs = hasDistinctPrev ? (prevPeriod.startMs + (currentDay * 86400000)) : 0;
-                const prevMonthExp = hasDistinctPrev ? getPeriodTxs(prevPeriod).filter(function(t) {
-                    return t.type === 'expense' && !isTransferTx(t) && new Date(t.date).getTime() <= prevCutoffMs;
+                const prevVarExp = hasDistinctPrev ? getPeriodTxs(prevPeriod).filter(function(t) {
+                    return t.type === 'expense' && !isTransferTx(t) && !fixedCatNames.has(t.category) && new Date(t.date).getTime() <= prevCutoffMs;
                 }).reduce(function(s, t) { return s + Number(t.amount || 0); }, 0) : 0;
 
                 const monthInc = monthTxs.filter(function(t) { return t.type === 'income'; }).reduce(function(s, t) { return s + Number(t.amount || 0); }, 0);
                 const monthExp = monthTxs.filter(function(t) { return t.type === 'expense' && !isTransferTx(t); }).reduce(function(s, t) { return s + Number(t.amount || 0); }, 0);
+                const curVarExp = monthTxs.filter(function(t) { return t.type === 'expense' && !isTransferTx(t) && !fixedCatNames.has(t.category); }).reduce(function(s, t) { return s + Number(t.amount || 0); }, 0);
 
                 document.getElementById('monthIncome').innerText = formatMoney(monthInc);
                 document.getElementById('monthExpense').innerText = formatMoney(monthExp);
@@ -5238,7 +5552,12 @@
                 document.getElementById('safeSpendAmount').innerText = formatMoney(safe.dailySafe) + ' / дн';
                 document.getElementById('safeSpendSub').innerText = safe.sub;
 
-                lastRadarModel = buildFinancialRadarData(safe, monthExp, prevMonthExp, catTotals, currentDay, daysInMonth, mKey);
+                const safeLimitModalEl = document.getElementById('modal-safelimit');
+                if (safeLimitModalEl && safeLimitModalEl.classList.contains('open')) {
+                    updateSafeLimitModalPreview();
+                }
+
+                lastRadarModel = buildFinancialRadarData(safe, monthExp, curVarExp, prevVarExp, hasDistinctPrev, catTotals, monthTxs, currentDay, daysInMonth, mKey);
                 renderRadarCard();
                 const radarModalEl = document.getElementById('modal-radar');
                 if (radarModalEl && radarModalEl.classList.contains('open')) {
@@ -5889,6 +6208,7 @@
                     + (statusLines.length > 0 ? '<div style="font-size:11.5px; color:var(--text-secondary); line-height:1.42; padding:8px 10px; background:var(--bg-subtle); border-radius:11px;">' + statusLines.join('') + '</div>' : '');
             }
 
+            const selRegTxsByCat = buildRegularTxsByCategory(mTxs);
             document.getElementById('categoryLimitsList').innerHTML = state.categories.map(function(c) {
                 const lim = getEffectiveCategoryLimit(c, selectedMKey);
                 const isOverridden = hasMonthLimitOverride(c.id, selectedMKey);
@@ -5897,15 +6217,17 @@
                 const pct = lim > 0 ? Math.min(100, Math.round((spent / lim) * 100)) : 0;
                 const remaining = lim - spent;
                 const over = lim > 0 && spent > lim;
-                const projected = analyticsMonthOffset === 0 ? Math.round((spent / curDay) * daysInMonth) : spent;
+                const fc = computeCategoryForecast(c, lim, selRegTxsByCat[c.name] || [], curDay, daysInMonth);
+                const projected = analyticsMonthOffset === 0 ? fc.forecast : spent;
                 const modeLabel = modeBadges[c.rolloverMode] || '🛡️ В резерв';
+                const fixedBadge = c.isFixed ? ' <span class="tx-tag hash">📌 Фикс</span>' : '';
                 const encCat = encodeURIComponent(c.name);
                 const rolloverBtn = (remaining > 0 && lim > 0)
                     ? '<button type="button" class="btn-text" style="padding:2px 6px; font-size:11px; background:var(--bg-subtle);" onclick="event.stopPropagation(); openRolloverModal(\'' + c.id + '\',' + remaining + ')">♻️ Остаток ' + formatMoney(remaining) + '</button>'
                     : '';
                 return '<div class="cat-drill-item clickable" onclick="openCategoryHistory(decodeURIComponent(\'' + encCat + '\'), \'' + selectedMKey + '\')">'
                     + '<div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; font-weight:700; margin-bottom:4px; gap:6px;">'
-                    + '<span>' + c.icon + ' ' + c.name + ' <span class="tx-tag" style="margin-left:3px;">' + modeLabel + '</span>' + (isOverridden ? ' <span class="tx-tag hash clickable" title="История изменений лимита" onclick="event.stopPropagation(); openLimitHistoryModal(\'' + c.id + '\')">⚖️</span>' : '') + '</span>'
+                    + '<span>' + c.icon + ' ' + c.name + ' <span class="tx-tag" style="margin-left:3px;">' + modeLabel + '</span>' + fixedBadge + (isOverridden ? ' <span class="tx-tag hash clickable" title="История изменений лимита" onclick="event.stopPropagation(); openLimitHistoryModal(\'' + c.id + '\')">⚖️</span>' : '') + '</span>'
                     + '<span style="color:' + (over ? 'var(--expense)' : 'var(--text-primary)') + '; white-space:nowrap;">' + formatMoney(spent) + ' / ' + formatMoney(lim) + ' <span style="color:var(--text-muted); font-weight:700;">›</span></span></div>'
                     + '<div class="progress-track" style="margin-bottom:5px;"><div class="progress-fill" style="width:' + pct + '%; background:' + (over ? '#EF4444' : c.color) + ';"></div></div>'
                     + '<div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-secondary); flex-wrap:wrap; gap:4px;">'
@@ -6114,6 +6436,10 @@
                     + '<option value="reserve"' + (m === 'reserve' ? ' selected' : '') + '>🏦 В общий резерв</option>'
                     + '<option value="none"' + (m === 'none' ? ' selected' : '') + '>⏭ Не переносить</option>'
                     + '</select></div>'
+                    + '<label style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:7px; padding-top:6px; border-top:1px solid var(--border); font-size:11.5px; font-weight:600; color:var(--text-secondary); cursor:pointer;">'
+                    + '<span>📌 Фиксированная (ипотека, ЖКУ, связь)</span>'
+                    + '<input type="checkbox" switch class="ios-switch"' + (c.isFixed ? ' checked' : '') + ' onchange="toggleCategoryFixed(\'' + c.id + '\', this.checked)">'
+                    + '</label>'
                     + (Number(c.fundBalance) > 0
                         ? '<div style="display:flex; align-items:center; justify-content:space-between; margin-top:6px; font-size:11px; color:var(--text-secondary);"><span>Накоплено в фонде:</span><input type="number" inputmode="decimal" placeholder="0" value="' + (Math.round(c.fundBalance) > 0 ? Math.round(c.fundBalance) : '') + '" onchange="updateCategoryFundBalance(\'' + c.id + '\', this.value)" style="width:95px; padding:3px 6px; border-radius:7px; border:1px solid var(--border); background:var(--bg-card); color:var(--accent); font-size:11.5px; font-weight:800; text-align:right;"></div>'
                         : '')
@@ -6157,6 +6483,15 @@
             if (c) { c.rolloverMode = mode; saveState(); showToast('✅ Правило переноса обновлено'); }
         }
 
+        function toggleCategoryFixed(catId, isFixed) {
+            const c = state.categories.find(function(x) { return x.id === catId; });
+            if (c) {
+                c.isFixed = Boolean(isFixed);
+                saveState();
+                showToast(c.isFixed ? ('📌 «' + c.name + '» — фиксированная') : ('📊 «' + c.name + '» — переменная'));
+            }
+        }
+
         function updateCategoryFundBalance(catId, val) {
             const c = state.categories.find(function(x) { return x.id === catId; });
             if (c) { c.fundBalance = Math.max(0, parseFloat(val) || 0); saveState(); }
@@ -6187,15 +6522,18 @@
             const rawNewCatLim = document.getElementById('newCatLimit').value.trim();
             const limit = rawNewCatLim === '' ? 0 : Math.max(0, parseFloat(rawNewCatLim) || 0);
             const rolloverMode = document.getElementById('newCatRolloverMode') ? document.getElementById('newCatRolloverMode').value : 'fund';
+            const fixedEl = document.getElementById('newCatIsFixed');
+            const isFixed = Boolean(fixedEl && fixedEl.checked);
             if (!name) return;
             const palette = ['#0F766E', '#3B82F6', '#8B5CF6', '#F59E0B', '#EC4899', '#10B981', '#EF4444'];
             state.categories.push({
                 id: 'cat_' + Date.now(), name: name, icon: icon, limit: limit,
                 color: palette[state.categories.length % palette.length],
-                rolloverMode: rolloverMode, fundBalance: 0, fundMonthlyLog: {}
+                rolloverMode: rolloverMode, fundBalance: 0, fundMonthlyLog: {}, isFixed: isFixed
             });
             document.getElementById('newCatName').value = '';
             document.getElementById('newCatLimit').value = '';
+            if (fixedEl) fixedEl.checked = false;
             saveState();
             renderCategoriesEditor();
             showToast('✅ Категория «' + name + '» добавлена');
@@ -11694,6 +12032,7 @@
             state.budgetCutovers = [];
             state.savedPeriods = [];
             state.activePeriodId = '';
+            state.safeLimitUntilYmd = '';
             state.monthlyLimitOverrides = {};
             state.limitHistory = [];
             state.deletedTxIds = [];
